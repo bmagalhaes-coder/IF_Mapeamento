@@ -80,3 +80,95 @@ h1 { margin: 0; font-size: clamp(2.2rem, 8vw, 4rem); letter-spacing: -0.055em; }
 
 .connection-result p { margin: 7px 0 0; color: #5b6b60; }
 .connection-error { max-width: 460px; margin-top: 20px; color: #a12c22; line-height: 1.5; }
+
+
+.admin-entry {
+  width: min(100%, 460px);
+  margin-top: 28px;
+}
+
+.admin-entry__trigger,
+.admin-panel__google {
+  min-height: 44px;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #14532d;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-entry__trigger:hover,
+.admin-panel__google:hover {
+  background: #0f4224;
+}
+
+.admin-panel {
+  margin-top: 14px;
+  padding: 20px;
+  border: 1px solid #d8e5da;
+  border-radius: 16px;
+  background: #fff;
+  color: #24392b;
+  text-align: left;
+  box-shadow: 0 12px 32px rgb(23 37 29 / 8%);
+}
+
+.admin-panel__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-panel__heading h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.admin-panel__close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: #eef3ee;
+  color: #24392b;
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
+.admin-panel__message,
+.admin-panel__authorized p,
+.admin-panel__denied p {
+  color: #5b6b60;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.admin-panel__google {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.admin-panel__secondary {
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid #cbd8ce;
+  border-radius: 9px;
+  background: #fff;
+  color: #315b3d;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-panel__denied strong,
+.admin-panel__error {
+  color: #a12c22;
+}
+
+.admin-panel__authorized strong {
+  color: #176337;
+}
