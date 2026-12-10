@@ -63,3 +63,20 @@ h1 { margin: 0; font-size: clamp(2.2rem, 8vw, 4rem); letter-spacing: -0.055em; }
 }
 
 .status__dot { width: 8px; height: 8px; border-radius: 50%; background: #26934b; }
+.status--checking .status__dot { background: #c58b20; }
+.status--error .status__dot { background: #c0392b; }
+.status--missing .status__dot { background: #89958d; }
+
+.connection-result {
+  max-width: 460px;
+  margin-top: 24px;
+  padding: 18px 22px;
+  border: 1px solid #d8e5da;
+  border-radius: 16px;
+  background: #fff;
+  color: #315b3d;
+  line-height: 1.55;
+}
+
+.connection-result p { margin: 7px 0 0; color: #5b6b60; }
+.connection-error { max-width: 460px; margin-top: 20px; color: #a12c22; line-height: 1.5; }
