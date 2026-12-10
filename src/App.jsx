@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isSupabaseConfigured } from './lib/supabase';
 import { getFloors } from './services/mapService';
+import AdminAccess from './features/auth/AdminAccess';
 
 function App() {
   const [connection, setConnection] = useState({
@@ -78,6 +79,8 @@ function App() {
       {connection.status === 'error' && (
         <p className="connection-error">{connection.error}</p>
       )}
+
+      <AdminAccess />
     </main>
   );
 }
