@@ -1,12 +1,67 @@
+
 import { useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import AdminDashboard from '../admin/AdminDashboard';
 
 function AdminAccess() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isRoomHighlighted, setIsRoomHighlighted] = useState(false);
+  const [isIntroVisible, setIsIntroVisible] = useState(true);
   const [session, setSession] = useState(null);
   const [authStatus, setAuthStatus] = useState('loading');
   const [role, setRole] = useState(null);
   const [error, setError] = useState('');
+
+  // Mantém o botão administrativo sincronizado com o destaque de salas
+  // que é controlado pela página antiga dentro do iframe.
+  useEffect(() => {
+    const iframe = document.getElementById('legacy-site-frame');
+    if (!iframe) return undefined;
+
+    let observer;
+
+    function observeLegacyPage() {
+      observer?.disconnect();
+
+      try {
+        const doc = iframe.contentDocument;
+        if (!doc?.body) return;
+
+        const update = () => {
+          const button = doc.getElementById('btnVoltarNormal');
+          const highlighted =
+            !!button && doc.defaultView.getComputedStyle(button).display !== 'none';
+
+          const intro = doc.querySelector('.tela-logo');
+          const introVisible = !!intro &&
+            doc.defaultView.getComputedStyle(intro).display !== 'none';
+
+          setIsRoomHighlighted(highlighted);
+          setIsIntroVisible(introVisible);
+        };
+
+        observer = new MutationObserver(update);
+        observer.observe(doc.body, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          attributeFilter: ['style', 'class', 'hidden'],
+        });
+
+        update();
+      } catch (error) {
+        console.warn('Não foi possível sincronizar o botão administrativo:', error);
+      }
+    }
+
+    iframe.addEventListener('load', observeLegacyPage);
+    observeLegacyPage();
+
+    return () => {
+      iframe.removeEventListener('load', observeLegacyPage);
+      observer?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -18,15 +73,19 @@ function AdminAccess() {
 
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!active) return;
+
       if (sessionError) {
         setError(sessionError.message);
         setAuthStatus('error');
         return;
       }
+
       setSession(data.session);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (active) setSession(nextSession);
     });
 
@@ -43,17 +102,21 @@ function AdminAccess() {
       setRole(null);
       setError('');
       setAuthStatus(isSupabaseConfigured ? 'signed-out' : 'unconfigured');
+
       return () => {
         active = false;
       };
     }
 
     setAuthStatus('checking-role');
+
     supabase.rpc('get_my_authorized_role').then(({ data, error: roleError }) => {
       if (!active) return;
 
       if (roleError) {
-        setError('Não foi possível verificar sua autorização. A configuração de acesso ainda precisa ser concluída.');
+        setError(
+          'Não foi possível verificar sua autorização. Verifique a conexão e tente novamente.',
+        );
         setAuthStatus('error');
         return;
       }
@@ -75,9 +138,12 @@ function AdminAccess() {
 
   async function handleGoogleSignIn() {
     setError('');
+
     const { error: signInError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      options: {
+        redirectTo: window.location.origin,
+      },
     });
 
     if (signInError) setError(signInError.message);
@@ -85,15 +151,18 @@ function AdminAccess() {
 
   async function handleSignOut() {
     const { error: signOutError } = await supabase.auth.signOut();
-    if (signOutError) setError(signOutError.message);
-    else {
+
+    if (signOutError) {
+      setError(signOutError.message);
+    } else {
       setRole(null);
+      setSession(null);
       setAuthStatus('signed-out');
     }
   }
 
   return (
-    <section className="admin-entry">
+    <section className={`admin-entry ${(isRoomHighlighted || isIntroVisible) ? "admin-entry--hidden" : ""}`}>
       <button
         className="admin-entry__trigger"
         type="button"
@@ -105,9 +174,10 @@ function AdminAccess() {
       </button>
 
       {isOpen && (
-        <div className="admin-panel" id="admin-access-panel">
+        <div className={`admin-panel ${authStatus === "signed-out" ? "admin-panel--auth" : ""}`} id="admin-access-panel">
           <div className="admin-panel__heading">
             <h2>Acesso administrativo</h2>
+
             <button
               className="admin-panel__close"
               type="button"
@@ -118,7 +188,7 @@ function AdminAccess() {
             </button>
           </div>
 
-          {!isSupabaseConfigured && (
+          {authStatus === 'unconfigured' && (
             <p className="admin-panel__message">
               A conexão com o Supabase precisa ser configurada antes do acesso administrativo.
             </p>
@@ -129,49 +199,91 @@ function AdminAccess() {
           )}
 
           {authStatus === 'signed-out' && (
-            <>
+            <section className="admin-panel__auth-card" role="dialog" aria-modal="true" aria-labelledby="admin-auth-title">
+              <div className="admin-panel__auth-mark">
+                <img src="/legacy/imagens/if.png" alt="IFMA" />
+              </div>
+
+              <h2 id="admin-auth-title">Acesso administrativo</h2>
+
               <p className="admin-panel__message">
-                Entre com sua conta Google. Somente e-mails previamente autorizados poderão acessar a administração.
+                Faça login com uma conta autorizada para ter acesso aos mecanismos de edição.
               </p>
-              <button className="admin-panel__google" type="button" onClick={handleGoogleSignIn}>
-                Entrar com Google
+
+              <button
+                className="admin-panel__google"
+                type="button"
+                onClick={handleGoogleSignIn}
+              >
+                <span aria-hidden="true">G</span> Entrar com Google
               </button>
-            </>
+
+              <button
+                className="admin-panel__secondary"
+                type="button"
+                onClick={() => setIsOpen(false)}
+              >
+                Cancelar
+              </button>
+            </section>
           )}
 
           {authStatus === 'checking-role' && (
-            <p className="admin-panel__message">Verificando sua autorização…</p>
+            <p className="admin-panel__message">
+              Verificando sua autorização…
+            </p>
           )}
 
           {authStatus === 'authorized' && (
-            <div className="admin-panel__authorized">
-              <strong>Acesso autorizado</strong>
-              <p>
-                Conta: {session?.user?.email}
-                <br />
-                Perfil: {role === 'admin' ? 'Administrador' : 'Editor'}
-              </p>
-              <p className="admin-panel__message">
-                A autenticação foi validada. As ferramentas administrativas serão disponibilizadas nas próximas etapas.
-              </p>
-              <button className="admin-panel__secondary" type="button" onClick={handleSignOut}>
+            <>
+              <div className="admin-panel__authorized">
+                <strong>Acesso autorizado</strong>
+                <p>
+                  Conta: {session?.user?.email}
+                  <br />
+                  Perfil: {role === 'admin' ? 'Administrador' : 'Editor'}
+                </p>
+              </div>
+
+              <AdminDashboard
+                role={role}
+                onClose={() => setIsOpen(false)}
+              />
+
+              <button
+                className="admin-panel__secondary"
+                type="button"
+                onClick={handleSignOut}
+              >
                 Sair da conta
               </button>
-            </div>
+            </>
           )}
 
           {authStatus === 'unauthorized' && (
             <div className="admin-panel__denied">
               <strong>Conta sem autorização</strong>
-              <p>Esta conta Google não está cadastrada na lista de e-mails autorizados do IF Mapeamento.</p>
-              <button className="admin-panel__secondary" type="button" onClick={handleSignOut}>
+              <p>
+                Esta conta Google não está cadastrada na lista de e-mails autorizados do IF Mapeamento.
+              </p>
+
+              <button
+                className="admin-panel__secondary"
+                type="button"
+                onClick={handleSignOut}
+              >
                 Sair da conta
               </button>
             </div>
           )}
 
-          {authStatus === 'error' && <p className="admin-panel__error">{error}</p>}
-          {error && authStatus !== 'error' && <p className="admin-panel__error">{error}</p>}
+          {authStatus === 'error' && (
+            <p className="admin-panel__error">{error}</p>
+          )}
+
+          {error && authStatus !== 'error' && (
+            <p className="admin-panel__error">{error}</p>
+          )}
         </div>
       )}
     </section>

@@ -1,0 +1,382 @@
+import './admin-legacy.css';
+
+import { useEffect, useState } from 'react';
+import { supabase } from '../../lib/supabase';
+import {
+  getAuthorizedUsers,
+  addAuthorizedUser,
+  removeAuthorizedUser,
+} from '../../services/authorizedUsersService';
+
+const menuItems = [
+  ['Editar sala existente', 'Altere textos, horários e posição.'],
+  ['Criar uma nova sala', 'Cadastre uma sala que ainda não existe.'],
+  ['Criar pop-up', 'Crie uma janela independente de imagens.'],
+  ['Editar pop-up', 'Edite botões, janelas e escalas.'],
+  ['Editar corredores', 'Altere corredores cadastrados.'],
+  ['Criar corredor', 'Adicione um corredor ao mapa.'],
+  ['Editar paredes', 'Altere paredes cadastradas.'],
+  ['Criar parede', 'Adicione uma parede ao mapa.'],
+  ['Histórico de atualizações', 'Consulte alterações e responsáveis.'],
+  ['Gerenciar e-mails autorizados', 'Controle quem pode acessar a administração.'],
+  ['Restaurar configurações de fábrica', 'Restaure a configuração-base do IFMA.'],
+  ['Sair da conta Google', 'Encerre sua sessão administrativa.'],
+];
+
+function AdminDashboard({ role, onClose }) {
+  const [screen, setScreen] = useState('menu');
+  const [currentEmail, setCurrentEmail] = useState('');
+  const [users, setUsers] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [savingUser, setSavingUser] = useState(false);
+  const [email, setEmail] = useState('');
+  const [userRole, setUserRole] = useState('editor');
+  const [userMessage, setUserMessage] = useState('');
+  const [userError, setUserError] = useState(false);
+
+  const [pendingFeature, setPendingFeature] = useState('');
+
+  async function loadUsers() {
+    setLoadingUsers(true);
+    setUserMessage('');
+    setUserError(false);
+
+    try {
+      const data = await getAuthorizedUsers();
+      setUsers(data || []);
+    } catch (error) {
+      setUserMessage(`Erro ao consultar os e-mails: ${error.message}`);
+      setUserError(true);
+    } finally {
+      setLoadingUsers(false);
+    }
+  }
+
+  useEffect(() => {
+    supabase?.auth.getUser().then(({ data, error }) => {
+      if (!error) setCurrentEmail(data.user?.email?.toLowerCase() || '');
+    });
+  }, []);
+
+  useEffect(() => {
+    if (screen === 'users' && role === 'admin') {
+      loadUsers();
+    }
+  }, [screen, role]);
+
+  function openUsers() {
+    if (role !== 'admin') return;
+    setEmail('');
+    setUserRole('editor');
+    setUserMessage('');
+    setUserError(false);
+    setScreen('users');
+  }
+
+  async function handleAddUser(event) {
+    event.preventDefault();
+
+    if (role !== 'admin') return;
+
+    setSavingUser(true);
+    setUserMessage('');
+    setUserError(false);
+
+    try {
+      await addAuthorizedUser(email, userRole);
+      setEmail('');
+      setUserRole('editor');
+      setUserMessage(
+        'E-mail autorizado. A pessoa deve entrar usando exatamente essa conta Google.',
+      );
+      await loadUsers();
+    } catch (error) {
+      setUserMessage(`Não foi possível autorizar: ${error.message}`);
+      setUserError(true);
+    } finally {
+      setSavingUser(false);
+    }
+  }
+
+  async function handleRemoveUser(userEmail) {
+    if (role !== 'admin') return;
+
+    const confirmed = window.confirm(
+      `Revogar o acesso de ${userEmail}? A pessoa deixará de editar o mapa.`,
+    );
+
+    if (!confirmed) return;
+
+    setUserMessage('');
+    setUserError(false);
+
+    try {
+      await removeAuthorizedUser(userEmail);
+      setUserMessage(`Acesso revogado para ${userEmail}.`);
+      await loadUsers();
+    } catch (error) {
+      setUserMessage(`Não foi possível revogar o acesso: ${error.message}`);
+      setUserError(true);
+    }
+  }
+
+  function handleMenuItem(index) {
+    if (index === 9) {
+      openUsers();
+      return;
+    }
+
+    if (index === 11) {
+      const confirmed = window.confirm(
+        'Tem certeza de que deseja sair da conta? Para acessar novamente será necessário refazer o login.',
+      );
+
+      if (confirmed) {
+        supabase?.auth.signOut().then(({ error }) => {
+          if (error) {
+            window.alert(`Não foi possível encerrar a sessão: ${error.message}`);
+          } else {
+            onClose();
+          }
+        });
+      }
+
+      return;
+    }
+
+    setPendingFeature(menuItems[index][0]);
+  }
+
+  return (
+    <div id="ifm-admin-panel" className="aberto">
+      <section
+        id="ifm-admin-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ifm-admin-title"
+      >
+        <header className="ifm-topo">
+          {screen !== 'menu' && (
+            <button
+              type="button"
+              className="ifm-x"
+              aria-label="Voltar"
+              onClick={() => {
+                setScreen('menu');
+                setPendingFeature('');
+              }}
+            >
+              ‹
+            </button>
+          )}
+
+          <div className="ifm-topo-texto">
+            <h2 id="ifm-admin-title">Área administrativa</h2>
+            <div id="ifm-admin-sub">
+              {screen === 'users'
+                ? 'Gerenciamento de e-mails autorizados'
+                : 'Ferramentas de administração do mapa'}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="ifm-x"
+            aria-label="Fechar painel"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </header>
+
+        <main className="ifm-corpo">
+          {screen === 'menu' && (
+            <>
+              <div className="ifm-escolhas">
+                {menuItems.map(([title, description], index) => {
+                  const restricted = index === 9 || index === 10;
+                  const unavailable = ![9, 11].includes(index);
+
+                  return (
+                    <button
+                      key={title}
+                      type="button"
+                      className={`ifm-escolha ${
+                        restricted || unavailable ? 'ifm-escolha-secundaria' : ''
+                      }`}
+                      disabled={
+                        (restricted && role !== 'admin') || unavailable
+                      }
+                      onClick={() => handleMenuItem(index)}
+                      title={
+                        unavailable
+                          ? 'Esta ferramenta ainda está sendo migrada.'
+                          : undefined
+                      }
+                    >
+                      <b>{title}</b>
+                      <span>
+                        {description}
+                        {unavailable ? ' (em migração)' : ''}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {pendingFeature && (
+                <div className="ifm-tela-aviso" role="status">
+                  <strong>{pendingFeature}</strong>
+                  <p>
+                    Esta ferramenta ainda está sendo migrada do site antigo.
+                    Ela não está disponível nesta versão.
+                  </p>
+                  <button
+                    type="button"
+                    className="ifm-btn ifm-neutro"
+                    onClick={() => setPendingFeature('')}
+                  >
+                    Entendi
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {screen === 'users' && role === 'admin' && (
+            <section id="ifm-users-screen">
+              <p className="ifm-dica">
+                Autorize servidores a entrar na área administrativa usando
+                seus respectivos e-mails acadêmicos.
+              </p>
+
+              <p className="ifm-dica">
+                **Editor:** pode editar, adicionar e excluir elementos do
+                mapa e dados das salas.
+                <br />
+                **Administrador:** possui essas permissões e também pode
+                restaurar configurações e gerenciar e-mails autorizados.
+              </p>
+
+              <fieldset className="ifm-bloco">
+                <legend>Adicionar acesso</legend>
+
+                <form
+                  id="ifm-user-add-form"
+                  onSubmit={handleAddUser}
+                >
+                  <div className="ifm-grade largo">
+                    <label className="ifm-campo" htmlFor="ifm-user-email">
+                      <span>E-mail acadêmico</span>
+                      <input
+                        id="ifm-user-email"
+                        type="email"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="ex: servidor@acad.ifma.edu.br"
+                        required
+                      />
+                    </label>
+
+                    <label className="ifm-campo" htmlFor="ifm-user-role">
+                      <span>Perfil de acesso</span>
+                      <select
+                        id="ifm-user-role"
+                        value={userRole}
+                        onChange={(event) => setUserRole(event.target.value)}
+                      >
+                        <option value="editor">Editor</option>
+                        <option value="admin">Administrador</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="ifm-btn ifm-verde"
+                    disabled={savingUser}
+                  >
+                    {savingUser ? 'Autorizando…' : 'Autorizar e-mail'}
+                  </button>
+                </form>
+              </fieldset>
+
+              {userMessage && (
+                <div
+                  id="ifm-admin-message"
+                  className={userError ? 'erro' : 'ok'}
+                  role={userError ? 'alert' : 'status'}
+                >
+                  {userMessage}
+                </div>
+              )}
+
+              <fieldset className="ifm-bloco">
+                <legend>Contas autorizadas</legend>
+
+                {loadingUsers ? (
+                  <p className="ifm-vazio">Carregando contas autorizadas…</p>
+                ) : (
+                  <ul id="ifm-users-list" className="ifm-acesso-lista">
+                    {users.length === 0 ? (
+                      <li className="ifm-vazio">
+                        Nenhum e-mail autorizado cadastrado.
+                      </li>
+                    ) : (
+                      users.map((user) => (
+                        <li className="ifm-acesso-item" key={user.email}>
+                          <span className="ifm-acesso-email">
+                            {user.email}
+                          </span>
+
+                          <span
+                            className={`ifm-tag ${
+                              user.role === 'admin'
+                                ? 'ifm-tag-terreo'
+                                : 'ifm-tag-primeiro'
+                            }`}
+                          >
+                            {user.role === 'admin'
+                              ? 'Administrador'
+                              : 'Editor'}
+                          </span>
+
+                          {user.email.toLowerCase() ===
+                          currentEmail ? (
+                            <span className="ifm-dica">Sua conta</span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ifm-btn ifm-neutro ifm-mini"
+                              onClick={() => handleRemoveUser(user.email)}
+                            >
+                              Revogar
+                            </button>
+                          )}
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                )}
+
+                <button
+                  type="button"
+                  className="ifm-btn ifm-neutro"
+                  onClick={loadUsers}
+                  disabled={loadingUsers}
+                  style={{ marginTop: 12 }}
+                >
+                  Atualizar lista
+                </button>
+              </fieldset>
+            </section>
+          )}
+        </main>
+
+
+      </section>
+    </div>
+  );
+}
+
+export default AdminDashboard;

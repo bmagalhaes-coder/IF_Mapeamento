@@ -172,3 +172,209 @@ h1 { margin: 0; font-size: clamp(2.2rem, 8vw, 4rem); letter-spacing: -0.055em; }
 .admin-panel__authorized strong {
   color: #176337;
 }
+
+/* Integração do site original com a aplicação React */
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #f4f4f4;
+}
+
+.legacy-site-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #f4f4f4;
+}
+
+.admin-entry {
+  position: fixed;
+  z-index: 1000000;
+  top: 14px;
+  left: 14px;
+  width: min(460px, calc(100vw - 28px));
+  margin: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .admin-entry {
+    top: 8px;
+    left: 10px;
+    width: min(460px, calc(100vw - 20px));
+  }
+}
+
+.admin-entry__trigger,
+.admin-panel {
+  pointer-events: auto;
+}
+
+.admin-entry__trigger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #1f7a3a;
+  color: #fff;
+  font-size: 0;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 15%);
+}
+
+.admin-entry__trigger::after {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 -6px 0 #fff, 0 6px 0 #fff;
+}
+
+@media (max-width: 768px) {
+  .admin-entry__trigger {
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
+  }
+}
+
+.admin-panel {
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+}
+
+
+/* Cartão de autenticação inspirado na janela original do IF Mapeamento */
+.admin-panel:has(.admin-panel__auth-card) {
+  position: fixed;
+  inset: 0;
+  z-index: 1000001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 18px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  background: rgb(0 0 0 / 67%);
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.admin-panel__auth-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 30px;
+  border: 1px solid #dce7dc;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #fff 0%, #f3f8f2 100%);
+  color: #18221b;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 33%);
+}
+
+.admin-panel__auth-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+}
+
+.admin-panel__auth-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.admin-panel__auth-card h2 {
+  margin: 0 0 9px;
+  color: #18221b;
+  font-size: 25px;
+  text-align: center;
+}
+
+.admin-panel__auth-card .admin-panel__message {
+  margin: 0 0 22px;
+  color: #58675c;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.admin-panel__auth-card .admin-panel__google {
+  min-height: 48px;
+  border-radius: 12px;
+  background: #1f7a3a;
+  font-size: 15px;
+}
+
+.admin-panel__auth-card .admin-panel__secondary {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 10px;
+  border-radius: 12px;
+}
+
+@media (max-width: 520px) {
+  .admin-panel__auth-card {
+    padding: 24px 20px;
+    border-radius: 18px;
+  }
+
+  .admin-panel__auth-card h2 {
+    font-size: 22px;
+  }
+}
+
+.admin-panel:has(.admin-panel__auth-card) > .admin-panel__heading { display: none; }
+
+
+/* O botão administrativo some enquanto há salas destacadas no mapa. */
+.admin-entry--hidden .admin-entry__trigger {
+  display: none !important;
+}
+
+ 
+/* Centralização geométrica dos três pontos do botão administrativo. */
+.admin-entry__trigger {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.admin-entry__trigger::after {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+}
