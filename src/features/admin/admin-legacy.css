@@ -224,3 +224,63 @@
   }
   @media(prefers-reduced-motion:no-preference){#ifm-admin-card{animation:ifm-entra .18s ease-out}}
   @keyframes ifm-entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+
+/* Refinamento visual do gerenciamento de e-mails autorizados */
+#ifm-admin-panel #ifm-user-add-form .ifm-grade.largo {
+  grid-template-columns: minmax(0, 2.2fr) minmax(150px, 0.8fr);
+  gap: 14px;
+}
+
+#ifm-admin-panel #ifm-user-add-form button[type="submit"] {
+  display: flex;
+  width: fit-content;
+  min-width: 145px;
+  min-height: 34px;
+  margin: 17px auto 2px;
+  padding: 6px 13px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+
+#ifm-admin-panel .ifm-acesso-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 90px;
+  align-items: center;
+  gap: 12px;
+}
+
+#ifm-admin-panel .ifm-acesso-item .ifm-btn.ifm-mini {
+  justify-self: center;
+  width: 78px;
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+#ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
+  background: #e0f0e4;
+  color: #24643a;
+  border-color: #a9cfb2;
+}
+
+body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
+  background: #263f2e;
+  color: #a9ddb5;
+  border-color: #527d5c;
+}
+
+@media(max-width:520px) {
+  #ifm-admin-panel #ifm-user-add-form .ifm-grade.largo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #ifm-admin-panel .ifm-acesso-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  #ifm-admin-panel .ifm-acesso-item .ifm-btn.ifm-mini {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}

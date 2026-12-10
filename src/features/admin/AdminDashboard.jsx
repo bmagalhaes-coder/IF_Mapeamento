@@ -359,15 +359,6 @@ function AdminDashboard({ role, onClose }) {
                   </ul>
                 )}
 
-                <button
-                  type="button"
-                  className="ifm-btn ifm-neutro"
-                  onClick={loadUsers}
-                  disabled={loadingUsers}
-                  style={{ marginTop: 12 }}
-                >
-                  Atualizar lista
-                </button>
               </fieldset>
             </section>
           )}
