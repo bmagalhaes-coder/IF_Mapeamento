@@ -1,3 +1,5 @@
+import { isSupabaseConfigured } from './lib/supabase';
+
 function App() {
   return (
     <main className="welcome">
@@ -9,8 +11,15 @@ function App() {
       </p>
       <div className="status" role="status">
         <span className="status__dot" />
-        Estrutura inicial React + Vite pronta
+        {isSupabaseConfigured
+          ? 'Configuração do Supabase encontrada'
+          : 'Aguardando configuração local do Supabase'}
       </div>
+      <p className="intro">
+        {isSupabaseConfigured
+          ? 'O cliente Supabase está inicializado e pronto para as próximas funcionalidades.'
+          : 'O cliente Supabase já está preparado no projeto. Falta configurar as variáveis locais de ambiente.'}
+      </p>
     </main>
   );
 }
