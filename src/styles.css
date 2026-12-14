@@ -380,6 +380,17 @@ body,
 }
 
 
+
+/* A área administrativa precisa receber cliques e toques.
+   O contêiner .admin-entry é transparente a eventos para não bloquear o mapa;
+   esta camada, porém, deve capturar a interação enquanto estiver aberta. */
+.admin-entry #ifm-admin-panel {
+  pointer-events: auto !important;
+}
+.admin-entry #ifm-admin-panel * {
+  pointer-events: auto;
+}
+
 /* O acesso administrativo só fica visível depois que a página do iframe
    confirma que está no mapa, fora da cortina de abertura e da pesquisa. */
 .admin-entry .admin-entry__trigger {
