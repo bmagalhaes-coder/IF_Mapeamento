@@ -169,16 +169,20 @@ function AdminAccess() {
     if (signInError) setError(signInError.message);
   }
 
-  async function handleSignOut() {
+  async function handleCloseUnauthorized() {
+    // Encerra apenas a sessão do IF Mapeamento. A conta Google do usuário
+    // continua conectada no navegador; ao reabrir, será exibido o login.
     const { error: signOutError } = await supabase.auth.signOut();
 
     if (signOutError) {
       setError(signOutError.message);
-    } else {
-      setRole(null);
-      setSession(null);
-      setAuthStatus('signed-out');
+      return;
     }
+
+    setRole(null);
+    setSession(null);
+    setAuthStatus('signed-out');
+    setIsOpen(false);
   }
 
   return (
@@ -262,20 +266,30 @@ function AdminAccess() {
           )}
 
           {authStatus === 'unauthorized' && (
-            <div className="admin-panel__denied">
-              <strong>Conta sem autorização</strong>
-              <p>
+            <section
+              className="admin-panel__auth-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="admin-denied-title"
+            >
+              <div className="admin-panel__auth-mark">
+                <img src="/legacy/imagens/if.png" alt="IFMA" />
+              </div>
+
+              <h2 id="admin-denied-title">Conta sem autorização</h2>
+
+              <p className="admin-panel__message">
                 Esta conta Google não está cadastrada na lista de e-mails autorizados do IF Mapeamento.
               </p>
 
               <button
                 className="admin-panel__secondary"
                 type="button"
-                onClick={handleSignOut}
+                onClick={handleCloseUnauthorized}
               >
-                Sair da conta
+                Fechar
               </button>
-            </div>
+            </section>
           )}
 
           {authStatus === 'error' && (
