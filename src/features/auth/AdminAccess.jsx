@@ -14,6 +14,20 @@ function AdminAccess() {
   const [role, setRole] = useState(null);
   const [error, setError] = useState('');
 
+  // A página antiga avisa antes de navegar para a pesquisa, evitando que
+  // o botão apareça durante o carregamento da nova página.
+  useEffect(() => {
+    function handleLegacyMessage(event) {
+      if (event.source !== document.getElementById('legacy-site-frame')?.contentWindow) return;
+      if (event.data?.type === 'IFM_NAVIGATING_SEARCH') {
+        setIsLegacyReady(false);
+        setIsSearchPage(true);
+      }
+    }
+    window.addEventListener('message', handleLegacyMessage);
+    return () => window.removeEventListener('message', handleLegacyMessage);
+  }, []);
+
   // Mantém o botão administrativo sincronizado com o destaque de salas
   // que é controlado pela página antiga dentro do iframe.
   useEffect(() => {
@@ -168,7 +182,7 @@ function AdminAccess() {
   }
 
   return (
-    <section className={`admin-entry ${(!isLegacyReady || isRoomHighlighted || isIntroVisible || isSearchPage) ? "admin-entry--hidden" : ""}`}>
+    <section className={`admin-entry ${(isLegacyReady && !isRoomHighlighted && !isIntroVisible && !isSearchPage) ? "admin-entry--visible" : "admin-entry--hidden"}`}>
       <button
         className="admin-entry__trigger"
         type="button"
@@ -186,7 +200,7 @@ function AdminAccess() {
         />
       )}
 
-      {isOpen && authStatus !== 'authorized' && (
+      {isOpen && authStatus !== 'authorized' && authStatus !== 'checking-role' && authStatus !== 'loading' && (
         <div className={`admin-panel ${authStatus === "signed-out" ? "admin-panel--auth" : ""}`} id="admin-access-panel">
           <div className="admin-panel__heading">
             <h2>Acesso administrativo</h2>
