@@ -174,7 +174,7 @@ function AdminDashboard({ role, onClose }) {
             <h2 id="ifm-admin-title">Área administrativa</h2>
             <div id="ifm-admin-sub">
               {screen === 'users'
-                ? 'Gerenciamento de e-mails autorizados'
+                ? ''
                 : 'Ferramentas de administração do mapa'}
             </div>
           </div>
