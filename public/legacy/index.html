@@ -139,7 +139,7 @@
 
     <div class="pesquisa">
         <button class="botao-pesquisa"
-                onclick="try { sessionStorage.setItem('paginaAntesDaPesquisa', 'index.html'); } catch (e) {} window.location.href='pesquisa.html'">
+                onclick="try { sessionStorage.setItem('paginaAntesDaPesquisa', 'index.html'); } catch (e) {} window.parent.postMessage({ type: 'IFM_NAVIGATING_SEARCH' }, '*'); window.location.href='pesquisa.html'">
             Pesquisar sala
         </button>
     </div>
