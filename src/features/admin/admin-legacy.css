@@ -296,3 +296,9 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
     padding: 4px 7px;
   }
 }
+
+/* Quando o painel React de gerenciamento está aberto, não mostrar por trás
+   o cabeçalho redundante do cartão de acesso administrativo. */
+.admin-panel:has(#ifm-admin-panel) > .admin-panel__heading {
+  display: none !important;
+}
