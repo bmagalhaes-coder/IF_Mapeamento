@@ -34,12 +34,14 @@ function AdminAccess() {
             !!button && doc.defaultView.getComputedStyle(button).display !== 'none';
 
           const intro = doc.querySelector('.tela-logo');
-          const introVisible = !!intro &&
-            doc.defaultView.getComputedStyle(intro).display !== 'none';
+          const isSearch = doc.defaultView.location.pathname.endsWith('/pesquisa.html');
+          const introVisible = intro
+            ? doc.defaultView.getComputedStyle(intro).display !== 'none'
+            : !isSearch;
 
           setIsRoomHighlighted(highlighted);
           setIsIntroVisible(introVisible);
-          setIsSearchPage(doc.defaultView.location.pathname.endsWith('/pesquisa.html'));
+          setIsSearchPage(isSearch);
         };
 
         observer = new MutationObserver(update);
@@ -175,7 +177,14 @@ function AdminAccess() {
         Acesso administrativo
       </button>
 
-      {isOpen && (
+      {isOpen && authStatus === 'authorized' && (
+        <AdminDashboard
+          role={role}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
+
+      {isOpen && authStatus !== 'authorized' && (
         <div className={`admin-panel ${authStatus === "signed-out" ? "admin-panel--auth" : ""}`} id="admin-access-panel">
           <div className="admin-panel__heading">
             <h2>Acesso administrativo</h2>
@@ -234,15 +243,6 @@ function AdminAccess() {
             <p className="admin-panel__message">
               Verificando sua autorização…
             </p>
-          )}
-
-          {authStatus === 'authorized' && (
-            <>
-              <AdminDashboard
-                role={role}
-                onClose={() => setIsOpen(false)}
-              />
-            </>
           )}
 
           {authStatus === 'unauthorized' && (
