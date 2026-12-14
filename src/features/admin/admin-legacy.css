@@ -228,7 +228,7 @@
 
 /* Refinamento visual do gerenciamento de e-mails autorizados */
 #ifm-admin-panel #ifm-user-add-form .ifm-grade.largo {
-  grid-template-columns: minmax(0, 2.2fr) minmax(120px, 0.8fr);
+  grid-template-columns: minmax(0, 3fr) minmax(120px, 0.7fr);
   gap: 10px;
 }
 
