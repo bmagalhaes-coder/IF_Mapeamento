@@ -250,13 +250,22 @@ function AdminDashboard({ role, onClose }) {
                 seus respectivos e-mails acadêmicos.
               </p>
 
-              <p className="ifm-dica">
-                **Editor:** pode editar, adicionar e excluir elementos do
-                mapa e dados das salas.
-                <br />
-                **Administrador:** possui essas permissões e também pode
-                restaurar configurações e gerenciar e-mails autorizados.
-              </p>
+              <div className="ifm-perfis-info">
+                <div className="ifm-perfil-info">
+                  <span className="ifm-perfil-selo">E</span>
+                  <p>
+                    <strong>Editor</strong>
+                    <span> Pode editar, adicionar e excluir elementos do mapa e dados das salas.</span>
+                  </p>
+                </div>
+                <div className="ifm-perfil-info">
+                  <span className="ifm-perfil-selo admin">A</span>
+                  <p>
+                    <strong>Administrador</strong>
+                    <span> Possui as permissões de editor e também pode restaurar configurações e gerenciar e-mails autorizados.</span>
+                  </p>
+                </div>
+              </div>
 
               <fieldset className="ifm-bloco">
                 <legend>Adicionar acesso</legend>
