@@ -8,6 +8,7 @@ function AdminAccess() {
   const [isRoomHighlighted, setIsRoomHighlighted] = useState(false);
   const [isIntroVisible, setIsIntroVisible] = useState(true);
   const [isSearchPage, setIsSearchPage] = useState(false);
+  const [isLegacyReady, setIsLegacyReady] = useState(false);
   const [session, setSession] = useState(null);
   const [authStatus, setAuthStatus] = useState('loading');
   const [role, setRole] = useState(null);
@@ -42,6 +43,7 @@ function AdminAccess() {
           setIsRoomHighlighted(highlighted);
           setIsIntroVisible(introVisible);
           setIsSearchPage(isSearch);
+          setIsLegacyReady(true);
         };
 
         observer = new MutationObserver(update);
@@ -166,7 +168,7 @@ function AdminAccess() {
   }
 
   return (
-    <section className={`admin-entry ${(isRoomHighlighted || isIntroVisible || isSearchPage) ? "admin-entry--hidden" : ""}`}>
+    <section className={`admin-entry ${(!isLegacyReady || isRoomHighlighted || isIntroVisible || isSearchPage) ? "admin-entry--hidden" : ""}`}>
       <button
         className="admin-entry__trigger"
         type="button"
