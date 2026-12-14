@@ -302,3 +302,50 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
 .admin-panel:has(#ifm-admin-panel) > .admin-panel__heading {
   display: none !important;
 }
+
+
+/* Descrição visual dos níveis de acesso */
+#ifm-admin-panel .ifm-perfis-info {
+  display: grid;
+  gap: 9px;
+  margin: 0 0 16px;
+}
+#ifm-admin-panel .ifm-perfil-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--verde);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+#ifm-admin-panel .ifm-perfil-info p {
+  margin: 0;
+  color: var(--texto);
+  font-size: 13px;
+  line-height: 1.5;
+}
+#ifm-admin-panel .ifm-perfil-info p strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13.5px;
+  color: var(--texto);
+}
+#ifm-admin-panel .ifm-perfil-selo {
+  display: flex;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--verde-claro);
+  color: var(--verde-escuro);
+  font-size: 13px;
+  font-weight: 800;
+}
+#ifm-admin-panel .ifm-perfil-selo.admin {
+  background: var(--aviso);
+  color: var(--aviso-texto);
+}
