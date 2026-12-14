@@ -315,7 +315,7 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
   align-items: flex-start;
   padding: 12px 14px;
   border: 1px solid var(--linha);
-  border-left: 4px solid var(--verde);
+  border-left: 1px solid var(--linha);
   border-radius: 10px;
   background: var(--superficie);
 }
