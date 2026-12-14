@@ -252,17 +252,13 @@ function AdminDashboard({ role, onClose }) {
 
               <div className="ifm-perfis-info">
                 <div className="ifm-perfil-info">
-                  <span className="ifm-perfil-selo">E</span>
                   <p>
-                    <strong>Editor</strong>
-                    <span> Pode editar, adicionar e excluir elementos do mapa e dados das salas.</span>
+                    <strong>Editor:</strong> pode editar, adicionar e excluir elementos do mapa e dados das salas.
                   </p>
                 </div>
                 <div className="ifm-perfil-info">
-                  <span className="ifm-perfil-selo admin">A</span>
                   <p>
-                    <strong>Administrador</strong>
-                    <span> Possui as permissões de editor e também pode restaurar configurações e gerenciar e-mails autorizados.</span>
+                    <strong>Administrador:</strong> possui as permissões de editor e também pode restaurar configurações e gerenciar e-mails autorizados.
                   </p>
                 </div>
               </div>
