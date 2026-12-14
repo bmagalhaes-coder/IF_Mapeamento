@@ -172,11 +172,11 @@ function AdminDashboard({ role, onClose }) {
 
           <div className="ifm-topo-texto">
             <h2 id="ifm-admin-title">Área administrativa</h2>
-            <div id="ifm-admin-sub">
-              {screen === 'users'
-                ? ''
-                : 'Ferramentas de administração do mapa'}
-            </div>
+            {screen !== 'users' && (
+              <div id="ifm-admin-sub">
+                Ferramentas de administração do mapa
+              </div>
+            )}
           </div>
 
           <button
