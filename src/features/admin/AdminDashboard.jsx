@@ -18,7 +18,7 @@ const menuItems = [
   ['Editar paredes', 'Altere paredes cadastradas.'],
   ['Criar parede', 'Adicione uma parede ao mapa.'],
   ['Histórico de atualizações', 'Consulte alterações e responsáveis.'],
-  ['Gerenciar e-mails autorizados', 'Controle quem pode acessar a administração.'],
+  ['E-mails autorizados', 'Controle quem pode acessar a administração.'],
   ['Restaurar configurações de fábrica', 'Restaure a configuração-base do IFMA.'],
   ['Sair da conta Google', 'Encerre sua sessão administrativa.'],
 ];
