@@ -378,3 +378,13 @@ body,
   margin: 0;
   transform: translate(-50%, -50%);
 }
+
+
+/* O acesso administrativo só fica visível depois que a página do iframe
+   confirma que está no mapa, fora da cortina de abertura e da pesquisa. */
+.admin-entry .admin-entry__trigger {
+  display: none !important;
+}
+.admin-entry.admin-entry--visible .admin-entry__trigger {
+  display: flex !important;
+}
