@@ -7,6 +7,7 @@ function AdminAccess() {
   const [isOpen, setIsOpen] = useState(false);
   const [isRoomHighlighted, setIsRoomHighlighted] = useState(false);
   const [isIntroVisible, setIsIntroVisible] = useState(true);
+  const [isSearchPage, setIsSearchPage] = useState(false);
   const [session, setSession] = useState(null);
   const [authStatus, setAuthStatus] = useState('loading');
   const [role, setRole] = useState(null);
@@ -38,6 +39,7 @@ function AdminAccess() {
 
           setIsRoomHighlighted(highlighted);
           setIsIntroVisible(introVisible);
+          setIsSearchPage(doc.defaultView.location.pathname.endsWith('/pesquisa.html'));
         };
 
         observer = new MutationObserver(update);
@@ -162,7 +164,7 @@ function AdminAccess() {
   }
 
   return (
-    <section className={`admin-entry ${(isRoomHighlighted || isIntroVisible) ? "admin-entry--hidden" : ""}`}>
+    <section className={`admin-entry ${(isRoomHighlighted || isIntroVisible || isSearchPage) ? "admin-entry--hidden" : ""}`}>
       <button
         className="admin-entry__trigger"
         type="button"
@@ -236,27 +238,10 @@ function AdminAccess() {
 
           {authStatus === 'authorized' && (
             <>
-              <div className="admin-panel__authorized">
-                <strong>Acesso autorizado</strong>
-                <p>
-                  Conta: {session?.user?.email}
-                  <br />
-                  Perfil: {role === 'admin' ? 'Administrador' : 'Editor'}
-                </p>
-              </div>
-
               <AdminDashboard
                 role={role}
                 onClose={() => setIsOpen(false)}
               />
-
-              <button
-                className="admin-panel__secondary"
-                type="button"
-                onClick={handleSignOut}
-              >
-                Sair da conta
-              </button>
             </>
           )}
 
