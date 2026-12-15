@@ -1,4 +1,5 @@
 import './admin-legacy.css';
+import RoomManager from './RoomManager';
 
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -35,6 +36,8 @@ function AdminDashboard({ role, onClose }) {
   const [userError, setUserError] = useState(false);
 
   const [pendingFeature, setPendingFeature] = useState('');
+  const [roomDetailOpen, setRoomDetailOpen] = useState(false);
+  const [roomBackSignal, setRoomBackSignal] = useState(0);
 
   async function loadUsers() {
     setLoadingUsers(true);
@@ -121,6 +124,12 @@ function AdminDashboard({ role, onClose }) {
   }
 
   function handleMenuItem(index) {
+    if (index === 0) {
+      setPendingFeature('');
+      setScreen('rooms');
+      return;
+    }
+
     if (index === 9) {
       openUsers();
       return;
@@ -162,6 +171,12 @@ function AdminDashboard({ role, onClose }) {
               className="ifm-x"
               aria-label="Voltar"
               onClick={() => {
+                if (screen === 'rooms' && roomDetailOpen) {
+                  setRoomBackSignal((valor) => valor + 1);
+                  return;
+                }
+
+                setRoomDetailOpen(false);
                 setScreen('menu');
                 setPendingFeature('');
               }}
@@ -171,10 +186,14 @@ function AdminDashboard({ role, onClose }) {
           )}
 
           <div className="ifm-topo-texto">
-            <h2 id="ifm-admin-title">Área administrativa</h2>
+            <h2 id="ifm-admin-title">
+              {screen === 'rooms' ? 'Editar Salas Existentes' : 'Área administrativa'}
+            </h2>
             {screen !== 'users' && (
               <div id="ifm-admin-sub">
-                Ferramentas de administração do mapa
+                {screen === 'rooms'
+                  ? 'Altere os dados de qualquer sala para manter o site fiel à realidade do campus.'
+                  : 'Ferramentas de administração do mapa'}
               </div>
             )}
           </div>
@@ -195,7 +214,7 @@ function AdminDashboard({ role, onClose }) {
               <div className="ifm-escolhas">
                 {menuItems.map(([title, description], index) => {
                   const restricted = index === 9 || index === 10;
-                  const unavailable = ![9, 11].includes(index);
+                  const unavailable = ![0, 9, 11].includes(index);
 
                   return (
                     <button
@@ -241,6 +260,13 @@ function AdminDashboard({ role, onClose }) {
                 </div>
               )}
             </>
+          )}
+
+          {screen === 'rooms' && (
+            <RoomManager
+              backSignal={roomBackSignal}
+              onDetailChange={setRoomDetailOpen}
+            />
           )}
 
           {screen === 'users' && role === 'admin' && (

@@ -480,3 +480,57 @@ body {
         border-bottom: none;
     }
 }
+
+
+/* Filtros por andar na pesquisa pública */
+.filtros-pesquisa {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+}
+
+.filtro-pesquisa-btn {
+    border: 1px solid #d8e3d8;
+    background: #f5f8f5;
+    color: #315b3b;
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-width 0.15s ease, border-color 0.15s ease;
+}
+
+.filtro-pesquisa-btn[aria-pressed="true"] {
+    background: #f5f8f5;
+    border: 1.5px solid var(--dark-green);
+    color: #315b3b;
+    font-weight: 700;
+}
+
+.filtro-pesquisa-btn:hover {
+    border: 2px solid var(--dark-green);
+}
+
+@media (max-width: 620px) {
+    .header {
+        padding: 10px 10px 7px;
+    }
+
+    .filtros-pesquisa {
+        justify-content: center;
+    }
+}
+
+.header {
+    padding-bottom: 7px;
+}
+
+
+/* Redução discreta dos botões de salas na pesquisa pública. */
+.menu-item {
+    height: 52px;
+}

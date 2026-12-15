@@ -1,33 +1,73 @@
+// Normaliza textos para comparação e pesquisa.
+const normalizar = (txt) => {
+    return String(txt == null ? '' : txt)
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[\/\\\\]+/g, ' ')
+        .replace(/\n/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+};
+
 const salas = [
     "DDE/DAP", "CTIC", "Servidor CTIC", "Coordenações", "Arquivo CGP", "CGP", "CAPI/SCDP/Balcão Digital", "Cabine de Controle",
     "Sala de Vivência dos Servidores", "CCTTII/CEEC", "DAP", "Sala dos Funcionários e Servidores", "SAA","Camarim", "IFCast", "Refeitório", 
-    "Lanchonete", "Biblioteca", "AEE/NAPNE", "Copa", "Serviço Social", "Vestuário Feminino", "Vestuário Masculino", "Laboratório de Máquinas Elétricas", 
+    "Biblioteca", "AEE/NAPNE", "Copa", "Serviço Social", "Vestuário Feminino", "Vestuário Masculino", "Laboratório de Máquinas Elétricas",
     "Laboratório de Medidas Elétricas", "Laboratório de Física e Eletrônica", "Laboratório de Informática (Superior)", "Laboratório de Informática", "Fábrica de Inovações", 
     "Laboratório de Química", "Laboratório de Biologia", "Laboratório de Desenho Técnico", "Cine Teatro", "Sala 46", "Sala 47", "Sala 48", "Sala 49", "Sala 50", "Sala 51", "Sala 52",
     "Sala 53", "Laboratório de Produção Mecânica", "Laboratório de Soldagem", "Sala 58", "Sala 59", "Sala 60", "Quadra Poliesportiva", "Dispensa da Quadra", "Piscina", "Sala de Robótica",
     "Sala de Línguas", "Incubadora", "E - Games", "CAE","Protocolo com almoxarifado", "DRCA/Controle Acadêmico", "Almoxarifado de Material de Expediente",
     "Espaço Infantil", "Coordenação Superior", "Sala dos Professores", "Banheiro Feminino com Chuveiro e Acessível", "Banheiro Masculino com Chuveiro e Acessível", 
     "Banheiro Feminino e Acessível", "Banheiro Masculino e Acessível", "Gabinete da Diretoria", "Cantina", "Sala de Estudos", "Circulação/Instrumental/Pesagem/Sala Quente",
-    "Livros fora do sistema", "Laboratório de Meio Ambiente", "Departamento de Ensino/Setor/Pedagógico/DERI/DRPPGI", "Sala de Repouso dos Terceirizados", "Cozinha", "Dispensa do Refeitório", "Nutricionista", "Sala dos Funcionários", "DML"
+    "Livros fora do sistema", "Laboratório de Meio Ambiente", "Departamento de Ensino/Setor Pedagógico/DERI/DRPPGI", "Sala de Repouso dos Terceirizados", "Cozinha", "Dispensa do Refeitório", "Nutricionista", "Sala dos Funcionários", "DML"
 ];
 
 const searchInput = document.getElementById('searchInput');
 const menuList = document.getElementById('menuList');
 const clearBtn = document.getElementById('clearBtn');
+const filtroTodas = document.getElementById('filtroTodas');
+const filtroTerreo = document.getElementById('filtroTerreo');
+const filtroPrimeiro = document.getElementById('filtroPrimeiro');
+let filtroAndar = 'todas';
 
-const normalizar = (txt) => {
-    return txt
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, "") // remove acentos
-        // trata barra/contrabarra/quebra de linha como espaço, pra nomes
-        // como "CAPI/SCDP/Balcão Digital" baterem com a mesma sala escrita
-        // como "CAPI/SCDP\nBalcão\nDigital" nos botões do mapa
-        .replace(/[\/\\]+/g, ' ')
-        .replace(/\n/g, ' ')             // troca quebra de linha por espaço
-        .replace(/\s+/g, ' ')            // remove espaços duplicados
-        .trim();
-};
+
+function nomesDoAndar(chave) {
+    const fonte = window.IFMAdminSource || {};
+    const salasDoAndar = fonte[chave] || [];
+
+    // A lista oficial impede que elementos gráficos sem cadastro
+    // apareçam nas contagens da pesquisa pública.
+    // Usa o array oficial local, que já está disponível desde o
+    // início deste arquivo, sem depender da publicação global.
+    const nomesOficiais = new Set(
+        salas.map(nome => normalizar(nome))
+    );
+
+    return new Set(
+        salasDoAndar
+            .filter(sala =>
+                sala &&
+                sala.cor !== 'escura' &&
+                sala.cor !== 'escada' &&
+                nomesOficiais.has(normalizar(sala.pesquisa || sala.nome || ''))
+            )
+            .map(sala => normalizar(sala.pesquisa || sala.nome || ''))
+            .filter(Boolean)
+    );
+}
+
+function atualizarContagensFiltros() {
+    const quantidadeTerreo = nomesDoAndar('salasTerreo').size;
+    const quantidadePrimeiro = nomesDoAndar('salasPrimeiroAndar').size;
+
+    if (filtroTodas) filtroTodas.textContent = `Todas (${quantidadeTerreo + quantidadePrimeiro})`;
+    if (filtroTerreo) filtroTerreo.textContent = `Térreo (${quantidadeTerreo})`;
+    if (filtroPrimeiro) filtroPrimeiro.textContent = `1º andar (${quantidadePrimeiro})`;
+}
+
+// Os dados dos andares são carregados depois deste arquivo.
+window.addEventListener('load', atualizarContagensFiltros);
 
 // Mapeamento de dias da semana (inglês -> português)
 const diasSemana = {
@@ -778,13 +818,23 @@ function renderizarSalas() {
 // com nome, descrição, equipamentos, observações, local, cursos e
 // horários da sala — tudo junto em um único texto pesquisável.
 function filtrar() {
+    atualizarContagensFiltros();
     const termo = normalizar(searchInput.value.trim());
     const botoes = document.querySelectorAll('.menu-item');
     let encontrados = 0;
 
+    const nomesTerreo = nomesDoAndar('salasTerreo');
+    const nomesPrimeiro = nomesDoAndar('salasPrimeiroAndar');
+
     botoes.forEach(btn => {
         const nomeSala = btn.textContent;
+        const nomeNormalizado = normalizar(nomeSala);
         const dados = dadosSalas[nomeSala] || {};
+
+        const correspondeAndar =
+            filtroAndar === 'todas' ||
+            (filtroAndar === 'terreo' && nomesTerreo.has(nomeNormalizado)) ||
+            (filtroAndar === 'primeiro' && nomesPrimeiro.has(nomeNormalizado));
 
         // junta todos os textos pesquisáveis da sala
         let textoPesquisa = nomeSala;
@@ -819,7 +869,7 @@ function filtrar() {
 
         textoPesquisa = normalizar(textoPesquisa);
 
-        if (textoPesquisa.includes(termo)) {
+        if (correspondeAndar && textoPesquisa.includes(termo)) {
             btn.classList.remove('hidden');
             encontrados++;
         } else {
@@ -830,12 +880,18 @@ function filtrar() {
     // mensagem de nenhum resultado
     const erroExistente = document.querySelector('.sem-resultados');
 
-    if (encontrados === 0 && searchInput.value.length > 0) {
+    if (encontrados === 0 && (searchInput.value.length > 0 || filtroAndar !== 'todas')) {
         if (!erroExistente) {
             const msg = document.createElement('div');
             msg.className = 'sem-resultados';
-            msg.innerHTML = `Nenhum resultado para "<strong>${searchInput.value}</strong>"`;
+            msg.innerHTML = searchInput.value.length > 0
+                ? `Nenhum resultado para "<strong>${searchInput.value}</strong>"`
+                : 'Nenhuma sala encontrada neste andar.';
             menuList.appendChild(msg);
+        } else {
+            erroExistente.textContent = searchInput.value.length > 0
+                ? `Nenhum resultado para "${searchInput.value}"`
+                : 'Nenhuma sala encontrada neste andar.';
         }
     } else if (erroExistente) {
         erroExistente.remove();
@@ -988,6 +1044,34 @@ if (searchInput && clearBtn) {
 
     searchInput.addEventListener('input', filtrar);
     searchInput.addEventListener('input', atualizarPlaceholderVisual);
+
+    [
+        [filtroTodas, 'todas'],
+        [filtroTerreo, 'terreo'],
+        [filtroPrimeiro, 'primeiro']
+    ].forEach(([botao, valor]) => {
+        if (!botao) return;
+
+        botao.addEventListener('click', () => {
+            filtroAndar = valor;
+
+            [
+                [filtroTodas, 'todas'],
+                [filtroTerreo, 'terreo'],
+                [filtroPrimeiro, 'primeiro']
+            ].forEach(([item, chave]) => {
+                if (item) {
+                    item.setAttribute(
+                        'aria-pressed',
+                        String(chave === filtroAndar)
+                    );
+                }
+            });
+
+            filtrar();
+        });
+    });
+
     clearBtn.addEventListener('click', () => {
         searchInput.value = '';
         filtrar();

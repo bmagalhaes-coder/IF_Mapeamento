@@ -219,9 +219,35 @@
     #ifm-admin-panel .ifm-geo-corpo{flex-direction:column}
     #ifm-admin-panel .ifm-prev-caixa{align-self:center}
     #ifm-admin-panel .ifm-linha-h{grid-template-columns:1fr}
+    #ifm-admin-panel .ifm-busca-linha{flex-direction:column;align-items:stretch}
+    #ifm-admin-panel .ifm-busca-linha input{width:100%;flex:1 1 auto}
+    #ifm-admin-panel .ifm-filtros{width:100%;flex-wrap:wrap}
     #ifm-admin-panel .ifm-rodape-botoes .ifm-espaco{display:none}
     #ifm-admin-panel .ifm-rodape-botoes .ifm-btn{flex:1 1 140px}
   }
+  /* Filtros privados: centralizados, preservando a seleção verde original. */
+  #ifm-admin-panel .ifm-filtros{justify-content:center;gap:5px}
+  #ifm-admin-panel .ifm-chip[aria-pressed=true]{
+    background:var(--verde);
+    border-color:var(--verde);
+    color:#fff;
+    font-weight:700;
+  }
+  #ifm-admin-panel .ifm-chip-terreo[aria-pressed=true]{
+    background:var(--verde);
+    border-color:var(--verde);
+    color:#fff;
+  }
+  #ifm-admin-panel .ifm-chip-primeiro[aria-pressed=true]{
+    background:var(--verde);
+    border-color:var(--verde);
+    color:#fff;
+  }
+  #ifm-admin-panel .ifm-busca-linha{margin-bottom:6px}
+  @media(max-width:620px){
+    #ifm-admin-panel .ifm-filtros{justify-content:center;width:100%}
+  }
+
   @media(prefers-reduced-motion:no-preference){#ifm-admin-card{animation:ifm-entra .18s ease-out}}
   @keyframes ifm-entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
