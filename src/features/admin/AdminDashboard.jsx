@@ -1,5 +1,6 @@
 import './admin-legacy.css';
 import RoomManager from './RoomManager';
+import PopupCreator from './PopupCreator';
 
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -124,6 +125,12 @@ function AdminDashboard({ role, onClose }) {
   }
 
   function handleMenuItem(index) {
+    if (index === 2) {
+      setPendingFeature('');
+      setScreen('popup-create');
+      return;
+    }
+
     if (index === 0) {
       setPendingFeature('');
       setScreen('rooms');
@@ -187,13 +194,15 @@ function AdminDashboard({ role, onClose }) {
 
           <div className="ifm-topo-texto">
             <h2 id="ifm-admin-title">
-              {screen === 'rooms' ? 'Editar Salas Existentes' : 'Área administrativa'}
+              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'popup-create' ? 'Criar pop-up' : 'Área administrativa'}
             </h2>
             {screen !== 'users' && (
               <div id="ifm-admin-sub">
                 {screen === 'rooms'
                   ? 'Altere os dados de qualquer sala para manter o site fiel à realidade do campus.'
-                  : 'Ferramentas de administração do mapa'}
+                  : screen === 'popup-create'
+                    ? 'Cadastre uma janela independente de imagens.'
+                    : 'Ferramentas de administração do mapa'}
               </div>
             )}
           </div>
@@ -214,7 +223,7 @@ function AdminDashboard({ role, onClose }) {
               <div className="ifm-escolhas">
                 {menuItems.map(([title, description], index) => {
                   const restricted = index === 9 || index === 10;
-                  const unavailable = ![0, 9, 11].includes(index);
+                  const unavailable = ![0, 2, 9, 11].includes(index);
 
                   return (
                     <button
@@ -260,6 +269,13 @@ function AdminDashboard({ role, onClose }) {
                 </div>
               )}
             </>
+          )}
+
+          {screen === 'popup-create' && (
+            <PopupCreator
+              role={role}
+              onCancel={() => setScreen('menu')}
+            />
           )}
 
           {screen === 'rooms' && (

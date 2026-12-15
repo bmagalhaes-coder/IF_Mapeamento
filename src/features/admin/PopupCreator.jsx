@@ -1,0 +1,521 @@
+import { useMemo, useState } from 'react';
+
+const STORAGE_KEY = 'ifm-admin-map-elements';
+
+const PRESETS = {
+  quadrado: [320, 320],
+  horizontal: [440, 250],
+  vertical: [250, 420],
+};
+
+const PROPORCOES_MAPA = {
+  terreo: '2047 / 2400',
+  primeiro: '3375 / 6000',
+};
+
+function normalizarNome(valor) {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function numeroValido(valor, minimo, maximo) {
+  const numero = Number(valor);
+  return Number.isFinite(numero) && numero >= minimo && numero <= maximo;
+}
+
+
+function prepararDocumentoPrevia(iframe) {
+  try {
+    const documento = iframe.contentDocument;
+
+    if (!documento || !documento.head) return;
+
+    let estilo = documento.getElementById('ifm-popup-create-preview-style');
+
+    if (!estilo) {
+      estilo = documento.createElement('style');
+      estilo.id = 'ifm-popup-create-preview-style';
+      documento.head.appendChild(estilo);
+    }
+
+    estilo.textContent = `
+      html,
+      body {
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        background: transparent !important;
+      }
+
+      :root {
+        --altura-barra-pesquisa: 0px !important;
+      }
+
+      body > :not(.mapa-container) {
+        display: none !important;
+      }
+
+      .mapa-container {
+        position: absolute !important;
+        inset: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        background: transparent !important;
+      }
+
+      /*
+       * Não definir width ou height para .mapa e .mapa-wrapper.
+       * O CSS original de cada andar calcula essas dimensões
+       * preservando a proporção e o alinhamento das camadas.
+       */
+
+      .mapa-wrapper.rotacionar {
+        transform: none !important;
+        transform-origin: center !important;
+      }
+
+      .ponto-mapa {
+        pointer-events: none !important;
+      }
+
+      .tela-logo,
+      .pesquisa,
+      .andar-botoes,
+      #modo-escuro-slot {
+        display: none !important;
+      }
+    `;
+  } catch (error) {
+    console.warn('Não foi possível preparar a prévia do mapa:', error);
+  }
+}
+
+
+function PopupCreator({ role, onCancel }) {
+  const [nome, setNome] = useState('');
+  const [andar, setAndar] = useState('terreo');
+  const [x, setX] = useState('50');
+  const [y, setY] = useState('50');
+  const [botaoLargura, setBotaoLargura] = useState('8');
+  const [botaoAltura, setBotaoAltura] = useState('6');
+  const [formato, setFormato] = useState('quadrado');
+  const [largura, setLargura] = useState('320');
+  const [altura, setAltura] = useState('320');
+  const [mensagem, setMensagem] = useState('');
+  const [erro, setErro] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+
+  const dimensoesPreview = useMemo(() => {
+    const w = Math.max(1, Number(largura) || 320);
+    const h = Math.max(1, Number(altura) || 320);
+    const escala = Math.min(220 / w, 120 / h);
+
+    return {
+      width: `${w * escala}px`,
+      height: `${h * escala}px`,
+    };
+  }, [largura, altura]);
+
+  const enderecoPrevia =
+    andar === 'primeiro'
+      ? '/legacy/primeiro_andar.html'
+      : '/legacy/index.html';
+
+  function alterarFormato(novoFormato) {
+    setFormato(novoFormato);
+
+    if (PRESETS[novoFormato]) {
+      setLargura(String(PRESETS[novoFormato][0]));
+      setAltura(String(PRESETS[novoFormato][1]));
+    }
+  }
+
+  function mostrarMensagem(texto, houveErro = false) {
+    setMensagem(texto);
+    setErro(houveErro);
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+
+    if (!['admin', 'editor'].includes(role)) {
+      mostrarMensagem('Sua conta não tem permissão para criar pop-ups.', true);
+      return;
+    }
+
+    if (salvando) return;
+
+    const nomeFinal = nome.trim();
+    const w = Number(largura);
+    const h = Number(altura);
+    const posX = Number(x);
+    const posY = Number(y);
+    const larguraBotao = Number(botaoLargura);
+    const alturaBotao = Number(botaoAltura);
+
+    if (
+      !nomeFinal ||
+      nomeFinal.length > 70 ||
+      !['terreo', 'primeiro'].includes(andar) ||
+      !['quadrado', 'horizontal', 'vertical', 'personalizado'].includes(formato) ||
+      !numeroValido(w, 160, 1200) ||
+      !numeroValido(h, 140, 1200) ||
+      !numeroValido(posX, 0, 100) ||
+      !numeroValido(posY, 0, 100) ||
+      !numeroValido(larguraBotao, 0.1, 100) ||
+      !numeroValido(alturaBotao, 0.1, 100)
+    ) {
+      mostrarMensagem(
+        'Confira os campos: nome, formato, janela (160–1200 × 140–1200 px), X/Y (0–100%) e botão (0,1–100%).',
+        true,
+      );
+      return;
+    }
+
+    setSalvando(true);
+    mostrarMensagem('');
+
+    try {
+      const armazenamento = window.localStorage.getItem(STORAGE_KEY);
+      let estado = {};
+
+      if (armazenamento !== null) {
+        estado = JSON.parse(armazenamento);
+
+        if (
+          !estado ||
+          typeof estado !== 'object' ||
+          Array.isArray(estado)
+        ) {
+          throw new Error(
+            'O conteúdo salvo do mapa possui um formato inválido. Nenhum dado foi alterado.',
+          );
+        }
+      }
+
+      const popups = Array.isArray(estado.popup) ? [...estado.popup] : [];
+      const nomeNormalizado = normalizarNome(nomeFinal);
+
+      const duplicado = popups.some(
+        (popup) =>
+          popup &&
+          !popup._deleted &&
+          normalizarNome(popup.nome) === nomeNormalizado,
+      );
+
+      if (duplicado) {
+        mostrarMensagem('Já existe um pop-up ativo com esse nome.', true);
+        setSalvando(false);
+        return;
+      }
+
+      const id =
+        'ifm-popup-' +
+        Date.now() +
+        '-' +
+        Math.random().toString(36).slice(2, 9);
+
+      const novoPopup = {
+        id,
+        nome: nomeFinal,
+        andar,
+        formato,
+        largura: w,
+        altura: h,
+        x: posX,
+        y: posY,
+        botaoLargura: larguraBotao,
+        botaoAltura: alturaBotao,
+      };
+
+      estado.popup = [...popups, novoPopup];
+
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(estado),
+      );
+
+      let mapaAtualizado = false;
+
+      try {
+        const iframe = document.getElementById('legacy-site-frame');
+
+        if (iframe?.contentWindow) {
+          const evento = new iframe.contentWindow.Event(
+            'ifm:dynamic-popups-updated',
+          );
+
+          iframe.contentWindow.dispatchEvent(evento);
+          mapaAtualizado = true;
+        }
+      } catch {
+        // O registro já foi salvo; o mapa poderá atualizá-lo ao recarregar.
+      }
+
+      mostrarMensagem(
+        mapaAtualizado
+          ? 'Pop-up criado neste dispositivo e enviado ao mapa. A sincronização entre dispositivos ainda não está disponível.'
+          : 'Pop-up salvo neste dispositivo. Recarregue o mapa para visualizar o novo botão.',
+      );
+    } catch (error) {
+      mostrarMensagem(
+        `Não foi possível salvar o pop-up: ${error.message || String(error)}`,
+        true,
+      );
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <section>
+      <p className="ifm-dica">
+        Escolha o andar e posicione no mapa a área clicável invisível.
+        O destaque verde representa o botão que abrirá a janela.
+      </p>
+
+      <form onSubmit={handleSubmit}>
+        <fieldset className="ifm-bloco">
+          <legend>Identificação</legend>
+
+          <label className="ifm-campo">
+            <span>Nome do pop-up</span>
+            <input
+              type="text"
+              maxLength={70}
+              value={nome}
+              onChange={(event) => setNome(event.target.value)}
+              placeholder="Ex.: Laboratório novo"
+              required
+            />
+          </label>
+
+          <div className="ifm-grade" style={{ marginTop: 12 }}>
+            <label className="ifm-campo">
+              <span>Andar</span>
+              <select
+                value={andar}
+                onChange={(event) => setAndar(event.target.value)}
+              >
+                <option value="terreo">Térreo</option>
+                <option value="primeiro">1º andar</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset className="ifm-bloco">
+          <legend>Posição e tamanho do botão invisível no mapa</legend>
+
+          <div
+            className="ifm-popup-create-map"
+            style={{
+              width: '100%',
+              maxWidth: 360,
+              aspectRatio: PROPORCOES_MAPA[andar],
+            }}
+          >
+            <iframe
+              key={andar}
+              title={`Prévia real do mapa: ${andar === 'terreo' ? 'térreo' : 'primeiro andar'}`}
+              src={enderecoPrevia}
+              onLoad={(event) => prepararDocumentoPrevia(event.currentTarget)}
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+
+            <span className="ifm-popup-create-map-label">
+              Prévia do mapa — {andar === 'terreo' ? 'Térreo' : '1º andar'}
+            </span>
+
+            <i
+              aria-hidden="true"
+              style={{
+                left: `${x}%`,
+                top: `${y}%`,
+                width: `${botaoLargura}%`,
+                height: `${botaoAltura}%`,
+                minWidth: 3,
+                minHeight: 3,
+                borderRadius: 3,
+                background: '#32cd3260',
+                border: '2px solid #1f7a3a',
+                boxSizing: 'border-box',
+                transform: 'translate(-50%, -50%)',
+              }}
+            />
+          </div>
+
+          <p className="ifm-dica">
+            X e Y indicam o centro da área clicável. A área verde
+            serve apenas como botão de abertura. A prévia acompanha
+            o andar selecionado e mantém a proporção original do mapa.
+          </p>
+
+          <div className="ifm-grade largo">
+            <label className="ifm-campo">
+              <span>X — posição horizontal (%)</span>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+                value={x}
+                onChange={(event) => setX(event.target.value)}
+                required
+              />
+            </label>
+
+            <label className="ifm-campo">
+              <span>Y — posição vertical (%)</span>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+                value={y}
+                onChange={(event) => setY(event.target.value)}
+                required
+              />
+            </label>
+
+            <label className="ifm-campo">
+              <span>Largura do botão (%)</span>
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="any"
+                value={botaoLargura}
+                onChange={(event) => setBotaoLargura(event.target.value)}
+                required
+              />
+            </label>
+
+            <label className="ifm-campo">
+              <span>Altura do botão (%)</span>
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="any"
+                value={botaoAltura}
+                onChange={(event) => setBotaoAltura(event.target.value)}
+                required
+              />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset className="ifm-bloco">
+          <legend>Dimensões e formato da janela</legend>
+
+          <p className="ifm-dica">
+            Estas medidas definem a janela aberta após o clique,
+            não a área clicável no mapa.
+          </p>
+
+          <label className="ifm-campo">
+            <span>Formato da janela</span>
+            <select
+              value={formato}
+              onChange={(event) => alterarFormato(event.target.value)}
+            >
+              <option value="quadrado">Quadrado</option>
+              <option value="horizontal">Retângulo horizontal</option>
+              <option value="vertical">Retângulo vertical</option>
+              <option value="personalizado">Dimensões personalizadas</option>
+            </select>
+          </label>
+
+          <div
+            className="ifm-popup-window-preview-wrap"
+            aria-label="Prévia da proporção da janela"
+          >
+            <div
+              className="ifm-popup-window-preview"
+              style={dimensoesPreview}
+            />
+          </div>
+
+          <div className="ifm-popup-dimensoes">
+            <label className="ifm-campo">
+              <span>Largura (px)</span>
+              <input
+                type="number"
+                min="160"
+                max="1200"
+                value={largura}
+                onChange={(event) => {
+                  setLargura(event.target.value);
+                  setFormato('personalizado');
+                }}
+                required
+              />
+            </label>
+
+            <label className="ifm-campo">
+              <span>Altura (px)</span>
+              <input
+                type="number"
+                min="140"
+                max="1200"
+                value={altura}
+                onChange={(event) => {
+                  setAltura(event.target.value);
+                  setFormato('personalizado');
+                }}
+                required
+              />
+            </label>
+          </div>
+        </fieldset>
+
+        {mensagem && (
+          <div
+            className={`ifm-tela-aviso ${erro ? 'erro' : ''}`}
+            role={erro ? 'alert' : 'status'}
+          >
+            {mensagem}
+          </div>
+        )}
+
+        <div className="ifm-popup-acoes">
+          <button
+            type="submit"
+            className="ifm-btn ifm-verde"
+            disabled={salvando}
+          >
+            {salvando ? 'Salvando…' : 'Criar pop-up'}
+          </button>
+
+          <button
+            type="button"
+            className="ifm-btn ifm-neutro"
+            onClick={onCancel}
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+export default PopupCreator;

@@ -343,6 +343,20 @@ function Campo({ titulo, valor, onChange, tipo = 'text', placeholder, linhas }) 
 }
 
 
+// Proporções reais dos oito pop-ups originais do térreo.
+// A fonte legada mantém esses dados internamente, por isso
+// o React precisa ter este fallback local.
+const PROPORCOES_POPUPS_ORIGINAIS = {
+  'imagens/biblioteca.png': '75 / 150',
+  'imagens/quadra.png': '1254 / 552',
+  'imagens/cineteatro.png': '1059 / 1120',
+  'imagens/hall.png': '376 / 534',
+  'imagens/cantina.png': '250 / 498',
+  'imagens/refeitorio.png': '307 / 330',
+  'imagens/blocoAeB.png': '460 / 1091',
+  'imagens/blocoCeD.png': '435 / 915',
+};
+
 function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
   const config = CATEGORIAS[categoria];
   const popup = config.popup ? item.popup : '';
@@ -352,6 +366,7 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
 
   const elementosSalvos = lerArmazenamento('ifm-admin-map-elements', {});
   const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
+  const escalasPopups = lerArmazenamento('ifm-admin-popup-scales', {});
 
   const nomeChave = (objeto) =>
     normalizar(objeto?.pesquisa || objeto?.nome);
@@ -556,18 +571,43 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
     const registro = (elementosSalvos.popup || [])
       .find((objeto) => objeto?.id === popup);
 
+    const escalaSalva = escalasPopups?.[popup] || {};
+    const larguraEscala = Number(escalaSalva.widthPx);
+    const alturaEscala = Number(escalaSalva.heightPx);
+
     if (registro) {
       proporcao = [
         Math.max(1, (Number(registro.largura) || 320) - 28),
         Math.max(1, (Number(registro.altura) || 320) - 28),
       ];
+    } else if (
+      Number.isFinite(larguraEscala) &&
+      Number.isFinite(alturaEscala) &&
+      larguraEscala > 0 &&
+      alturaEscala > 0
+    ) {
+      proporcao = [larguraEscala, alturaEscala];
     } else {
-      const texto = dados.proporcaoRecortes?.[popup];
+      const texto =
+  dados.proporcaoRecortes?.[popup] ||
+  PROPORCOES_POPUPS_ORIGINAIS[popup];
       const correspondencia = texto &&
         /([\d.]+)\s*\/\s*([\d.]+)/.exec(texto);
 
-      proporcao = correspondencia
-        ? [parseFloat(correspondencia[1]), parseFloat(correspondencia[2])]
+      const larguraOriginal = correspondencia
+        ? Number(correspondencia[1])
+        : 0;
+      const alturaOriginal = correspondencia
+        ? Number(correspondencia[2])
+        : 0;
+
+      proporcao = (
+        Number.isFinite(larguraOriginal) &&
+        Number.isFinite(alturaOriginal) &&
+        larguraOriginal > 0 &&
+        alturaOriginal > 0
+      )
+        ? [larguraOriginal, alturaOriginal]
         : [1, 1];
     }
   } else {
