@@ -686,7 +686,7 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
     <div className="ifm-prev-caixa">
       <div
         className="ifm-mm"
-        style={{ width: `${largura}px`, height: `${altura}px` }}
+        style={{ width: `${largura}px`, aspectRatio: `${larguraOriginal} / ${alturaOriginal}` }}
         role="img"
         aria-label={`Miniatura — ${titulo}. Em verde, o que está sendo editado: ${descricao}.`}
       >
