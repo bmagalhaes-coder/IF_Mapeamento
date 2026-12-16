@@ -62,6 +62,17 @@ function AdminAccess() {
   useEffect(() => {
     function handleLegacyMessage(event) {
       if (event.source !== document.getElementById('legacy-site-frame')?.contentWindow) return;
+
+      if (event.data?.type === 'IFM_INTRO_STARTED') {
+        setIsIntroVisible(true);
+        return;
+      }
+
+      if (event.data?.type === 'IFM_INTRO_FINISHED') {
+        setIsIntroVisible(false);
+        return;
+      }
+
       if (event.data?.type === 'IFM_NAVIGATING_SEARCH') {
         setIsLegacyReady(false);
         setIsSearchPage(true);
@@ -95,9 +106,12 @@ function AdminAccess() {
           const isSearch = doc.defaultView.location.pathname.endsWith('/pesquisa.html');
           // A página do 1º andar não possui tela de abertura/logo.
           // Ausência do elemento significa que não há introdução visível.
-          const introVisible = intro
-            ? doc.defaultView.getComputedStyle(intro).display !== 'none'
-            : false;
+          // A classe no body permanece ativa durante todo o fade da cortina.
+          // O sinal explícito do script de abertura também cobre a transição
+          // entre o carregamento do iframe e a primeira atualização do observer.
+          const introVisible =
+            doc.body.classList.contains('tela-logo-ativa') ||
+            (!!intro && doc.defaultView.getComputedStyle(intro).display !== 'none');
 
           setIsRoomHighlighted(highlighted);
           setIsIntroVisible(introVisible);
