@@ -1092,11 +1092,14 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
   border: 1.5px solid rgba(31, 122, 58, .72);
 }
 #ifm-admin-panel .ifm-element-highlight-parede {
-  /* Paredes reais são apenas um traço de 1px, não um retângulo preenchido. */
   background: transparent;
   border: 0;
   min-width: 0;
   min-height: 0;
+}
+.ifm-parede-em-edicao {
+  border-top-color: #16a34a !important;
+  border-left-color: #16a34a !important;
 }
 #ifm-admin-panel .ifm-element-map-preview .ifm-element-preview-label {
   position: absolute;
@@ -1426,3 +1429,7 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
     max-height: 400px;
   }
 }
+
+
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square > .ifm-prev-caixa { width: fit-content; flex: 0 0 auto; }
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square .ifm-mm { height: auto !important; aspect-ratio: 2047 / 2400; flex: 0 0 auto; }
