@@ -14,7 +14,7 @@ import {
 const menuItems = [
   ['Editar sala existente', 'Altere textos, horários e posição.'],
   ['Criar uma nova sala', 'Cadastre uma sala que ainda não existe.'],
-  ['Criar pop-up', 'Crie uma janela independente de imagens.'],
+  ['Criar pop-up', 'Crie a área de abertura e configure a janela ampliada do mapa.'],
   ['Editar pop-up', 'Edite botões, janelas e escalas.'],
   ['Editar corredores', 'Altere corredores cadastrados.'],
   ['Criar corredor', 'Adicione um corredor ao mapa.'],
@@ -207,7 +207,7 @@ function AdminDashboard({ role, onClose }) {
             <h2 id="ifm-admin-title">
               {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : 'Área administrativa'}
             </h2>
-            {screen !== 'users' && (
+            {screen !== 'users' && screen !== 'popup-create' && (
               <div id="ifm-admin-sub">
                 {screen === 'rooms'
                   ? 'Altere os dados de qualquer sala para manter o site fiel à realidade do campus.'
