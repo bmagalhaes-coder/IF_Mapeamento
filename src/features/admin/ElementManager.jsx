@@ -81,6 +81,7 @@ function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null,
   try {
     const doc = iframe.contentDocument;
     if (!doc?.head) return;
+    const mapaPrimeiroAndarDeitado = iframe.src.includes('primeiro_andar') && window.matchMedia('(min-width: 780px)').matches;
     doc.body?.classList.remove('modo-escuro');
     let style = doc.getElementById('ifm-element-mini-map-style');
     if (!style) { style = doc.createElement('style'); style.id = 'ifm-element-mini-map-style'; doc.head.appendChild(style); }
@@ -89,7 +90,8 @@ function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null,
       :root { --altura-barra-pesquisa:0px!important; }
       body > :not(.mapa-container) { display:none!important; }
       .mapa-container { position:absolute!important; inset:0!important; display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; height:100%!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow:hidden!important; background:transparent!important; }
-      .mapa-wrapper.rotacionar { transform:none!important; transform-origin:center!important; }
+      .mapa-wrapper.rotacionar { transform:${mapaPrimeiroAndarDeitado ? 'rotate(-90deg)' : 'none'}!important; transform-origin:center!important; }
+      ${mapaPrimeiroAndarDeitado ? '.mapa-wrapper.rotacionar, .mapa-wrapper.rotacionar .mapa { --largura-max:100vh!important; --altura-max:100vw!important; }' : ''}
       .ponto-mapa { pointer-events:none!important; }
       .tela-logo, .pesquisa, .andar-botoes, #modo-escuro-slot { display:none!important; }
       .ifm-corredor-em-edicao { background:#25b84a!important; outline:1px solid #176b30!important; z-index:20!important; }\n      .ifm-parede-em-edicao { border-top-color:#16a34a!important; border-left-color:#16a34a!important; }
@@ -275,7 +277,7 @@ function ElementManager({ type, mode }) {
         <form onSubmit={save}>
           <div className="ifm-geo-corpo">
             <div className="ifm-prev-caixa">
-              <div className={`ifm-element-map-preview ${model.andar === 'terreo' && !model.popup ? 'ifm-element-map-preview--terreo' : ''}`} style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? '3375 / 6000' : '2047 / 2400' }}>
+              <div className={`ifm-element-map-preview ${model.andar === 'terreo' && !model.popup ? 'ifm-element-map-preview--terreo' : ''}`} style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? (window.matchMedia('(min-width: 780px)').matches ? '6000 / 3375' : '3375 / 6000') : '2047 / 2400' }}>
                 <iframe
                   key={model.andar}
                   title={`Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
