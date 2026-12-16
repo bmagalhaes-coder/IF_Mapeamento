@@ -312,14 +312,14 @@ function ElementManager({ type, mode }) {
               <fieldset className="ifm-bloco">
                 <legend>Identificação e posição</legend>
                 <label className="ifm-campo" style={{ gridColumn: "1 / -1" }}><span>Nome</span><input value={model.nome} onChange={(e) => setModel({ ...model, nome: e.target.value })} required /></label>
-                <div className="ifm-grade largo">
-                  <label className="ifm-campo"><span>Andar</span><select value={model.andar} onChange={(e) => { setPreviewLoaded(false); setModel({ ...model, andar: e.target.value, popup: '' }); }}><option value="terreo">Térreo</option><option value="primeiro">1º andar</option></select></label>
+                <div className="ifm-element-fields-grid">
+                  <label className="ifm-campo ifm-element-field-floor"><span>Andar</span><select value={model.andar} onChange={(e) => { setPreviewLoaded(false); setModel({ ...model, andar: e.target.value, popup: '' }); }}><option value="terreo">Térreo</option><option value="primeiro">1º andar</option></select></label>
                   <label className="ifm-campo"><span>X — posição horizontal (%)</span><input type="number" step="any" value={model.x} onChange={(e) => setModel({ ...model, x: e.target.value })} required /></label>
                   <label className="ifm-campo"><span>Y — posição vertical (%)</span><input type="number" step="any" value={model.y} onChange={(e) => setModel({ ...model, y: e.target.value })} required /></label>
                   <label className="ifm-campo"><span>Comprimento (%)</span><input type="number" min="0.1" step="any" value={model.comprimento} onChange={(e) => setModel({ ...model, comprimento: e.target.value })} required /></label>
                   {isCorridor && <label className="ifm-campo"><span>Espessura (%)</span><input type="number" min="0.1" step="any" value={model.espessura} onChange={(e) => setModel({ ...model, espessura: e.target.value })} required /></label>}
                   <label className="ifm-campo"><span>Direção do comprimento</span><select value={model.direcao} onChange={(e) => setModel({ ...model, direcao: e.target.value })}><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
-                  <label className="ifm-campo"><span>Pop-up (opcional)</span><select value={model.popup} onChange={(e) => setModel({ ...model, popup: e.target.value })}><option value="">Mapa geral / andar</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>
+                  <label className="ifm-campo ifm-element-field-popup"><span>Pop-up (opcional)</span><select value={model.popup} onChange={(e) => setModel({ ...model, popup: e.target.value })}><option value="">Mapa geral / andar</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>
                 </div>
               </fieldset>
             </div>
@@ -363,7 +363,7 @@ function ElementManager({ type, mode }) {
           </div>
           {filter === 'popup' && <label className="ifm-campo" style={{ marginTop: 12 }}><span>Pop-up específico</span><select value={popupFilter} onChange={(e) => setPopupFilter(e.target.value)}><option value="">Todos os pop-ups</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>}
           <p className="ifm-contagem">{filtered.length} {filtered.length === 1 ? 'resultado' : 'resultados'}</p>
-          {filtered.length ? <ul className="ifm-lista">{filtered.map((item) => <li key={item.id}><button className="ifm-sala" type="button" onClick={() => open(item)}><span className="ifm-sala-nome">{item.nome}</span><span className="ifm-tag">{item.popup ? `Pop-up · ${popupLabel(item.popup)}` : item.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span></button></li>)}</ul> : <p className="ifm-vazio">Nenhum {noun} encontrado.</p>}
+          {filtered.length ? <ul className="ifm-lista">{filtered.map((item) => <li key={item.id}><button className="ifm-sala" type="button" onClick={() => open(item)}><span className="ifm-sala-nome">{item.nome}</span><span className={`ifm-tag ifm-element-floor-tag ${item.popup ? 'ifm-element-floor-tag--popup' : item.andar === 'primeiro' ? 'ifm-element-floor-tag--primeiro' : 'ifm-element-floor-tag--terreo'}`}>{item.popup ? `Pop-up · ${popupLabel(item.popup)}` : item.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span></button></li>)}</ul> : <p className="ifm-vazio">Nenhum {noun} encontrado.</p>}
         </>
       )}
       {message && <div className="ifm-tela-aviso" role="status">{message}</div>}
