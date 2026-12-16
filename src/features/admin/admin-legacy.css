@@ -1435,14 +1435,21 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
 #ifm-admin-panel .ifm-geo-corpo--terreo-main-square .ifm-mm { height: auto !important; aspect-ratio: 2047 / 2400; flex: 0 0 auto; }
 
 
-/* Mini mapas do térreo ampliados nos editores de corredor e parede. */
+/* Mini mapas do térreo ampliados novamente nos editores de corredor e parede. */
 #ifm-admin-panel section[aria-label^="Formulário de"] .ifm-element-map-preview--terreo {
   box-sizing: border-box;
-  width: min(100%, 600px);
-  max-width: 600px;
+  width: min(100%, 700px);
+  max-width: 700px;
   max-height: none;
   height: auto;
-  flex: 0 1 600px;
+  flex: 0 1 700px;
+}
+@media (max-width: 620px) {
+  #ifm-admin-panel section[aria-label^="Formulário de"] .ifm-element-map-preview--terreo {
+    width: min(100%, 600px);
+    max-width: 600px;
+    flex-basis: 600px;
+  }
 }
 @media (max-width: 620px) {
   #ifm-admin-panel section[aria-label^="Formulário de"] .ifm-element-map-preview--terreo {
