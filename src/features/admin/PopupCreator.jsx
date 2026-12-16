@@ -348,10 +348,6 @@ function PopupCreator({ role, onCancel }) {
               aria-hidden="true"
             />
 
-            <span className="ifm-popup-create-map-label">
-              Prévia do mapa — {andar === 'terreo' ? 'Térreo' : '1º andar'}
-            </span>
-
             <i
               aria-hidden="true"
               style={{
