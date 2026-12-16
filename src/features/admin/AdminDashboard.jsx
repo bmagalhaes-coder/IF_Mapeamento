@@ -73,7 +73,6 @@ function AdminDashboard({ role, onClose }) {
 
   function voltarTela() {
     if (screen === 'popup-edit' && popupDetailOpen) {
-      if (popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Voltar agora descartará essas alterações. Deseja continuar?')) return;
       setPopupBackSignal((valor) => valor + 1); return;
     }
     if (['corridors-edit', 'walls-edit'].includes(screen) && elementDetailOpen) {
