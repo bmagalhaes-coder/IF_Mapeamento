@@ -356,7 +356,7 @@ function AdminDashboard({ role, onClose }) {
                       type="button"
                       className={`ifm-escolha ${
                         restricted || unavailable ? 'ifm-escolha-secundaria' : ''
-                      }`}
+                      } ${index === 10 ? 'ifm-escolha--restaurar' : ''}`}
                       disabled={
                         (restricted && role !== 'admin') || unavailable
                       }
