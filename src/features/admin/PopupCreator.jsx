@@ -124,6 +124,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   const [erro, setErro] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [previaCarregada, setPreviaCarregada] = useState(false);
+  const [conteudoJanela, setConteudoJanela] = useState({ salas: [], botoes: [], corredores: [], paredes: [] });
 
   useEffect(() => {
     if (!onDraftChange) return;
@@ -396,6 +397,56 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
               style={{ visibility: previaCarregada ? 'visible' : 'hidden' }}
               onLoad={(event) => {
                 prepararDocumentoPrevia(event.currentTarget);
+                try {
+                  const source = event.currentTarget.contentWindow?.IFMAdminSource || {};
+                  const id = initialData?.id;
+                  const elementos = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
+                  const overrides = JSON.parse(window.localStorage.getItem('ifm-admin-room-overrides') || '{}');
+                  const salasOriginais = id ? (source.quadradinhosDosPopups?.[id] || []) : [];
+                  const botoesOriginais = id ? (source.botoesDosPopups?.[id] || []) : [];
+                  const corredores = [];
+                  const salas = [];
+                  salasOriginais.forEach((item) => {
+                    if (!item) return;
+                    if (item.cor === 'escura') {
+                      const horizontal = Number(item.w) >= Number(item.h);
+                      corredores.push({
+                        x: item.x, y: item.y,
+                        w: horizontal ? item.w : item.w,
+                        h: horizontal ? item.h : item.h,
+                      });
+                    } else if (item.cor !== 'escura') {
+                      salas.push(item);
+                    }
+                  });
+                  const botoes = [...botoesOriginais];
+                  ['popupSq', 'popupBtn', 'popupPrimeiroSq', 'popupPrimeiroBtn'].forEach((categoria) => {
+                    Object.values(overrides || {}).forEach((sala) => {
+                      (sala?.posicoes?.[categoria] || []).forEach((posicao) => {
+                        if (posicao?.popup !== id) return;
+                        const item = { x: posicao.x, y: posicao.y, w: posicao.w, h: posicao.h, cor: 'clara' };
+                        if (categoria.toLowerCase().includes('btn')) botoes.push(item);
+                        else salas.push(item);
+                      });
+                    });
+                  });
+                  const paredes = (source.paredesDosPopups?.[id] || []).map((item) => ({
+                    x: item.x, y: item.y,
+                    w: item.direcao === 'h' ? item.comprimento : 0,
+                    h: item.direcao === 'v' ? item.comprimento : 0,
+                    dir: item.direcao === 'h' ? 'h' : 'v',
+                  }));
+                  (elementos.parede || []).filter((item) => item?.popup === id && !item._deleted).forEach((item) => {
+                    paredes.push({ x: item.x, y: item.y, w: item.direcao === 'h' ? item.comprimento : 0, h: item.direcao === 'v' ? item.comprimento : 0, dir: item.direcao });
+                  });
+                  (elementos.corredor || []).filter((item) => item?.popup === id && !item._deleted).forEach((item) => {
+                    corredores.push({ x: item.x, y: item.y, w: item.direcao === 'h' ? item.comprimento : item.espessura, h: item.direcao === 'v' ? item.comprimento : item.espessura });
+                  });
+                  setConteudoJanela({ salas, botoes, corredores, paredes });
+                } catch (error) {
+                  console.warn('Não foi possível carregar a prévia interna do pop-up:', error);
+                  setConteudoJanela({ salas: [], botoes: [], corredores: [], paredes: [] });
+                }
                 setPreviaCarregada(true);
               }}
               tabIndex={-1}
@@ -499,12 +550,22 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
 
           <div
             className="ifm-popup-window-preview-wrap"
-            aria-label="Prévia da proporção da janela"
+            aria-label="Prévia da janela e de seu conteúdo"
           >
-            <div
-              className="ifm-popup-window-preview"
-              style={dimensoesPreview}
-            />
+            <div className="ifm-popup-window-preview" style={dimensoesPreview}>
+              {conteudoJanela.corredores.map((item, i) => (
+                <i key={`corredor-${i}`} className="ifm-popup-preview-corredor" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />
+              ))}
+              {conteudoJanela.salas.map((item, i) => (
+                <i key={`sala-${i}`} className={item.cor === 'escada' ? 'ifm-popup-preview-escada' : 'ifm-popup-preview-sala'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />
+              ))}
+              {conteudoJanela.paredes.map((item, i) => (
+                <i key={`parede-${i}`} className={item.dir === 'v' ? 'ifm-popup-preview-parede-v' : 'ifm-popup-preview-parede-h'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />
+              ))}
+              {conteudoJanela.botoes.map((item, i) => (
+                <i key={`botao-${i}`} className="ifm-popup-preview-botao" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%`, transform: 'translate(-50%, -50%)' }} />
+              ))}
+            </div>
           </div>
 
           <div className="ifm-popup-dimensoes">
