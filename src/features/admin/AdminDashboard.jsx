@@ -211,11 +211,9 @@ function AdminDashboard({ role, onClose }) {
               <div id="ifm-admin-sub">
                 {screen === 'rooms'
                   ? 'Altere os dados de qualquer sala para manter o site fiel à realidade do campus.'
-                  : screen === 'popup-create'
-                    ? 'Cadastre uma janela independente de imagens.'
-                    : screen === 'popup-edit'
-                      ? 'Altere a janela e o botão invisível dos pop-ups.'
-                      : 'Ferramentas de administração do mapa'}
+                  : screen === 'popup-edit'
+                    ? 'Altere a janela e o botão invisível dos pop-ups.'
+                    : 'Ferramentas de administração do mapa'}
               </div>
             )}
           </div>
