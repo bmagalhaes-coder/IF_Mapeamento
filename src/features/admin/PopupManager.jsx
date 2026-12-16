@@ -176,6 +176,13 @@ function PopupManager({ role, onDirtyChange }) {
     }
   }
 
+  function reset() {
+    if (!initial) return;
+    if (!window.confirm('Redefinir descartará as alterações feitas no formulário desde a última abertura ou salvamento. Deseja continuar?')) return;
+    setModel(structuredClone(initial));
+    window.alert('Os campos do pop-up foram redefinidos para os últimos dados carregados.');
+  }
+
   function remove() {
     if (!model) return;
     const nome = model.nome || labelFor(model.id);
@@ -256,7 +263,7 @@ function PopupManager({ role, onDirtyChange }) {
           <fieldset className="ifm-bloco">
             <legend>Identificação e posição</legend>
             <div className="ifm-grade largo">
-              <label className="ifm-campo"><span>Nome do pop-up</span><input value={model.nome} maxLength={70} onChange={(e) => update('nome', e.target.value)} /></label>
+              <label className="ifm-campo"><span>Nome do pop-up</span><input value={model.nome} maxLength={70} disabled={model.original} onChange={(e) => update('nome', e.target.value)} /></label>
               <label className="ifm-campo"><span>Andar</span><select value={model.andar} onChange={(e) => update('andar', e.target.value)}><option value="terreo">Térreo</option><option value="primeiro">1º andar</option></select></label>
               <label className="ifm-campo"><span>X (%)</span><input type="number" min="0" max="100" step="any" value={model.x} onChange={(e) => update('x', e.target.value)} /></label>
               <label className="ifm-campo"><span>Y (%)</span><input type="number" min="0" max="100" step="any" value={model.y} onChange={(e) => update('y', e.target.value)} /></label>
@@ -277,6 +284,7 @@ function PopupManager({ role, onDirtyChange }) {
           {message && <div className="ifm-tela-aviso" role="status">{message}</div>}
           <div className="ifm-rodape-botoes">
             <button type="button" className="ifm-btn ifm-verde" onClick={save}>Salvar alterações</button>
+            <button type="button" className="ifm-btn ifm-neutro" onClick={reset}>Redefinir</button>
             <button type="button" className="ifm-btn ifm-perigo" onClick={remove}>Deletar pop-up</button>
             <button type="button" className="ifm-btn ifm-neutro" onClick={() => {
               if (dirty && !window.confirm('Há alterações não salvas. Sair agora descartará essas alterações. Deseja continuar?')) return;
