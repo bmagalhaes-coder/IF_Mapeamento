@@ -200,8 +200,8 @@
   #ifm-admin-panel .ifm-mm-p-v{width:0!important;border-left:1px solid #111}
   #ifm-admin-panel .ifm-mm-botao{background:#cdeccd;border:1px solid #5aa874;border-radius:3px}
   #ifm-admin-panel .ifm-mm-alvo,#ifm-admin-panel .ifm-mm-alvo2{min-width:5px;min-height:5px;z-index:5}
-  #ifm-admin-panel .ifm-mm-alvo{background:rgba(0,235,80,.45);border:1.5px solid rgba(0,190,60,.95);border-radius:1px}   /* translúcido: o que está embaixo continua visível */
-  #ifm-admin-panel .ifm-mm-alvo2{background:#32cd3240;border:1.5px dashed #1f7a3a;border-radius:3px}
+  #ifm-admin-panel .ifm-mm-alvo{background:rgba(0,235,80,.35);border:1.5px solid rgba(0,150,55,.62);border-radius:1px}   /* translúcido: o que está embaixo continua visível */
+  #ifm-admin-panel .ifm-mm-alvo2{background:#32cd322e;border:1.5px dashed rgba(31,122,58,.58);border-radius:3px}
   #ifm-admin-panel .ifm-mm-legenda{max-width:280px;font-size:12px;line-height:1.35;text-align:center;color:var(--suave)}
   #ifm-admin-panel .ifm-geo-campos{flex:1;min-width:0}
   #ifm-admin-panel .ifm-geo-campos .ifm-grade{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
