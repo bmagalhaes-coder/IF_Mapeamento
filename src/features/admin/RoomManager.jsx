@@ -978,6 +978,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
       [categoria]: Math.max(0, indice - 1),
     }));
     setMensagemAcao(`O ${descricao} foi removido da edição. Salve as alterações para aplicar a remoção ao mapa deste dispositivo.`);
+    window.alert(`O ${descricao} foi removido da edição. Para aplicar a remoção ao mapa, clique em Salvar alterações.`);
   }
 
   function salvarSala() {
@@ -1022,7 +1023,8 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
       setSalaSelecionada(atualizado);
       setModeloOriginal(structuredClone(modelo));
       setMensagemAcao('Alterações salvas neste dispositivo e aplicadas ao mapa. Elas não foram enviadas ao Supabase.');
-      setSalas(montarSalas(fonteMapa));
+      setSalas((atuais) => atuais.map((s) => s.nome === chaveOriginal ? { ...s, nome: chaveNova, dados: overrides[chaveNova] } : s));
+      if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       onDirtyChange?.(false);
       window.alert('Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
     } catch (error) {
@@ -1053,7 +1055,8 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
         win.dispatchEvent(new win.StorageEvent('storage', { key: 'ifm-admin-room-overrides' }));
         win.dispatchEvent(new win.Event('ifm:dynamic-popups-updated'));
       }
-      setSalas(montarSalas(fonteMapa));
+      setSalas((atuais) => atuais.filter((s) => normalizar(s.nome) !== normalizar(nome)));
+      if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       setSalaSelecionada(null);
       setModelo(null);
       setModeloOriginal(null);
