@@ -20,7 +20,7 @@ const salas = [
     "Sala de Línguas", "Incubadora", "E - Games", "CAE","Protocolo com almoxarifado", "DRCA/Controle Acadêmico", "Almoxarifado de Material de Expediente",
     "Espaço Infantil", "Coordenação Superior", "Sala dos Professores", "Banheiro Feminino com Chuveiro e Acessível", "Banheiro Masculino com Chuveiro e Acessível", 
     "Banheiro Feminino e Acessível", "Banheiro Masculino e Acessível", "Gabinete da Diretoria", "Cantina", "Sala de Estudos", "Circulação/Instrumental/Pesagem/Sala Quente",
-    "Livros fora do sistema", "Laboratório de Meio Ambiente", "Departamento de Ensino/Setor Pedagógico/DERI/DRPPGI", "Sala de Repouso dos Terceirizados", "Cozinha", "Dispensa do Refeitório", "Nutricionista", "Sala dos Funcionários", "DML"
+    "Livros fora do sistema", "Laboratório de Meio Ambiente", "Departamento de Ensino/Setor Pedagógico/DERI/DRPPGI", "Sala de Repouso dos Terceirizados", "Cozinha", "Dispensa do Refeitório", "Nutricionista", "Sala dos Funcionários", "DML", "Sala sem dados"
 ];
 
 const searchInput = document.getElementById('searchInput');
@@ -226,10 +226,10 @@ const dadosSalas = {
         horarios: { "Geral": "Entrada permitida só com a autorização de um servidor." },
         descricao: "Espaço exclusivo destinado ao descanso e bem-estar dos funcionários terceirizados durante seus períodos de intervalo e horários livres no campus.",
     },
-  "Sala 2 sem dados": {
+  "Sala sem dados": {
         local: "À direita do bloco D",
         horarios: { "Geral": "Entrada permitida só com a autorização de um servidor." },
-        descricao: "-.",
+        descricao: "Sala identificada no mapa, mas sem informações adicionais cadastradas.",
     },
     "Livros fora do sistema": {
         local: "Biblioteca",
