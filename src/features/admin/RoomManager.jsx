@@ -744,7 +744,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
     setModeloOriginal(null);
     onDirtyChange?.(false);
     onDetailChange?.(false);
-  }, [backSignal, onDetailChange, alteracoesPendentes, onDirtyChange]);
+  }, [backSignal]);
 
   useEffect(() => {
     const iframe = document.getElementById('legacy-site-frame');
