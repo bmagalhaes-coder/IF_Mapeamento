@@ -422,3 +422,520 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
   line-height: 1.3;
   pointer-events: none;
 }
+
+
+/* Ajustes da criação de pop-ups e campos de edição de salas */
+#ifm-admin-panel .ifm-popup-identificacao-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, .38fr);
+  gap: 12px;
+  align-items: end;
+}
+#ifm-admin-panel .ifm-popup-create-map {
+  margin-inline: auto;
+}
+#ifm-admin-panel .ifm-popup-create-map iframe {
+  background: transparent;
+}
+#ifm-admin-panel .ifm-room-description-fields textarea {
+  min-height: 116px;
+  resize: vertical;
+  text-align: justify;
+  text-align-last: start;
+}
+@media(max-width:520px) {
+  #ifm-admin-panel .ifm-popup-identificacao-grade {
+    grid-template-columns: minmax(0, 1fr) minmax(112px, .55fr);
+    gap: 8px;
+  }
+}
+
+
+/* Ajustes de usabilidade no editor de salas em telas estreitas */
+#ifm-admin-panel .ifm-room-editor-title {
+  margin: 0 0 4px;
+}
+#ifm-admin-panel .ifm-room-linebreak-note {
+  grid-column: 2;
+  margin: 4px 0 0;
+  text-align: justify;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-room-editor-title {
+    margin-bottom: 2px;
+  }
+  #ifm-admin-panel .ifm-room-editor-title + .ifm-dica {
+    margin-top: 0;
+    margin-bottom: 8px;
+  }
+  #ifm-admin-panel .ifm-grade.largo:has(.ifm-room-linebreak-note) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 8px;
+    row-gap: 5px;
+    align-items: start;
+  }
+  #ifm-admin-panel .ifm-room-linebreak-note {
+    grid-column: 2;
+    font-size: 11.5px;
+    line-height: 1.35;
+    text-align: justify;
+  }
+  #ifm-admin-panel .ifm-linha-h {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 5px;
+    align-items: end;
+  }
+  #ifm-admin-panel .ifm-linha-h .ifm-campo {
+    min-width: 0;
+  }
+  #ifm-admin-panel .ifm-linha-h .ifm-btn.ifm-mini {
+    min-width: 0;
+    width: auto;
+    padding: 6px 7px;
+    white-space: nowrap;
+    font-size: 11.5px;
+  }
+}
+
+
+/* Refinamentos de alinhamento e dimensões dos controles do editor */
+#ifm-admin-panel .ifm-room-linebreak-note {
+  grid-column: 1;
+  text-align: justify;
+}
+
+#ifm-admin-panel .ifm-horarios-acoes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+#ifm-admin-panel .ifm-horarios-acoes .ifm-btn,
+#ifm-admin-panel .ifm-horario-remove,
+#ifm-admin-panel .ifm-geo-acoes .ifm-btn {
+  min-height: 29px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+#ifm-admin-panel .ifm-geo-acoes {
+  justify-content: center;
+  gap: 6px;
+}
+#ifm-admin-panel .ifm-geo-campos {
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  align-items: end;
+  justify-items: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo {
+  width: 100%;
+  max-width: 220px;
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo > span {
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid input,
+#ifm-admin-panel .ifm-geo-editor-grid select {
+  text-align: center;
+  text-align-last: center;
+}
+#ifm-admin-panel .ifm-geo-popup-field {
+  grid-area: popup;
+}
+#ifm-admin-panel .ifm-geo-x { grid-area: x; }
+#ifm-admin-panel .ifm-geo-y { grid-area: y; }
+#ifm-admin-panel .ifm-geo-w { grid-area: w; }
+#ifm-admin-panel .ifm-geo-h { grid-area: h; }
+#ifm-admin-panel .ifm-geo-fs { grid-area: fs; }
+#ifm-admin-panel .ifm-bordas > legend {
+  display: table;
+  margin-inline: auto;
+  text-align: center;
+}
+#ifm-admin-panel .ifm-bordas-lista {
+  justify-content: center;
+}
+#ifm-admin-panel .ifm-x:first-child {
+  font-size: 32px;
+  font-weight: 500;
+}
+#ifm-admin-panel .ifm-x:last-child {
+  font-size: 29px;
+  font-weight: 500;
+}
+
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-room-linebreak-note {
+    grid-column: 1;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "popup x"
+      "y y"
+      "w h"
+      "fs fs";
+    gap: 8px;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid:not(:has(.ifm-geo-popup-field)) {
+    grid-template-areas:
+      "x y"
+      "w h"
+      "fs fs";
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid .ifm-campo {
+    max-width: none;
+  }
+  #ifm-admin-panel .ifm-horarios-acoes {
+    gap: 5px;
+  }
+  #ifm-admin-panel .ifm-horarios-acoes .ifm-btn {
+    min-height: 28px;
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+  #ifm-admin-panel .ifm-geo-acoes .ifm-btn,
+  #ifm-admin-panel .ifm-horario-remove {
+    min-height: 27px;
+    padding: 4px 7px;
+    font-size: 10.8px;
+  }
+  #ifm-admin-panel .ifm-bordas {
+    text-align: center;
+  }
+  #ifm-admin-panel .ifm-bordas-lista {
+    gap: 3px 10px;
+  }
+  #ifm-admin-panel .ifm-x:first-child {
+    font-size: 36px;
+  }
+  #ifm-admin-panel .ifm-x:last-child {
+    font-size: 32px;
+  }
+}
+
+
+/* Ordem dos campos de posição também fica explícita em telas maiores */
+#ifm-admin-panel .ifm-geo-editor-grid {
+  grid-template-areas:
+    "popup x y"
+    "w h fs";
+}
+#ifm-admin-panel .ifm-geo-editor-grid:not(:has(.ifm-geo-popup-field)) {
+  grid-template-areas:
+    "x y w"
+    "h fs .";
+}
+
+
+/* Ajustes finais solicitados para os formulários de edição */
+#ifm-admin-panel .ifm-room-linebreak-note {
+  grid-column: 1;
+  justify-self: stretch;
+  text-align: justify;
+}
+#ifm-admin-panel .ifm-horarios-acoes {
+  justify-content: center;
+  width: 100%;
+  margin-inline: auto;
+}
+#ifm-admin-panel .ifm-horarios-acoes .ifm-btn,
+#ifm-admin-panel .ifm-horario-remove,
+#ifm-admin-panel .ifm-geo-acoes .ifm-btn {
+  min-height: 26px;
+  padding: 3px 7px;
+  font-size: 10.5px;
+  line-height: 1.15;
+}
+#ifm-admin-panel .ifm-geo-campos {
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid {
+  justify-content: center;
+  justify-items: center;
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo,
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo > span {
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid input,
+#ifm-admin-panel .ifm-geo-editor-grid select {
+  text-align: center;
+  text-align-last: center;
+}
+#ifm-admin-panel .ifm-bordas {
+  text-align: center;
+}
+#ifm-admin-panel .ifm-bordas > legend {
+  display: table;
+  margin-inline: auto;
+  text-align: center;
+}
+#ifm-admin-panel .ifm-bordas-lista {
+  justify-content: center;
+}
+#ifm-admin-panel .ifm-x:first-child {
+  font-size: 38px;
+  font-weight: 600;
+}
+#ifm-admin-panel .ifm-x:last-child {
+  font-size: 35px;
+  font-weight: 600;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-room-linebreak-note {
+    grid-column: 1;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "popup x"
+      "y y"
+      "w h"
+      "fs fs";
+    gap: 8px;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid:not(:has(.ifm-geo-popup-field)) {
+    grid-template-areas:
+      "x y"
+      "w h"
+      "fs fs";
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid .ifm-campo {
+    max-width: none;
+  }
+  #ifm-admin-panel .ifm-x:first-child {
+    font-size: 40px;
+  }
+  #ifm-admin-panel .ifm-x:last-child {
+    font-size: 37px;
+  }
+}
+
+
+/* Correção definitiva da grade dos elementos: as áreas precisam acompanhar o número de colunas em cada tela. */
+#ifm-admin-panel .ifm-geo-corpo {
+  align-items: flex-start;
+  gap: 16px;
+}
+#ifm-admin-panel .ifm-geo-campos {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+}
+#ifm-admin-panel .ifm-geo-editor-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "popup x y"
+    "w h fs";
+  gap: 10px;
+  align-items: end;
+  justify-items: stretch;
+}
+#ifm-admin-panel .ifm-geo-editor-grid:not(:has(.ifm-geo-popup-field)) {
+  grid-template-areas:
+    "x y w"
+    "h fs .";
+}
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo > span {
+  display: block;
+  text-align: center;
+  white-space: normal;
+}
+#ifm-admin-panel .ifm-geo-editor-grid input,
+#ifm-admin-panel .ifm-geo-editor-grid select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  text-align-last: center;
+}
+#ifm-admin-panel .ifm-geo-acoes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+#ifm-admin-panel .ifm-geo-acoes .ifm-btn {
+  flex: 0 1 auto;
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: normal;
+}
+#ifm-admin-panel .ifm-bordas {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 12px 0 0;
+  text-align: center;
+}
+#ifm-admin-panel .ifm-bordas-lista {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+}
+#ifm-admin-panel header.ifm-topo .ifm-x {
+  display: inline-flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0;
+  line-height: 1;
+  text-align: center;
+}
+#ifm-admin-panel header.ifm-topo .ifm-x:first-child {
+  font-size: 38px;
+  transform: translateY(-1px);
+}
+#ifm-admin-panel header.ifm-topo .ifm-x:last-child {
+  font-size: 35px;
+  transform: translateY(-1px);
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-geo-corpo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  #ifm-admin-panel .ifm-prev-caixa {
+    align-self: center;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "popup x"
+      "y y"
+      "w h"
+      "fs fs";
+    gap: 9px 8px;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid:not(:has(.ifm-geo-popup-field)) {
+    grid-template-areas:
+      "x y"
+      "w h"
+      "fs fs";
+  }
+  #ifm-admin-panel .ifm-geo-acoes {
+    gap: 6px;
+  }
+  #ifm-admin-panel .ifm-geo-acoes .ifm-btn {
+    min-height: 29px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+  }
+  #ifm-admin-panel .ifm-bordas-lista {
+    gap: 4px 12px;
+  }
+  #ifm-admin-panel header.ifm-topo .ifm-x:first-child {
+    font-size: 40px;
+  }
+  #ifm-admin-panel header.ifm-topo .ifm-x:last-child {
+    font-size: 37px;
+  }
+}
+
+
+/* Centralização dos símbolos dentro dos botões do cabeçalho. */
+#ifm-admin-panel header.ifm-topo button.ifm-x.ifm-voltar,
+#ifm-admin-panel header.ifm-topo button.ifm-x.ifm-fechar {
+  display: inline-flex;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-sizing: border-box;
+  line-height: 1;
+  text-align: center;
+  transform: none;
+}
+#ifm-admin-panel header.ifm-topo button.ifm-x.ifm-voltar,
+#ifm-admin-panel header.ifm-topo button.ifm-x.ifm-fechar {
+  font-size: 20px;
+  transform: none;
+}
+#ifm-admin-panel header.ifm-topo .ifm-voltar-glyph {
+  display: block;
+  font-size: 20px;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+#ifm-admin-panel header.ifm-topo .ifm-fechar-glyph {
+  display: block;
+  font-size: 20px;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+
+
+/* Restauração da formatação original do editor de elementos (referência: PR 6). */
+#ifm-admin-panel .ifm-geo-corpo {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+#ifm-admin-panel .ifm-geo-campos {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  text-align: left;
+}
+#ifm-admin-panel .ifm-geo-campos .ifm-grade {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+}
+#ifm-admin-panel .ifm-geo-campos .ifm-campo,
+#ifm-admin-panel .ifm-geo-campos .ifm-campo > span {
+  text-align: left;
+}
+#ifm-admin-panel .ifm-bordas {
+  width: auto;
+  margin: 12px 0 0;
+  text-align: left;
+}
+#ifm-admin-panel .ifm-bordas > legend {
+  display: block;
+  margin-inline: 0;
+  text-align: left;
+}
+#ifm-admin-panel .ifm-bordas-lista {
+  justify-content: flex-start;
+  gap: 4px 16px;
+}
+#ifm-admin-panel header.ifm-topo .ifm-voltar-glyph,
+#ifm-admin-panel header.ifm-topo .ifm-fechar-glyph {
+  font-size: 23px;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-geo-corpo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  #ifm-admin-panel .ifm-prev-caixa {
+    align-self: center;
+  }
+}

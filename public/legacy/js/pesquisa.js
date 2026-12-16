@@ -696,6 +696,12 @@ try {
     Object.keys(ifmOverrides).forEach(chaveSalva => {
         const reg = ifmOverrides[chaveSalva];
         if (!reg) return;
+        if (reg._deleted) {
+            const chavesExcluidas = new Set([chaveSalva, reg._renamedFrom].filter(Boolean).map(ifmChave));
+            Object.keys(dadosSalas).forEach(k => { if (chavesExcluidas.has(ifmChave(k))) delete dadosSalas[k]; });
+            for (let i = salas.length - 1; i >= 0; i--) { if (chavesExcluidas.has(ifmChave(salas[i]))) salas.splice(i, 1); }
+            return;
+        }
         const nome = ifmNomeEmUmaLinha(reg.nomeBotao || reg.nome || chaveSalva);   // nomeBotao: corrige nomes salvos antes com espaço extra
         const chaveAntiga = reg._renamedFrom ? ifmChave(reg._renamedFrom) : '';
         const renomeada = chaveAntiga && chaveAntiga !== ifmChave(nome) && !ifmNomesVivos.has(chaveAntiga);
@@ -756,7 +762,7 @@ function ifmAplicarPosicoes(fonte, cat) {
         const reg = salvas[k];
         const novos = reg && reg.posicoes && Array.isArray(reg.posicoes[cat]) ? reg.posicoes[cat] : null;
         if (!novos) return;
-        const chave = ifmChave(reg.nome || k);
+        const chave = ifmChave(reg._deleted && reg._renamedFrom ? reg._renamedFrom : (reg.nome || k));
         const grupos = porPopup ? [...new Set([...Object.keys(fonte), ...novos.map(n => n && n.popup).filter(Boolean)])] : [''];
 
         grupos.forEach(g => {

@@ -204,12 +204,14 @@ function montarSalas(source) {
   adicionar(source.salasPrimeiroAndar, 'primSq');
   adicionar(source.botoesPrimeiroAndar, 'primBtn');
 
+  const popupsExcluidos = lerArmazenamento('ifm-admin-popup-deleted', {});
+
   Object.entries(source.quadradinhosDosPopups || {}).forEach(([popup, lista]) => {
-    adicionar(lista, 'popupSq', popup);
+    if (!popupsExcluidos[popup]) adicionar(lista, 'popupSq', popup);
   });
 
   Object.entries(source.botoesDosPopups || {}).forEach(([popup, lista]) => {
-    adicionar(lista, 'popupBtn', popup);
+    if (!popupsExcluidos[popup]) adicionar(lista, 'popupBtn', popup);
   });
 
   // Mantém as posições salvas nos dados das salas.
@@ -231,6 +233,7 @@ function montarSalas(source) {
   Object.entries(overrides || {}).forEach(([nome, dados]) => {
     const sala = obter(nome);
     if (!sala || !dados) return;
+    if (dados._deleted) { sala._deleted = true; return; }
 
     sala.dados = { ...sala.dados, ...dados };
 
@@ -249,6 +252,7 @@ function montarSalas(source) {
   ].filter(Boolean).map((item) => chaveSala(item.pesquisa || item.nome)));
 
   return [...mapa.values()]
+    .filter((sala) => !sala._deleted)
     .map((sala) => ({
       ...sala,
       andares: [
@@ -314,9 +318,9 @@ function novoElemento(categoria) {
     : { x: 0, y: 0, w: 10, h: 10, popup };
 }
 
-function Campo({ titulo, valor, onChange, tipo = 'text', placeholder, linhas }) {
+function Campo({ titulo, valor, onChange, tipo = 'text', placeholder, linhas, className = '' }) {
   return (
-    <label className="ifm-campo">
+    <label className={`ifm-campo ${className}`.trim()}>
       <span>{titulo}</span>
       {linhas ? (
         <textarea
@@ -702,14 +706,11 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
         )}
       </div>
 
-      <span className="ifm-mm-legenda" aria-hidden="true">
-        {titulo} — em verde, o que você está editando.
-      </span>
     </div>
   );
 }
 
-function RoomManager({ backSignal, onDetailChange }) {
+function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
   const [salas, setSalas] = useState([]);
   const [fonteMapa, setFonteMapa] = useState(null);
   const [busca, setBusca] = useState('');
@@ -720,14 +721,27 @@ function RoomManager({ backSignal, onDetailChange }) {
   const [modelo, setModelo] = useState(null);
   const [aba, setAba] = useState('terreo');
   const [indices, setIndices] = useState({});
+  const [modeloOriginal, setModeloOriginal] = useState(null);
+  const [mensagemAcao, setMensagemAcao] = useState('');
+
+  const alteracoesPendentes = Boolean(
+    modelo && modeloOriginal && JSON.stringify(modelo) !== JSON.stringify(modeloOriginal)
+  );
+
+  useEffect(() => {
+    onDirtyChange?.(alteracoesPendentes);
+  }, [alteracoesPendentes, onDirtyChange]);
 
   useEffect(() => {
     if (!backSignal) return;
 
+    if (alteracoesPendentes && !window.confirm('Você fez alterações nesta sala que ainda não foram salvas neste dispositivo. Se voltar agora, essas alterações serão descartadas. Deseja continuar?')) return;
     setSalaSelecionada(null);
     setModelo(null);
+    setModeloOriginal(null);
+    onDirtyChange?.(false);
     onDetailChange?.(false);
-  }, [backSignal, onDetailChange]);
+  }, [backSignal]);
 
   useEffect(() => {
     const iframe = document.getElementById('legacy-site-frame');
@@ -903,7 +917,11 @@ function RoomManager({ backSignal, onDetailChange }) {
 
   function abrirSala(sala) {
     setSalaSelecionada(sala);
-    setModelo(modeloDaSala(sala));
+    const inicial = modeloDaSala(sala);
+    setModelo(inicial);
+    setModeloOriginal(structuredClone(inicial));
+    setMensagemAcao('');
+    onDirtyChange?.(false);
     onDetailChange?.(true);
     setAba('terreo');
     setIndices({});
@@ -945,6 +963,9 @@ function RoomManager({ backSignal, onDetailChange }) {
   }
 
   function removerGeo(categoria, indice) {
+    const descricao = CATEGORIAS[categoria].botao ? 'botão' : 'quadradinho';
+    if (!window.confirm(`Este ${descricao} será removido da edição da sala. Para aplicar a remoção ao mapa deste dispositivo, será necessário clicar em Salvar alterações. Deseja continuar?`)) return;
+
     setModelo((atual) => {
       const copia = structuredClone(atual);
       copia.geo[categoria].splice(indice, 1);
@@ -955,6 +976,96 @@ function RoomManager({ backSignal, onDetailChange }) {
       ...atual,
       [categoria]: Math.max(0, indice - 1),
     }));
+    setMensagemAcao(`O ${descricao} foi removido da edição. Salve as alterações para aplicar a remoção ao mapa deste dispositivo.`);
+    window.alert(`O ${descricao} foi removido da edição. Para aplicar a remoção ao mapa, clique em Salvar alterações.`);
+  }
+
+  function salvarSala() {
+    if (!modelo || !salaSelecionada) return;
+    const nomeNovo = String(modelo.nome || '').replace(/\s+/g, ' ').trim();
+    if (!nomeNovo) { window.alert('Informe o nome da sala antes de salvar.'); return; }
+    if (!window.confirm('Salvar aplicará os dados, horários e posições desta sala ao mapa e à pesquisa pública somente neste dispositivo. Nenhuma informação será enviada ao Supabase. Deseja continuar?')) return;
+    const chaveOriginal = salaSelecionada.nome;
+    const chaveNova = nomeNovo;
+    if (chaveNova !== chaveOriginal && salas.some(s => normalizar(s.nome) === normalizar(chaveNova))) {
+      window.alert('Já existe uma sala com esse nome.'); return;
+    }
+    const horarios = modelo.horarios.tipo === 'geral'
+      ? Object.fromEntries(modelo.horarios.linhas.filter(l => String(l.k || '').trim()).map(l => [String(l.k).trim(), l.v ?? '']))
+      : {};
+    const cursos = modelo.horarios.tipo === 'cursos'
+      ? modelo.horarios.cursos.map(curso => ({ nome: curso.nome, horarios: Object.fromEntries(curso.linhas.filter(l => String(l.k || '').trim()).map(l => [String(l.k).trim(), l.v ?? ''])) }))
+      : [];
+    try {
+      const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
+      if (chaveNova !== chaveOriginal) delete overrides[chaveOriginal];
+      overrides[chaveNova] = {
+        ...(overrides[chaveNova] || {}),
+        nome: chaveNova,
+        nomeBotao: modelo.nome,
+        ...(chaveNova !== chaveOriginal ? { _renamedFrom: chaveOriginal } : {}),
+        local: modelo.local,
+        descricao: modelo.descricao,
+        equipamentos: modelo.equipamentos,
+        observacoes: modelo.observacao,
+        horarios,
+        cursos,
+        posicoes: structuredClone(modelo.geo),
+      };
+      localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(overrides));
+      const iframe = document.getElementById('legacy-site-frame');
+      if (iframe?.contentWindow) {
+        const win = iframe.contentWindow;
+        win.dispatchEvent(new win.StorageEvent('storage', { key: 'ifm-admin-room-overrides' }));
+        win.dispatchEvent(new win.Event('ifm:dynamic-popups-updated'));
+      }
+      const atualizado = { ...salaSelecionada, nome: chaveNova, dados: overrides[chaveNova] };
+      setSalaSelecionada(atualizado);
+      setModeloOriginal(structuredClone(modelo));
+      setMensagemAcao('Alterações salvas neste dispositivo e aplicadas ao mapa. Elas não foram enviadas ao Supabase.');
+      setSalas((atuais) => atuais.map((s) => s.nome === chaveOriginal ? { ...s, nome: chaveNova, dados: overrides[chaveNova] } : s));
+      if (iframe?.contentWindow) iframe.contentWindow.location.reload();
+      onDirtyChange?.(false);
+      window.alert('Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
+    } catch (error) {
+      window.alert(`Não foi possível salvar as alterações neste dispositivo: ${error.message || String(error)}`);
+    }
+  }
+
+  function redefinirSala() {
+    if (!modeloOriginal) return;
+    if (!window.confirm('Redefinir descartará todas as alterações feitas no formulário desde a última abertura ou salvamento. Deseja continuar?')) return;
+    const copia = structuredClone(modeloOriginal);
+    setModelo(copia);
+    setMensagemAcao('Os campos foram redefinidos para os últimos dados carregados.');
+    window.alert('Os campos da sala foram redefinidos. Ainda é necessário salvar se quiser aplicar essa versão ao mapa.');
+  }
+
+  function deletarSala() {
+    if (!salaSelecionada) return;
+    const nome = salaSelecionada.nome;
+    if (!window.confirm(`Deletar a sala “${nome}” removerá seu cadastro, quadradinhos e botões associados dos mapas e da pesquisa pública neste dispositivo. Essa ação não altera o Supabase. Deseja continuar?`)) return;
+    try {
+      const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
+      overrides[nome] = { ...(overrides[nome] || {}), nome, _deleted: true, posicoes: Object.fromEntries(ORDEM.map(cat => [cat, []])) };
+      localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(overrides));
+      const iframe = document.getElementById('legacy-site-frame');
+      if (iframe?.contentWindow) {
+        const win = iframe.contentWindow;
+        win.dispatchEvent(new win.StorageEvent('storage', { key: 'ifm-admin-room-overrides' }));
+        win.dispatchEvent(new win.Event('ifm:dynamic-popups-updated'));
+      }
+      setSalas((atuais) => atuais.filter((s) => normalizar(s.nome) !== normalizar(nome)));
+      if (iframe?.contentWindow) iframe.contentWindow.location.reload();
+      setSalaSelecionada(null);
+      setModelo(null);
+      setModeloOriginal(null);
+      onDirtyChange?.(false);
+      onDetailChange?.(false);
+      window.alert(`A sala “${nome}” foi removida dos mapas e da pesquisa pública neste dispositivo. O Supabase não foi alterado.`);
+    } catch (error) {
+      window.alert(`Não foi possível deletar a sala: ${error.message || String(error)}`);
+    }
   }
 
   function atualizarLinha(indice, campo, valor, cursoIndice = null) {
@@ -979,6 +1090,8 @@ function RoomManager({ backSignal, onDetailChange }) {
   }
 
   function removerLinha(indice, cursoIndice = null) {
+    const descricao = cursoIndice === null ? 'linha de horário' : 'linha de horário do curso';
+    if (!window.confirm(`Esta ${descricao} será removida da edição. Para aplicar a remoção aos dados da sala neste dispositivo, clique em Salvar alterações. Deseja continuar?`)) return;
     if (cursoIndice === null) {
       atualizar(
         ['horarios', 'linhas'],
@@ -989,6 +1102,13 @@ function RoomManager({ backSignal, onDetailChange }) {
       cursos[cursoIndice].linhas.splice(indice, 1);
       atualizar(['horarios', 'cursos'], cursos);
     }
+    window.alert(`A ${descricao} foi removida da edição. Clique em Salvar alterações para aplicar a mudança.`);
+  }
+
+  function removerCurso(cursoIndice) {
+    if (!window.confirm('Este curso/turma e seus horários serão removidos da edição. Para aplicar a mudança aos dados da sala neste dispositivo, clique em Salvar alterações. Deseja continuar?')) return;
+    atualizar(['horarios', 'cursos'], modelo.horarios.cursos.filter((_, i) => i !== cursoIndice));
+    window.alert('O curso/turma foi removido da edição. Clique em Salvar alterações para aplicar a mudança.');
   }
 
   function adicionarCurso() {
@@ -1010,8 +1130,9 @@ function RoomManager({ backSignal, onDetailChange }) {
     const iframe = document.getElementById('legacy-site-frame');
     const source = iframe?.contentWindow?.IFMAdminSource;
 
-    Object.keys(source?.quadradinhosDosPopups || {}).forEach((id) => ids.add(id));
-    Object.keys(source?.botoesDosPopups || {}).forEach((id) => ids.add(id));
+    const excluidos = lerArmazenamento('ifm-admin-popup-deleted', {});
+    Object.keys(source?.quadradinhosDosPopups || {}).forEach((id) => { if (!excluidos[id]) ids.add(id); });
+    Object.keys(source?.botoesDosPopups || {}).forEach((id) => { if (!excluidos[id]) ids.add(id); });
 
     (lerArmazenamento('ifm-admin-map-elements', {}).popup || []).forEach((item) => {
       if (item?.id && !item._deleted) ids.add(item.id);
@@ -1031,7 +1152,7 @@ function RoomManager({ backSignal, onDetailChange }) {
   if (salaSelecionada && modelo) {
     return (
       <section aria-label="Editar sala">
-        <h2 style={{ marginTop: 0 }}>Editar sala: {salaSelecionada.nome}</h2>
+        <h2 className="ifm-room-editor-title">{salaSelecionada.nome}</h2>
         <p className="ifm-dica">
           As alterações desta tela ainda não são salvas. Estamos na etapa de conferência do formulário.
         </p>
@@ -1051,15 +1172,15 @@ function RoomManager({ backSignal, onDetailChange }) {
               placeholder="Ex.: Sala 41 - Bloco A - Térreo"
               onChange={(valor) => atualizar(['local'], valor)}
             />
+            <small className="ifm-dica ifm-room-linebreak-note">
+              A quebra de linha no nome é destinada aos botões verdes do mapa, adicione ela para mudar a forma como os nomes vão aparecer nos seus respectivos botões.
+            </small>
           </div>
-          <small className="ifm-dica">
-            A quebra de linha no nome é destinada aos botões verdes do mapa.
-          </small>
         </fieldset>
 
         <fieldset className="ifm-bloco">
           <legend>Descrição e equipamentos</legend>
-          <div className="ifm-grade largo">
+          <div className="ifm-grade largo ifm-room-description-fields">
             <Campo
               titulo="Descrição"
               valor={modelo.descricao}
@@ -1125,7 +1246,7 @@ function RoomManager({ backSignal, onDetailChange }) {
                   </label>
                   <button
                     type="button"
-                    className="ifm-btn ifm-neutro ifm-mini"
+                    className="ifm-btn ifm-neutro ifm-mini ifm-horario-remove"
                     onClick={() => removerLinha(indice)}
                   >
                     Remover
@@ -1133,19 +1254,19 @@ function RoomManager({ backSignal, onDetailChange }) {
                 </div>
               ))}
 
-              <button
-                type="button"
-                className="ifm-btn ifm-neutro ifm-mini"
-                onClick={() => adicionarLinha()}
-              >
-                + Adicionar linha
-              </button>
+              <div className="ifm-horarios-acoes">
+                <button
+                  type="button"
+                  className="ifm-btn ifm-neutro ifm-mini"
+                  onClick={() => adicionarLinha()}
+                >
+                  + Adicionar linha
+                </button>
 
-              <button
-                type="button"
-                className="ifm-btn ifm-neutro ifm-mini"
-                style={{ marginLeft: 8 }}
-                onClick={() => {
+                <button
+                  type="button"
+                  className="ifm-btn ifm-neutro ifm-mini"
+                  onClick={() => {
                   const existentes = modelo.horarios.linhas.map((linha) => linha.k);
                   const faltantes = DIAS.filter((dia) => !existentes.includes(dia));
 
@@ -1153,10 +1274,11 @@ function RoomManager({ backSignal, onDetailChange }) {
                     ...modelo.horarios.linhas,
                     ...faltantes.map((dia) => ({ k: dia, v: '' })),
                   ]);
-                }}
-              >
-                + Dias da semana
-              </button>
+                  }}
+                >
+                  + Dias da semana
+                </button>
+              </div>
             </>
           ) : (
             <>
@@ -1179,11 +1301,8 @@ function RoomManager({ backSignal, onDetailChange }) {
                     </label>
                     <button
                       type="button"
-                      className="ifm-btn ifm-neutro ifm-mini"
-                      onClick={() => atualizar(
-                        ['horarios', 'cursos'],
-                        modelo.horarios.cursos.filter((_, i) => i !== cursoIndice),
-                      )}
+                      className="ifm-btn ifm-neutro ifm-mini ifm-horario-remove"
+                      onClick={() => removerCurso(cursoIndice)}
                     >
                       Remover curso
                     </button>
@@ -1407,9 +1526,13 @@ function RoomManager({ backSignal, onDetailChange }) {
           })}
         </fieldset>
 
-        <p className="ifm-dica">
-          Esta é uma prévia de edição. Nenhuma alteração foi gravada no mapa ou no banco de dados.
-        </p>
+        {mensagemAcao && <div className="ifm-tela-aviso" role="status">{mensagemAcao}</div>}
+        <p className="ifm-dica">As alterações só serão aplicadas ao mapa deste dispositivo depois de clicar em Salvar alterações. Nada será enviado ao Supabase.</p>
+        <div className="ifm-rodape-botoes" style={{ marginTop: 16 }}>
+          <button type="button" className="ifm-btn ifm-verde" onClick={salvarSala}>Salvar alterações</button>
+          <button type="button" className="ifm-btn ifm-neutro" onClick={redefinirSala}>Redefinir</button>
+          <button type="button" className="ifm-btn ifm-perigo" onClick={deletarSala}>Deletar sala</button>
+        </div>
       </section>
     );
   }
@@ -1443,11 +1566,6 @@ function RoomManager({ backSignal, onDetailChange }) {
           ))}
         </div>
       </div>
-
-      <p className="ifm-contagem">
-        {quantidadeExibida}{' '}
-        {quantidadeExibida === 1 ? 'sala encontrada' : 'salas encontradas'}
-      </p>
 
       {salasFiltradas.length === 0 ? (
         <p className="ifm-vazio">Nenhuma sala corresponde à pesquisa.</p>

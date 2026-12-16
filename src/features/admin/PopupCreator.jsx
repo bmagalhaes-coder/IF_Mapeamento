@@ -120,6 +120,7 @@ function PopupCreator({ role, onCancel }) {
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [previaCarregada, setPreviaCarregada] = useState(false);
 
   const dimensoesPreview = useMemo(() => {
     const w = Math.max(1, Number(largura) || 320);
@@ -286,14 +287,14 @@ function PopupCreator({ role, onCancel }) {
   return (
     <section>
       <p className="ifm-dica">
-        Escolha o andar e posicione no mapa a área clicável invisível.
-        O destaque verde representa o botão que abrirá a janela.
+        Cada pop-up serve para mostrar uma parte do mapa ampliada, é tipo um zoom, primeiro você cria a área onde ao clicar abre o pop-up, depois cria o pop-up definindo o formato da sua janela, ai depois é só criar as salas, paredes e corredores dentro dele, pois ele vai aparecer nas opções de pop-ups onde esses elementos podem ficar.
       </p>
 
       <form onSubmit={handleSubmit}>
         <fieldset className="ifm-bloco">
           <legend>Identificação</legend>
 
+          <div className="ifm-popup-identificacao-grade">
           <label className="ifm-campo">
             <span>Nome do pop-up</span>
             <input
@@ -306,12 +307,14 @@ function PopupCreator({ role, onCancel }) {
             />
           </label>
 
-          <div className="ifm-grade" style={{ marginTop: 12 }}>
-            <label className="ifm-campo">
+          <label className="ifm-campo">
               <span>Andar</span>
               <select
                 value={andar}
-                onChange={(event) => setAndar(event.target.value)}
+                onChange={(event) => {
+                  setPreviaCarregada(false);
+                  setAndar(event.target.value);
+                }}
               >
                 <option value="terreo">Térreo</option>
                 <option value="primeiro">1º andar</option>
@@ -335,14 +338,14 @@ function PopupCreator({ role, onCancel }) {
               key={andar}
               title={`Prévia real do mapa: ${andar === 'terreo' ? 'térreo' : 'primeiro andar'}`}
               src={enderecoPrevia}
-              onLoad={(event) => prepararDocumentoPrevia(event.currentTarget)}
+              style={{ visibility: previaCarregada ? 'visible' : 'hidden' }}
+              onLoad={(event) => {
+                prepararDocumentoPrevia(event.currentTarget);
+                setPreviaCarregada(true);
+              }}
               tabIndex={-1}
               aria-hidden="true"
             />
-
-            <span className="ifm-popup-create-map-label">
-              Prévia do mapa — {andar === 'terreo' ? 'Térreo' : '1º andar'}
-            </span>
 
             <i
               aria-hidden="true"
@@ -362,11 +365,7 @@ function PopupCreator({ role, onCancel }) {
             />
           </div>
 
-          <p className="ifm-dica">
-            X e Y indicam o centro da área clicável. A área verde
-            serve apenas como botão de abertura. A prévia acompanha
-            o andar selecionado e mantém a proporção original do mapa.
-          </p>
+
 
           <div className="ifm-grade largo">
             <label className="ifm-campo">
@@ -427,8 +426,7 @@ function PopupCreator({ role, onCancel }) {
           <legend>Dimensões e formato da janela</legend>
 
           <p className="ifm-dica">
-            Estas medidas definem a janela aberta após o clique,
-            não a área clicável no mapa.
+            Estas medidas definem as medidas da janela aberta após o usuário clicar no botão invisível, não a área clicável no mapa.
           </p>
 
           <label className="ifm-campo">
