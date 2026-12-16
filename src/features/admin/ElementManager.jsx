@@ -222,13 +222,13 @@ function ElementManager({ type, mode }) {
         <form onSubmit={save}>
           <div className="ifm-geo-corpo">
             <div className="ifm-prev-caixa">
-              <div className="ifm-element-map-preview" style={{ aspectRatio: model.andar === 'primeiro' ? '3375 / 6000' : '2047 / 2400' }}>
+              <div className="ifm-element-map-preview" style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? '3375 / 6000' : '2047 / 2400' }}>
                 <iframe
                   key={model.andar}
                   title={`Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
                   src={model.andar === 'primeiro' ? '/legacy/primeiro_andar.html' : '/legacy/index.html'}
                   onLoad={(event) => { prepararMiniMapa(event.currentTarget); setPreviewLoaded(true); }}
-                  style={{ visibility: previewLoaded ? 'visible' : 'hidden' }}
+                  style={{ visibility: previewLoaded && !model.popup ? 'visible' : 'hidden' }}
                   tabIndex={-1}
                   aria-hidden="true"
                 />
