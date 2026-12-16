@@ -116,16 +116,18 @@ function AdminAccess() {
           // A classe no body permanece ativa durante todo o fade da cortina.
           // O sinal explícito do script de abertura também cobre a transição
           // entre o carregamento do iframe e a primeira atualização do observer.
-          const introVisible =
-            doc.body.classList.contains('tela-logo-ativa') ||
-            (!!intro && doc.defaultView.getComputedStyle(intro).display !== 'none');
+          const introStyle = intro ? doc.defaultView.getComputedStyle(intro) : null;
+          const introActive = doc.body.classList.contains('tela-logo-ativa');
+          // Considera a cortina presente até ela realmente sair do layout
+          // (display:none) e a classe que bloqueia a página ser removida.
+          // Opacidade zero durante o fade NÃO libera o botão.
+          const introVisible = introActive || (!!intro && introStyle.display !== 'none');
 
           setIsRoomHighlighted(highlighted);
           setIsIntroVisible(introVisible);
-          // O primeiro andar não possui tela de abertura. No térreo, a
-          // liberação depende do aviso IFM_INTRO_FINISHED enviado pelo
-          // temporizador somente depois que a cortina verde desaparece.
-          if (!intro && !doc.body.classList.contains('tela-logo-ativa')) {
+          // No térreo, só libera depois que a própria tela de abertura foi
+          // removida do layout. No primeiro andar não existe essa tela.
+          if (!intro || (!introActive && introStyle?.display === 'none')) {
             setIsIntroFinished(true);
           }
           setIsSearchPage(isSearch);
