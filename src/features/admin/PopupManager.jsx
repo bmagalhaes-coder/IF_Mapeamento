@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PopupCreator from './PopupCreator';
 
 const ELEMENTS_KEY = 'ifm-admin-map-elements';
@@ -36,7 +36,7 @@ function validNumber(value, min, max) {
   return Number.isFinite(n) && n >= min && n <= max;
 }
 
-function PopupManager({ role, onDirtyChange }) {
+function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
   const [options, setOptions] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [busca, setBusca] = useState('');
@@ -110,6 +110,15 @@ function PopupManager({ role, onDirtyChange }) {
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
+  const previousBackSignal = useRef(backSignal);
+  useEffect(() => { onDetailChange?.(Boolean(model)); }, [model, onDetailChange]);
+  useEffect(() => {
+    if (previousBackSignal.current === backSignal) return;
+    previousBackSignal.current = backSignal;
+    if (!model) return;
+    if (dirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas. Voltar para a listagem descartará essas alterações. Deseja continuar?')) return;
+    setModel(null); setInitial(null); setSelectedId(''); onDirtyChange?.(false);
+  }, [backSignal, model, dirty, onDirtyChange]);
 
   function abrir(id) {
     const option = options.find((item) => item.id === id);
