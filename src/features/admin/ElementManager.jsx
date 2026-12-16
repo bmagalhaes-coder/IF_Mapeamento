@@ -91,7 +91,11 @@ function ElementManager({ type, mode }) {
 
   function refresh() {
     const frame = document.getElementById('legacy-site-frame');
-    const data = frame?.contentWindow?.IFMAdminSource || {};
+    const firstFloorFrame = document.getElementById('ifm-admin-source-first-floor');
+    const data = {
+      ...(firstFloorFrame?.contentWindow?.IFMAdminSource || {}),
+      ...(frame?.contentWindow?.IFMAdminSource || {}),
+    };
     setSource(data);
     setItems(sourceElements(type, data));
   }
@@ -234,6 +238,15 @@ function ElementManager({ type, mode }) {
 
   return (
     <section aria-label={`Lista de ${plural}`}>
+      <iframe
+        id="ifm-admin-source-first-floor"
+        title="Fonte de dados do primeiro andar"
+        src="/legacy/primeiro_andar.html"
+        onLoad={refresh}
+        aria-hidden="true"
+        tabIndex={-1}
+        style={{ display: 'none' }}
+      />
       {mode === 'create' ? (
         <button className="ifm-btn ifm-verde" type="button" onClick={startNew}>+ Criar {noun}</button>
       ) : (
