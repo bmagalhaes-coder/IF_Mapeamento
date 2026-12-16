@@ -85,3 +85,5 @@ window.addEventListener('pageshow', desenharElementosAdministrativosLocais);
 document.addEventListener("DOMContentLoaded", desenharParedesPrimeiroAndar);
 
 window.addEventListener("resize", desenharParedesPrimeiroAndar);
+
+window.IFMAdminSource = window.IFMAdminSource || {}; window.IFMAdminSource.paredesPrimeiroAndar = paredesPrimeiroAndar;
