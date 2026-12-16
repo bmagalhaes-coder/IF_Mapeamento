@@ -318,9 +318,9 @@ function novoElemento(categoria) {
     : { x: 0, y: 0, w: 10, h: 10, popup };
 }
 
-function Campo({ titulo, valor, onChange, tipo = 'text', placeholder, linhas }) {
+function Campo({ titulo, valor, onChange, tipo = 'text', placeholder, linhas, className = '' }) {
   return (
-    <label className="ifm-campo">
+    <label className={`ifm-campo ${className}`.trim()}>
       <span>{titulo}</span>
       {linhas ? (
         <textarea
@@ -1246,7 +1246,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                   </label>
                   <button
                     type="button"
-                    className="ifm-btn ifm-neutro ifm-mini"
+                    className="ifm-btn ifm-neutro ifm-mini ifm-horario-remove"
                     onClick={() => removerLinha(indice)}
                   >
                     Remover
@@ -1254,19 +1254,19 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                 </div>
               ))}
 
-              <button
-                type="button"
-                className="ifm-btn ifm-neutro ifm-mini"
-                onClick={() => adicionarLinha()}
-              >
-                + Adicionar linha
-              </button>
+              <div className="ifm-horarios-acoes">
+                <button
+                  type="button"
+                  className="ifm-btn ifm-neutro ifm-mini"
+                  onClick={() => adicionarLinha()}
+                >
+                  + Adicionar linha
+                </button>
 
-              <button
-                type="button"
-                className="ifm-btn ifm-neutro ifm-mini"
-                style={{ marginLeft: 8 }}
-                onClick={() => {
+                <button
+                  type="button"
+                  className="ifm-btn ifm-neutro ifm-mini"
+                  onClick={() => {
                   const existentes = modelo.horarios.linhas.map((linha) => linha.k);
                   const faltantes = DIAS.filter((dia) => !existentes.includes(dia));
 
@@ -1274,10 +1274,11 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                     ...modelo.horarios.linhas,
                     ...faltantes.map((dia) => ({ k: dia, v: '' })),
                   ]);
-                }}
-              >
-                + Dias da semana
-              </button>
+                  }}
+                >
+                  + Dias da semana
+                </button>
+              </div>
             </>
           ) : (
             <>
@@ -1429,24 +1430,24 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                         nomeSala={salaSelecionada.nome}
                       />
                       <div className="ifm-geo-campos">
-                        {config.popup && (
-                          <label className="ifm-campo">
-                            <span>Pop-up</span>
-                            <select
-                              value={item.popup || ''}
-                              onChange={(event) => atualizarGeo(
-                                categoria, indice, 'popup', event.target.value,
-                              )}
-                            >
-                              <option value="">Selecione um pop-up</option>
-                              {popups.map((id) => (
-                                <option value={id} key={id}>{nomePopup(id)}</option>
-                              ))}
-                            </select>
-                          </label>
-                        )}
+                        <div className="ifm-geo-editor-grid">
+                          {config.popup && (
+                            <label className="ifm-campo ifm-geo-popup-field">
+                              <span>Pop-up</span>
+                              <select
+                                value={item.popup || ''}
+                                onChange={(event) => atualizarGeo(
+                                  categoria, indice, 'popup', event.target.value,
+                                )}
+                              >
+                                <option value="">Selecione um pop-up</option>
+                                {popups.map((id) => (
+                                  <option value={id} key={id}>{nomePopup(id)}</option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
 
-                        <div className="ifm-grade">
                           {[
                             ['x', 'X (%)'],
                             ['y', 'Y (%)'],
@@ -1456,6 +1457,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                           ].map(([campo, titulo]) => (
                             <Campo
                               key={campo}
+                              className={`ifm-geo-field ifm-geo-${campo}`}
                               titulo={titulo}
                               tipo="number"
                               valor={item[campo]}
@@ -1502,7 +1504,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                       </div>
                     </div>
 
-                    <div className="ifm-rodape-botoes" style={{ marginTop: 12 }}>
+                    <div className="ifm-rodape-botoes ifm-geo-acoes" style={{ marginTop: 12 }}>
                       <button
                         type="button"
                         className="ifm-btn ifm-neutro ifm-mini"
