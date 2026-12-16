@@ -171,6 +171,20 @@ function montarSalas(source) {
     });
   });
 
+  // Salas criadas pelo administrador neste dispositivo também entram na lista.
+  const registrosLocais = lerArmazenamento('ifm-admin-room-overrides', {});
+  Object.entries(registrosLocais).forEach(([chave, registro]) => {
+    if (!registro?._created || registro._deleted) return;
+    const texto = String(registro.nome || registro.nomeBotao || chave).trim();
+    const normalizado = chaveSala(texto);
+    if (!normalizado || mapa.has(normalizado)) return;
+    mapa.set(normalizado, {
+      nome: texto,
+      dados: registro,
+      geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])),
+    });
+  });
+
   // Depois associa os dados já existentes aos cadastros oficiais.
   Object.entries(source.dadosSalas || {}).forEach(([nome, dados]) => {
     const sala = obter(nome);
