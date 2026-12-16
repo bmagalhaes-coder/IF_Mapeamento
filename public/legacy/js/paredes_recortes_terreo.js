@@ -72,7 +72,7 @@ function desenharParedesDoPopup(imagemSrc) {
     let locais = [];
     try {
         const saved = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}');
-        locais = (saved.parede || []).filter(it => it && it.origem !== 'original' && !it._deleted && it.popup === imagemSrc);
+        locais = (saved.parede || []).filter(it => it && (it.origem !== 'original' || it._movedLocal) && !it._deleted && it.popup === imagemSrc);
     } catch (_) { /* dados locais inválidos não devem interromper o mapa */ }
 
     if (lista.length === 0 && locais.length === 0) return;
@@ -91,7 +91,7 @@ function desenharParedesDoPopup(imagemSrc) {
           const saved = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}');
           const id = 'parede-original-popup-' + imagemSrc + '-' + indiceOriginal;
           const edit = (saved.parede || []).find(it => it.id === id);
-          if (edit && edit._deleted) return;
+          if (edit && (edit._deleted || edit._movedLocal)) return;
           if (edit && edit._editedLocal) parede = { ...parede, x:edit.x, y:edit.y, comprimento:edit.comprimento, direcao:edit.direcao };
         } catch (_) { /* dados locais inválidos não devem interromper o mapa */ }
 
