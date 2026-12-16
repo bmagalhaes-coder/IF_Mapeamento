@@ -1053,7 +1053,13 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       setCriandoNova(false);
       setModeloOriginal(structuredClone(modelo));
       setMensagemAcao(criandoNova ? 'Nova sala cadastrada neste dispositivo. Adicione os quadradinhos e botões na posição do mapa e salve novamente para posicioná-la.' : 'Alterações salvas neste dispositivo e aplicadas ao mapa. Elas não foram enviadas ao Supabase.');
-      setSalas((atuais) => atuais.map((s) => s.nome === chaveOriginal ? { ...s, nome: chaveNova, dados: overrides[chaveNova] } : s));
+      setSalas((atuais) => {
+        const atualizadas = atuais.map((s) => s.nome === chaveOriginal ? { ...s, nome: chaveNova, dados: overrides[chaveNova] } : s);
+        if (criandoNova && !atualizadas.some((s) => normalizar(s.nome) === normalizar(chaveNova))) {
+          atualizadas.push({ nome: chaveNova, dados: overrides[chaveNova], geo: structuredClone(modelo.geo), andares: [...new Set(ORDEM.filter((cat) => modelo.geo[cat]?.length).map((cat) => CATEGORIAS[cat].aba))] });
+        }
+        return atualizadas.sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
+      });
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       onDirtyChange?.(false);
       window.alert(criandoNova ? 'Sala cadastrada neste dispositivo. Para fazê-la aparecer no mapa, adicione seus quadradinhos ou botões na seção Posição no mapa e salve novamente.' : 'Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
