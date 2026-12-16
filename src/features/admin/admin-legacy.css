@@ -1127,6 +1127,7 @@ body.modo-escuro #ifm-admin-panel .ifm-element-map-preview .ifm-element-preview-
   color: #edf4ee;
 }
 body.modo-escuro #ifm-admin-panel input[type="text"],
+body.modo-escuro #ifm-admin-panel input[type="email"],
 body.modo-escuro #ifm-admin-panel input[type="number"],
 body.modo-escuro #ifm-admin-panel input[type="search"],
 body.modo-escuro #ifm-admin-panel textarea,
@@ -1152,4 +1153,23 @@ body.modo-escuro #ifm-admin-panel .ifm-popup-preview-botao {
 #ifm-admin-panel .ifm-element-editor-note {
   margin: 0 0 12px;
   line-height: 1.45;
+}
+
+
+/* Contraste reforçado para o aviso de restauração no tema escuro. */
+body.modo-escuro #ifm-admin-panel .ifm-tela-aviso.erro {
+  color: #ffe8e5;
+}
+body.modo-escuro #ifm-admin-panel .ifm-tela-aviso.erro strong {
+  color: #fff4f2;
+}
+body.modo-escuro #ifm-admin-panel .ifm-reset-agreement {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--perigo);
+  border-radius: 6px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 13px;
+  line-height: 1.55;
 }
