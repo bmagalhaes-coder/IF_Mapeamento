@@ -107,7 +107,7 @@ function prepararDocumentoPrevia(iframe) {
 }
 
 
-function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDraftChange = null, resetSignal = 0 }) {
+function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDraftChange = null, onReset = null, onDelete = null, resetSignal = 0 }) {
   const [nome, setNome] = useState(initialData?.nome || '');
   const [andar, setAndar] = useState(initialData?.andar || 'terreo');
   const [x, setX] = useState(String(initialData?.x ?? '50'));
@@ -629,6 +629,26 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
           >
             {salvando ? 'Salvando…' : onSave ? 'Salvar alterações' : 'Criar pop-up'}
           </button>
+
+          {onReset && (
+            <button
+              type="button"
+              className="ifm-btn ifm-neutro"
+              onClick={onReset}
+            >
+              Redefinir
+            </button>
+          )}
+
+          {onDelete && (
+            <button
+              type="button"
+              className="ifm-btn ifm-perigo"
+              onClick={onDelete}
+            >
+              Deletar pop-up
+            </button>
+          )}
 
           {onCancel && (
             <button
