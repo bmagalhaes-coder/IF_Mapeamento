@@ -987,6 +987,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
     if (!modelo || !salaSelecionada) return;
     const nomeNovo = String(modelo.nome || '').replace(/\s+/g, ' ').trim();
     if (!nomeNovo) { window.alert('Informe o nome da sala antes de salvar.'); return; }
+    if (!window.confirm('Salvar aplicará os dados, horários e posições desta sala ao mapa e à pesquisa pública somente neste dispositivo. Nenhuma informação será enviada ao Supabase. Deseja continuar?')) return;
     const chaveOriginal = salaSelecionada.nome;
     const chaveNova = nomeNovo;
     if (chaveNova !== chaveOriginal && salas.some(s => normalizar(s.nome) === normalizar(chaveNova))) {
