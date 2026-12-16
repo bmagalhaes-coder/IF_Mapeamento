@@ -81,6 +81,9 @@ function PopupManager({ role, onDirtyChange }) {
     const iframe = document.getElementById('legacy-site-frame');
     const source = iframe?.contentWindow?.IFMAdminSource || {};
     const base = (source.botoesPopup || []).find((item) => item?.imagem === id) || {};
+    const proporcao = String(source.proporcaoRecortes?.[id] || '1 / 1').split('/').map((part) => Number(part.trim()));
+    const larguraPadrao = Number(scale.widthPx) || Number(custom?.largura) || 420;
+    const alturaPadrao = Number(scale.heightPx) || Number(custom?.altura) || Math.round(larguraPadrao * ((proporcao[1] || 1) / (proporcao[0] || 1)));
     const value = {
       id,
       original: option.original,
@@ -90,8 +93,8 @@ function PopupManager({ role, onDirtyChange }) {
       y: String(custom?.y ?? trigger.y ?? base.y ?? 50),
       botaoLargura: String(custom?.botaoLargura ?? trigger.botaoLargura ?? base.w ?? 8),
       botaoAltura: String(custom?.botaoAltura ?? trigger.botaoAltura ?? base.h ?? 6),
-      largura: String(custom?.largura ?? scale.widthPx ?? 420),
-      altura: String(custom?.altura ?? scale.heightPx ?? 420),
+      largura: String(larguraPadrao),
+      altura: String(alturaPadrao),
       scaleX: String(scale.scaleX ?? 1),
       scaleY: String(scale.scaleY ?? 1),
       anchor: scale.anchor || 'center center',
@@ -253,7 +256,7 @@ function PopupManager({ role, onDirtyChange }) {
           <fieldset className="ifm-bloco">
             <legend>Identificação e posição</legend>
             <div className="ifm-grade largo">
-              {!model.original && <label className="ifm-campo"><span>Nome do pop-up</span><input value={model.nome} maxLength={70} onChange={(e) => update('nome', e.target.value)} /></label>}
+              <label className="ifm-campo"><span>Nome do pop-up</span><input value={model.nome} maxLength={70} onChange={(e) => update('nome', e.target.value)} /></label>
               <label className="ifm-campo"><span>Andar</span><select value={model.andar} onChange={(e) => update('andar', e.target.value)}><option value="terreo">Térreo</option><option value="primeiro">1º andar</option></select></label>
               <label className="ifm-campo"><span>X (%)</span><input type="number" min="0" max="100" step="any" value={model.x} onChange={(e) => update('x', e.target.value)} /></label>
               <label className="ifm-campo"><span>Y (%)</span><input type="number" min="0" max="100" step="any" value={model.y} onChange={(e) => update('y', e.target.value)} /></label>
