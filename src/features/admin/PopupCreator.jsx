@@ -569,13 +569,15 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
             {salvando ? 'Salvando…' : onSave ? 'Salvar alterações' : 'Criar pop-up'}
           </button>
 
-          <button
-            type="button"
-            className="ifm-btn ifm-neutro"
-            onClick={onCancel}
-          >
-            Cancelar
-          </button>
+          {onCancel && (
+            <button
+              type="button"
+              className="ifm-btn ifm-neutro"
+              onClick={onCancel}
+            >
+              Cancelar
+            </button>
+          )}
         </div>
       </form>
     </section>
