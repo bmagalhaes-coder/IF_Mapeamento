@@ -5,7 +5,7 @@ import PopupManager from './PopupManager';
 import ElementManager from './ElementManager';
 import FactoryReset from './FactoryReset';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import {
   getAuthorizedUsers,
@@ -77,6 +77,14 @@ function AdminDashboard({ role, onClose }) {
     setScreen('menu');
     setPendingFeature('');
   }
+
+  const handleRoomDetailChange = useCallback((aberto) => {
+    setRoomDetailOpen(aberto);
+    if (!aberto) {
+      setRoomDirty(false);
+      if (screen === 'room-create') setScreen('menu');
+    }
+  }, [screen]);
 
   useEffect(() => {
     function handleEscape(event) {
@@ -412,13 +420,7 @@ function AdminDashboard({ role, onClose }) {
             <RoomManager
               backSignal={roomBackSignal}
               mode={screen === 'room-create' ? 'create' : 'edit'}
-              onDetailChange={(aberto) => {
-                setRoomDetailOpen(aberto);
-                if (!aberto) {
-                  setRoomDirty(false);
-                  if (screen === 'room-create') setScreen('menu');
-                }
-              }}
+              onDetailChange={handleRoomDetailChange}
               onDirtyChange={setRoomDirty}
             />
           )}
