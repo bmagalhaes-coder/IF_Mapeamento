@@ -114,7 +114,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   const [y, setY] = useState(String(initialData?.y ?? '50'));
   const [botaoLargura, setBotaoLargura] = useState(String(initialData?.botaoLargura ?? '8'));
   const [botaoAltura, setBotaoAltura] = useState(String(initialData?.botaoAltura ?? '6'));
-  const [formato, setFormato] = useState(initialData?.formato || 'quadrado');
+  const [formato, setFormato] = useState(initialData ? (initialData.formato || 'personalizado') : 'quadrado');
   const [largura, setLargura] = useState(String(initialData?.largura ?? '320'));
   const [altura, setAltura] = useState(String(initialData?.altura ?? '320'));
   const [scaleX, setScaleX] = useState(String(initialData?.scaleX ?? 1));
@@ -143,7 +143,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
     setY(String(initialData?.y ?? '50'));
     setBotaoLargura(String(initialData?.botaoLargura ?? '8'));
     setBotaoAltura(String(initialData?.botaoAltura ?? '6'));
-    setFormato(initialData?.formato || 'quadrado');
+    setFormato(initialData ? (initialData.formato || 'personalizado') : 'quadrado');
     setLargura(String(initialData?.largura ?? '320'));
     setAltura(String(initialData?.altura ?? '320'));
     setScaleX(String(initialData?.scaleX ?? 1));
@@ -546,25 +546,12 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
             </select>
           </label>}
 
-          <div
+          {!onSave && <div
             className="ifm-popup-window-preview-wrap"
-            aria-label="Prévia da janela e de seu conteúdo"
+            aria-label="Prévia da proporção da janela"
           >
-            <div className="ifm-popup-window-preview" style={dimensoesPreview}>
-              {conteudoJanela.corredores.map((item, i) => (
-                <i key={`corredor-${i}`} className="ifm-popup-preview-corredor" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />
-              ))}
-              {conteudoJanela.salas.map((item, i) => (
-                <i key={`sala-${i}`} className={item.cor === 'escada' ? 'ifm-popup-preview-escada' : 'ifm-popup-preview-sala'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />
-              ))}
-              {conteudoJanela.paredes.map((item, i) => (
-                <i key={`parede-${i}`} className={item.dir === 'v' ? 'ifm-popup-preview-parede-v' : 'ifm-popup-preview-parede-h'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />
-              ))}
-              {conteudoJanela.botoes.map((item, i) => (
-                <i key={`botao-${i}`} className="ifm-popup-preview-botao" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%`, transform: 'translate(-50%, -50%)' }} />
-              ))}
-            </div>
-          </div>
+            <div className="ifm-popup-window-preview" style={dimensoesPreview} />
+          </div>}
 
           <div className="ifm-popup-dimensoes">
             <label className="ifm-campo">
