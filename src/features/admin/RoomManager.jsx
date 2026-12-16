@@ -633,11 +633,13 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
   }
 
   const [larguraOriginal, alturaOriginal] = proporcao;
+  const limiteAmpliado = categoria === 'terreoSq';
   const maxLargura = Math.min(
-    280,
+    limiteAmpliado ? 480 : 280,
     Math.max(160, (typeof window !== 'undefined' ? window.innerWidth : 360) - 80),
   );
-  const fator = Math.min(maxLargura / larguraOriginal, 330 / alturaOriginal);
+  const alturaMaxima = limiteAmpliado ? 565 : 330;
+  const fator = Math.min(maxLargura / larguraOriginal, alturaMaxima / alturaOriginal);
   const largura = Math.round(larguraOriginal * fator);
   const altura = Math.round(alturaOriginal * fator);
 
@@ -1432,7 +1434,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
             const popups = popupOptions(categoria);
 
             return (
-              <div className="ifm-geo" key={categoria}>
+              <div className={`ifm-geo ifm-geo--${categoria}`} key={categoria}>
                 <div className="ifm-geo-topo">
                   <h3 className="ifm-geo-titulo">{config.titulo}</h3>
 
