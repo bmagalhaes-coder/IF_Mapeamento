@@ -901,7 +901,9 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   }, []);
 
   useEffect(() => {
-    if (mode !== 'create' || carregando || salaSelecionada || criacaoIniciada) return;
+    // A tela de criação não precisa esperar o carregamento dos dois mapas.
+    // Os dados de referência são anexados assim que ficam disponíveis.
+    if (mode !== 'create' || salaSelecionada || criacaoIniciada) return;
     const salaNova = { nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] };
     const inicial = modeloDaSala(salaNova);
     setSalaSelecionada({ ...salaNova, _new: true });
@@ -910,7 +912,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
     setCriandoNova(true);
     setCriacaoIniciada(true);
     onDetailChange?.(true);
-  }, [mode, carregando, salaSelecionada, criacaoIniciada, onDetailChange]);
+  }, [mode, salaSelecionada, criacaoIniciada, onDetailChange]);
 
   const salasFiltradas = useMemo(() => {
     const termo = normalizar(busca);
@@ -1178,11 +1180,11 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
     return [...ids].filter((id) => andarPopup(id) === config.aba);
   }
 
-  if (carregando) {
+  if (carregando && !(mode === 'create' && salaSelecionada && modelo)) {
     return <p className="ifm-vazio">Carregando salas...</p>;
   }
 
-  if (erro) {
+  if (erro && !(mode === 'create' && salaSelecionada && modelo)) {
     return <div className="ifm-tela-aviso erro" role="alert">{erro}</div>;
   }
 
@@ -1193,6 +1195,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
         <p className="ifm-dica">
           {criandoNova ? 'Preencha os dados da nova sala e, na seção Posição no mapa, adicione os quadradinhos ou botões que indicarão sua localização.' : 'As alterações desta tela ainda não são salvas. Elas serão aplicadas somente neste dispositivo.'}
         </p>
+        {erro && <div className="ifm-tela-aviso erro" role="alert">{erro} A identificação da sala pode ser preenchida, mas a prévia dos mapas depende do carregamento dos dados originais.</div>}
 
         <fieldset className="ifm-bloco">
           <legend>Identificação</legend>
