@@ -87,7 +87,10 @@ function ElementManager({ type, mode }) {
   const [filter, setFilter] = useState('todos');
   const [popupFilter, setPopupFilter] = useState('');
   const [message, setMessage] = useState('');
-  const [model, setModel] = useState(null);
+  const [model, setModel] = useState(() => mode === 'create' ? {
+    nome: '', andar: 'terreo', popup: '', x: '10', y: '10',
+    comprimento: '5', espessura: '1.2', direcao: 'h',
+  } : null);
 
   function refresh() {
     const frame = document.getElementById('legacy-site-frame');
