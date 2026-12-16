@@ -855,3 +855,93 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
     font-size: 37px;
   }
 }
+
+
+/* Campos de posição dos elementos: mesma organização visual da criação do botão,
+   com largura compacta para não ocupar toda a linha do painel. */
+#ifm-admin-panel .ifm-geo-campos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid {
+  width: min(100%, 500px);
+  margin-inline: auto;
+  grid-template-columns: repeat(3, minmax(105px, 132px));
+  justify-content: center;
+  justify-items: stretch;
+  gap: 10px 12px;
+}
+#ifm-admin-panel .ifm-geo-editor-grid:not(:has(.ifm-geo-popup-field)) {
+  grid-template-areas:
+    "x y w"
+    "h . .";
+}
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo {
+  width: 100%;
+  max-width: 132px;
+}
+#ifm-admin-panel .ifm-geo-editor-grid input,
+#ifm-admin-panel .ifm-geo-editor-grid select {
+  width: 100%;
+  min-height: 36px;
+}
+#ifm-admin-panel .ifm-bordas {
+  width: min(100%, 500px);
+  margin-inline: auto;
+}
+#ifm-admin-panel header.ifm-topo .ifm-voltar,
+#ifm-admin-panel header.ifm-topo .ifm-fechar {
+  display: inline-flex;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+  line-height: 1;
+  text-align: center;
+}
+#ifm-admin-panel header.ifm-topo .ifm-voltar {
+  font-size: 38px;
+  transform: translate(-1px, -2px);
+}
+#ifm-admin-panel header.ifm-topo .ifm-fechar {
+  font-size: 27px;
+  font-weight: 500;
+  transform: translateY(-1px);
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-geo-editor-grid {
+    width: min(100%, 360px);
+    grid-template-columns: repeat(2, minmax(0, 132px));
+    grid-template-areas:
+      "popup x"
+      "y y"
+      "w h"
+      "fs fs";
+    justify-content: center;
+    gap: 9px 12px;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid:not(:has(.ifm-geo-popup-field)) {
+    grid-template-areas:
+      "x y"
+      "w h";
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid .ifm-campo {
+    max-width: 132px;
+  }
+  #ifm-admin-panel .ifm-bordas {
+    width: min(100%, 360px);
+  }
+  #ifm-admin-panel header.ifm-topo .ifm-voltar {
+    font-size: 40px;
+    transform: translate(-1px, -2px);
+  }
+  #ifm-admin-panel header.ifm-topo .ifm-fechar {
+    font-size: 27px;
+    transform: translateY(-1px);
+  }
+}
