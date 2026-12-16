@@ -1542,3 +1542,97 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
   max-width: 100%;
   flex: 1 1 180px;
 }
+
+
+/* Formulário de corredores e paredes: campos alinhados em uma grade
+   consistente, com larguras e espaçamentos uniformes. */
+#ifm-admin-panel .ifm-element-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 18px;
+  width: 100%;
+  margin-top: 16px;
+}
+#ifm-admin-panel .ifm-element-fields-grid > .ifm-campo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  gap: 6px;
+}
+#ifm-admin-panel .ifm-element-fields-grid > .ifm-campo > span {
+  display: block;
+  min-height: 2.7em;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#ifm-admin-panel .ifm-element-fields-grid input,
+#ifm-admin-panel .ifm-element-fields-grid select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+}
+#ifm-admin-panel .ifm-element-fields-grid .ifm-element-field-floor,
+#ifm-admin-panel .ifm-element-fields-grid .ifm-element-field-popup {
+  grid-column: 1 / -1;
+}
+#ifm-admin-panel .ifm-element-fields-grid .ifm-element-field-floor > span,
+#ifm-admin-panel .ifm-element-fields-grid .ifm-element-field-popup > span {
+  min-height: 0;
+}
+@media(max-width:560px) {
+  #ifm-admin-panel .ifm-element-fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  #ifm-admin-panel .ifm-element-fields-grid > .ifm-campo > span {
+    min-height: 0;
+  }
+}
+
+/* Identificação do andar na listagem: térreo em verde e primeiro andar em azul. */
+#ifm-admin-panel .ifm-element-floor-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: normal;
+}
+#ifm-admin-panel .ifm-element-floor-tag--terreo {
+  color: #176b36;
+  background: #e3f5e8;
+  border-color: #a9d9b7;
+}
+#ifm-admin-panel .ifm-element-floor-tag--primeiro {
+  color: #1856a5;
+  background: #e5efff;
+  border-color: #b5cdf5;
+}
+#ifm-admin-panel .ifm-element-floor-tag--popup {
+  color: var(--suave);
+  background: var(--superficie);
+  border-color: var(--linha);
+}
+body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--terreo {
+  color: #a8edbb;
+  background: #203e2a;
+  border-color: #39734a;
+}
+body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
+  color: #b7d3ff;
+  background: #203453;
+  border-color: #3e6192;
+}
