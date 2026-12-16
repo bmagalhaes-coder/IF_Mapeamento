@@ -1092,6 +1092,8 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
   }
 
   function removerLinha(indice, cursoIndice = null) {
+    const descricao = cursoIndice === null ? 'linha de horário' : 'linha de horário do curso';
+    if (!window.confirm(`Esta ${descricao} será removida da edição. Para aplicar a remoção aos dados da sala neste dispositivo, clique em Salvar alterações. Deseja continuar?`)) return;
     if (cursoIndice === null) {
       atualizar(
         ['horarios', 'linhas'],
@@ -1102,6 +1104,13 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
       cursos[cursoIndice].linhas.splice(indice, 1);
       atualizar(['horarios', 'cursos'], cursos);
     }
+    window.alert(`A ${descricao} foi removida da edição. Clique em Salvar alterações para aplicar a mudança.`);
+  }
+
+  function removerCurso(cursoIndice) {
+    if (!window.confirm('Este curso/turma e seus horários serão removidos da edição. Para aplicar a mudança aos dados da sala neste dispositivo, clique em Salvar alterações. Deseja continuar?')) return;
+    atualizar(['horarios', 'cursos'], modelo.horarios.cursos.filter((_, i) => i !== cursoIndice));
+    window.alert('O curso/turma foi removido da edição. Clique em Salvar alterações para aplicar a mudança.');
   }
 
   function adicionarCurso() {
@@ -1294,10 +1303,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                     <button
                       type="button"
                       className="ifm-btn ifm-neutro ifm-mini"
-                      onClick={() => atualizar(
-                        ['horarios', 'cursos'],
-                        modelo.horarios.cursos.filter((_, i) => i !== cursoIndice),
-                      )}
+                      onClick={() => removerCurso(cursoIndice)}
                     >
                       Remover curso
                     </button>
