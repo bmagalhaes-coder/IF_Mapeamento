@@ -24,23 +24,13 @@
     box-shadow: none !important;
 }
 
-/* Os gatilhos de pop-up também pertencem ao mapa. No 1º andar,
-   o wrapper inteiro gira -90° em telas largas; o gatilho deve manter
-   exatamente essa orientação, inclusive durante o hover. O seletor
-   abaixo vem depois das regras de hover para impedir que elas removam
-   a rotação e desloquem a área clicável. */
-@media (min-width: 780px) {
-    .mapa-wrapper.rotacionar .ponto-mapa-terreo,
-    .mapa-wrapper.rotacionar .ponto-mapa-terreo:hover {
-        transform: translate(-50%, -50%) rotate(-90deg) !important;
-    }
-}
-
-@media (max-width: 779px) {
-    .mapa-wrapper.rotacionar .ponto-mapa-terreo,
-    .mapa-wrapper.rotacionar .ponto-mapa-terreo:hover {
-        transform: translate(-50%, -50%) !important;
-    }
+/* O wrapper do 1º andar já gira -90° no computador. Os gatilhos
+   invisíveis devem acompanhar esse giro junto com o mapa, sem receber
+   uma segunda rotação própria. Isso mantém posição, orientação e área
+   clicável coerentes com o recorte tanto em repouso quanto no hover. */
+.mapa-wrapper.rotacionar .ponto-mapa-terreo,
+.mapa-wrapper.rotacionar .ponto-mapa-terreo:hover {
+    transform: translate(-50%, -50%) !important;
 }
 
 /* "Lupa" ao passar o mouse: só em PC/notebook (dispositivos com mouse
