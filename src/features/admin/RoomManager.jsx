@@ -710,7 +710,7 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
   );
 }
 
-function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
+function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' }) {
   const [salas, setSalas] = useState([]);
   const [fonteMapa, setFonteMapa] = useState(null);
   const [busca, setBusca] = useState('');
@@ -723,9 +723,10 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
   const [indices, setIndices] = useState({});
   const [modeloOriginal, setModeloOriginal] = useState(null);
   const [mensagemAcao, setMensagemAcao] = useState('');
+  const [criandoNova, setCriandoNova] = useState(mode === 'create');
 
   const alteracoesPendentes = Boolean(
-    modelo && modeloOriginal && JSON.stringify(modelo) !== JSON.stringify(modeloOriginal)
+    modelo && (criandoNova || (modeloOriginal && JSON.stringify(modelo) !== JSON.stringify(modeloOriginal)))
   );
 
   useEffect(() => {
@@ -737,6 +738,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
 
     if (alteracoesPendentes && !window.confirm('Você fez alterações nesta sala que ainda não foram salvas neste dispositivo. Se voltar agora, essas alterações serão descartadas. Deseja continuar?')) return;
     setSalaSelecionada(null);
+    setCriandoNova(false);
     setModelo(null);
     setModeloOriginal(null);
     onDirtyChange?.(false);
@@ -883,6 +885,17 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (mode !== 'create' || carregando || salaSelecionada) return;
+    const salaNova = { nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] };
+    const inicial = modeloDaSala(salaNova);
+    setSalaSelecionada({ ...salaNova, _new: true });
+    setModelo(inicial);
+    setModeloOriginal(null);
+    setCriandoNova(true);
+    onDetailChange?.(true);
+  }, [mode, carregando, salaSelecionada, onDetailChange]);
+
   const salasFiltradas = useMemo(() => {
     const termo = normalizar(busca);
 
@@ -987,7 +1000,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
     if (!window.confirm('Salvar aplicará os dados, horários e posições desta sala ao mapa e à pesquisa pública somente neste dispositivo. Nenhuma informação será enviada ao Supabase. Deseja continuar?')) return;
     const chaveOriginal = salaSelecionada.nome;
     const chaveNova = nomeNovo;
-    if (chaveNova !== chaveOriginal && salas.some(s => normalizar(s.nome) === normalizar(chaveNova))) {
+    if ((criandoNova || chaveNova !== chaveOriginal) && salas.some(s => normalizar(s.nome) === normalizar(chaveNova))) {
       window.alert('Já existe uma sala com esse nome.'); return;
     }
     const horarios = modelo.horarios.tipo === 'geral'
@@ -998,9 +1011,10 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
       : [];
     try {
       const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
-      if (chaveNova !== chaveOriginal) delete overrides[chaveOriginal];
+      if (!criandoNova && chaveNova !== chaveOriginal) delete overrides[chaveOriginal];
       overrides[chaveNova] = {
         ...(overrides[chaveNova] || {}),
+        ...(criandoNova ? { _created: true } : {}),
         nome: chaveNova,
         nomeBotao: modelo.nome,
         ...(chaveNova !== chaveOriginal ? { _renamedFrom: chaveOriginal } : {}),
@@ -1019,14 +1033,16 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
         win.dispatchEvent(new win.StorageEvent('storage', { key: 'ifm-admin-room-overrides' }));
         win.dispatchEvent(new win.Event('ifm:dynamic-popups-updated'));
       }
-      const atualizado = { ...salaSelecionada, nome: chaveNova, dados: overrides[chaveNova] };
+      const atualizado = { ...salaSelecionada, _new: false, nome: chaveNova, dados: overrides[chaveNova] };
       setSalaSelecionada(atualizado);
       setModeloOriginal(structuredClone(modelo));
-      setMensagemAcao('Alterações salvas neste dispositivo e aplicadas ao mapa. Elas não foram enviadas ao Supabase.');
+      setCriandoNova(false);
+      setModeloOriginal(structuredClone(modelo));
+      setMensagemAcao(criandoNova ? 'Nova sala cadastrada neste dispositivo. Adicione os quadradinhos e botões na posição do mapa e salve novamente para posicioná-la.' : 'Alterações salvas neste dispositivo e aplicadas ao mapa. Elas não foram enviadas ao Supabase.');
       setSalas((atuais) => atuais.map((s) => s.nome === chaveOriginal ? { ...s, nome: chaveNova, dados: overrides[chaveNova] } : s));
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       onDirtyChange?.(false);
-      window.alert('Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
+      window.alert(criandoNova ? 'Sala cadastrada neste dispositivo. Para fazê-la aparecer no mapa, adicione seus quadradinhos ou botões na seção Posição no mapa e salve novamente.' : 'Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
     } catch (error) {
       window.alert(`Não foi possível salvar as alterações neste dispositivo: ${error.message || String(error)}`);
     }
@@ -1151,10 +1167,10 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
 
   if (salaSelecionada && modelo) {
     return (
-      <section aria-label="Editar sala">
-        <h2 className="ifm-room-editor-title">{salaSelecionada.nome}</h2>
+      <section aria-label={criandoNova ? 'Criar sala' : 'Editar sala'}>
+        <h2 className="ifm-room-editor-title">{criandoNova ? 'Nova sala' : salaSelecionada.nome}</h2>
         <p className="ifm-dica">
-          As alterações desta tela ainda não são salvas. Estamos na etapa de conferência do formulário.
+          {criandoNova ? 'Preencha os dados da nova sala e, na seção Posição no mapa, adicione os quadradinhos ou botões que indicarão sua localização.' : 'As alterações desta tela ainda não são salvas. Elas serão aplicadas somente neste dispositivo.'}
         </p>
 
         <fieldset className="ifm-bloco">
@@ -1529,9 +1545,9 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
         {mensagemAcao && <div className="ifm-tela-aviso" role="status">{mensagemAcao}</div>}
         <p className="ifm-dica">As alterações só serão aplicadas ao mapa deste dispositivo depois de clicar em Salvar alterações. Nada será enviado ao Supabase.</p>
         <div className="ifm-rodape-botoes" style={{ marginTop: 16 }}>
-          <button type="button" className="ifm-btn ifm-verde" onClick={salvarSala}>Salvar alterações</button>
+          <button type="button" className="ifm-btn ifm-verde" onClick={salvarSala}>{criandoNova ? 'Cadastrar sala' : 'Salvar alterações'}</button>
           <button type="button" className="ifm-btn ifm-neutro" onClick={redefinirSala}>Redefinir</button>
-          <button type="button" className="ifm-btn ifm-perigo" onClick={deletarSala}>Deletar sala</button>
+          {!criandoNova && <button type="button" className="ifm-btn ifm-perigo" onClick={deletarSala}>Deletar sala</button>}
         </div>
       </section>
     );
@@ -1539,6 +1555,18 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
 
   return (
     <section aria-label="Listagem de salas">
+      <div className="ifm-rodape-botoes" style={{ marginBottom: 12 }}>
+        <button type="button" className="ifm-btn ifm-verde" onClick={() => {
+          const nova = { nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] };
+          const inicial = modeloDaSala(nova);
+          setSalaSelecionada({ ...nova, _new: true });
+          setModelo(inicial);
+          setModeloOriginal(null);
+          setCriandoNova(true);
+          setMensagemAcao('');
+          onDetailChange?.(true);
+        }}>+ Criar nova sala</button>
+      </div>
       <div className="ifm-busca-linha">
         <input
           type="search"
