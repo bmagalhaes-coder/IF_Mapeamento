@@ -39,7 +39,10 @@ function fatorEscalaBox() {
 
 function renderBotoes(wrapper) {
 
-    wrapper.querySelectorAll(".ponto-mapa").forEach(botao => {
+    // Os gatilhos invisíveis dos pop-ups também usam a classe
+    // .ponto-mapa. Eles não podem ser removidos ao redesenhar os botões
+    // normais do 1º andar (inclusive no resize).
+    wrapper.querySelectorAll(".ponto-mapa:not(.ponto-mapa-terreo)").forEach(botao => {
         botao.remove();
     });
 
