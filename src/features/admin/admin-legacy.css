@@ -1451,13 +1451,7 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
     flex-basis: 600px;
   }
 }
-@media (max-width: 620px) {
-  #ifm-admin-panel section[aria-label^="Formulário de"] .ifm-element-map-preview--terreo {
-    width: min(100%, 520px);
-    max-width: 520px;
-    flex-basis: 520px;
-  }
-}
+
 #ifm-admin-panel .ifm-element-map-preview .ifm-parede-em-edicao {
   border-top-color: #16a34a !important;
   border-left-color: #16a34a !important;
