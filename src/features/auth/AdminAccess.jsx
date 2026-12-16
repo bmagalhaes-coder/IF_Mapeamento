@@ -95,7 +95,10 @@ function AdminAccess() {
 
       try {
         const doc = iframe.contentDocument;
-        if (!doc?.body) return;
+        // A primeira chamada pode ocorrer enquanto o HTML ainda está sendo
+        // montado. Espera o load do iframe para não liberar o botão antes
+        // de a tela de abertura e seus scripts estarem prontos.
+        if (!doc?.body || doc.readyState !== 'complete') return;
 
         const update = () => {
           const button = doc.getElementById('btnVoltarNormal');
