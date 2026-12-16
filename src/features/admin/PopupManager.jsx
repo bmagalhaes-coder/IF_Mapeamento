@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import PopupCreator from './PopupCreator';
 
 const ELEMENTS_KEY = 'ifm-admin-map-elements';
@@ -42,6 +42,7 @@ function PopupManager({ role, onDirtyChange }) {
   const [model, setModel] = useState(null);
   const [initial, setInitial] = useState(null);
   const [message, setMessage] = useState('');
+  const [resetSignal, setResetSignal] = useState(0);
 
   useEffect(() => {
     const iframe = document.getElementById('legacy-site-frame');
@@ -63,6 +64,8 @@ function PopupManager({ role, onDirtyChange }) {
     ];
     setOptions(list.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
   }, []);
+
+  const updateDraft = useCallback((draft) => setModel(draft), []);
 
   const dirty = Boolean(model && initial && JSON.stringify(model) !== JSON.stringify(initial));
 
@@ -185,6 +188,7 @@ function PopupManager({ role, onDirtyChange }) {
     if (!initial) return;
     if (!window.confirm('Redefinir descartará as alterações feitas no formulário desde a última abertura ou salvamento. Deseja continuar?')) return;
     setModel(structuredClone(initial));
+    setResetSignal((value) => value + 1);
     window.alert('Os campos do pop-up foram redefinidos para os últimos dados carregados.');
   }
 
@@ -266,6 +270,8 @@ function PopupManager({ role, onDirtyChange }) {
             role={role}
             initialData={model}
             onSave={save}
+            onDraftChange={updateDraft}
+            resetSignal={resetSignal}
             onCancel={() => {
               if (dirty && !window.confirm('Há alterações não salvas. Sair agora descartará essas alterações. Deseja continuar?')) return;
               setModel(null);
