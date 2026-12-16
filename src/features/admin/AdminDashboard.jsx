@@ -39,6 +39,7 @@ function AdminDashboard({ role, onClose }) {
   const [pendingFeature, setPendingFeature] = useState('');
   const [roomDetailOpen, setRoomDetailOpen] = useState(false);
   const [roomBackSignal, setRoomBackSignal] = useState(0);
+  const [roomDirty, setRoomDirty] = useState(false);
 
   async function loadUsers() {
     setLoadingUsers(true);
@@ -211,7 +212,10 @@ function AdminDashboard({ role, onClose }) {
             type="button"
             className="ifm-x"
             aria-label="Fechar painel"
-            onClick={onClose}
+            onClick={() => {
+              if (screen === 'rooms' && roomDirty && !window.confirm('Você fez alterações na sala que ainda não foram salvas neste dispositivo. Fechar agora descartará essas alterações. Deseja continuar?')) return;
+              onClose();
+            }}
           >
             ×
           </button>
@@ -281,7 +285,11 @@ function AdminDashboard({ role, onClose }) {
           {screen === 'rooms' && (
             <RoomManager
               backSignal={roomBackSignal}
-              onDetailChange={setRoomDetailOpen}
+              onDetailChange={(aberto) => {
+                setRoomDetailOpen(aberto);
+                if (!aberto) setRoomDirty(false);
+              }}
+              onDirtyChange={setRoomDirty}
             />
           )}
 
