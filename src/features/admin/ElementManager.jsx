@@ -143,6 +143,7 @@ function ElementManager({ type, mode }) {
   }), [items, filter, popupFilter, query]);
 
   function startNew() {
+    setPreviewLoaded(false);
     setSelected(null);
     setModel({
       nome: '', andar: 'terreo', popup: '', x: '10', y: '10',
@@ -152,6 +153,7 @@ function ElementManager({ type, mode }) {
   }
 
   function open(item) {
+    setPreviewLoaded(false);
     setSelected(item);
     setModel({
       ...item,
@@ -249,7 +251,7 @@ function ElementManager({ type, mode }) {
                   <label className="ifm-campo"><span>Comprimento (%)</span><input type="number" min="0.1" step="any" value={model.comprimento} onChange={(e) => setModel({ ...model, comprimento: e.target.value })} required /></label>
                   {isCorridor && <label className="ifm-campo"><span>Espessura (%)</span><input type="number" min="0.1" step="any" value={model.espessura} onChange={(e) => setModel({ ...model, espessura: e.target.value })} required /></label>}
                   <label className="ifm-campo"><span>Direção do comprimento</span><select value={model.direcao} onChange={(e) => setModel({ ...model, direcao: e.target.value })}><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
-                  <label className="ifm-campo"><span>Pop-up (opcional)</span><select value={model.popup} onChange={(e) => { setPreviewLoaded(false); setModel({ ...model, popup: e.target.value }); }}><option value="">Mapa geral / andar</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>
+                  <label className="ifm-campo"><span>Pop-up (opcional)</span><select value={model.popup} onChange={(e) => setModel({ ...model, popup: e.target.value })><option value="">Mapa geral / andar</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>
                 </div>
               </fieldset>
             </div>
@@ -258,7 +260,7 @@ function ElementManager({ type, mode }) {
           <div className="ifm-rodape-botoes" style={{ marginTop: 14 }}>
             <button className="ifm-btn ifm-verde" type="submit">Salvar</button>
             {selected && <button className="ifm-btn ifm-perigo" type="button" onClick={remove}>Deletar {noun}</button>}
-            <button className="ifm-btn ifm-neutro" type="button" onClick={() => { setModel(selected ? { ...selected, popup: selected.popup || '', x: String(selected.x ?? 0), y: String(selected.y ?? 0), comprimento: String(selected.comprimento ?? 1), espessura: String(selected.espessura ?? 1.2) } : { nome: '', andar: 'terreo', popup: '', x: '10', y: '10', comprimento: '5', espessura: '1.2', direcao: 'h' }); setMessage(''); setPreviewLoaded(false); }}>Redefinir</button>
+            <button className="ifm-btn ifm-neutro" type="button" onClick={() => { setModel(selected ? { ...selected, popup: selected.popup || '', x: String(selected.x ?? 0), y: String(selected.y ?? 0), comprimento: String(selected.comprimento ?? 1), espessura: String(selected.espessura ?? 1.2) } : { nome: '', andar: 'terreo', popup: '', x: '10', y: '10', comprimento: '5', espessura: '1.2', direcao: 'h' }); setMessage(''); }}>Redefinir</button>
           </div>
         </form>
       </section>
