@@ -1301,7 +1301,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                     </label>
                     <button
                       type="button"
-                      className="ifm-btn ifm-neutro ifm-mini"
+                      className="ifm-btn ifm-neutro ifm-mini ifm-horario-remove"
                       onClick={() => removerCurso(cursoIndice)}
                     >
                       Remover curso
