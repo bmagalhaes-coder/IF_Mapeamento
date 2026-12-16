@@ -738,9 +738,10 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   const [modeloOriginal, setModeloOriginal] = useState(null);
   const [mensagemAcao, setMensagemAcao] = useState('');
   const [criandoNova, setCriandoNova] = useState(mode === 'create');
+  const [criacaoIniciada, setCriacaoIniciada] = useState(false);
 
   const alteracoesPendentes = Boolean(
-    modelo && (criandoNova || (modeloOriginal && JSON.stringify(modelo) !== JSON.stringify(modeloOriginal)))
+    modelo && modeloOriginal && JSON.stringify(modelo) !== JSON.stringify(modeloOriginal)
   );
 
   useEffect(() => {
@@ -900,15 +901,16 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   }, []);
 
   useEffect(() => {
-    if (mode !== 'create' || carregando || salaSelecionada) return;
+    if (mode !== 'create' || carregando || salaSelecionada || criacaoIniciada) return;
     const salaNova = { nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] };
     const inicial = modeloDaSala(salaNova);
     setSalaSelecionada({ ...salaNova, _new: true });
     setModelo(inicial);
-    setModeloOriginal(null);
+    setModeloOriginal(structuredClone(inicial));
     setCriandoNova(true);
+    setCriacaoIniciada(true);
     onDetailChange?.(true);
-  }, [mode, carregando, salaSelecionada, onDetailChange]);
+  }, [mode, carregando, salaSelecionada, criacaoIniciada, onDetailChange]);
 
   const salasFiltradas = useMemo(() => {
     const termo = normalizar(busca);
@@ -1581,7 +1583,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
           const inicial = modeloDaSala(nova);
           setSalaSelecionada({ ...nova, _new: true });
           setModelo(inicial);
-          setModeloOriginal(null);
+          setModeloOriginal(structuredClone(inicial));
           setCriandoNova(true);
           setMensagemAcao('');
           onDetailChange?.(true);
