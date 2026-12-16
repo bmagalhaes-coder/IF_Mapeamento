@@ -287,8 +287,7 @@ function PopupCreator({ role, onCancel }) {
   return (
     <section>
       <p className="ifm-dica">
-        Escolha o andar e posicione no mapa a área clicável invisível.
-        O destaque verde representa o botão que abrirá a janela.
+        Cada pop-up serve para mostrar uma parte do mapa ampliada, é tipo um zoom, primeiro você cria a área onde ao clicar abre o pop-up, depois cria o pop-up definindo o formato da sua janela, ai depois é só criar as salas, paredes e corredores dentro dele, pois ele vai aparecer nas opções de pop-ups onde esses elementos podem ficar.
       </p>
 
       <form onSubmit={handleSubmit}>
@@ -366,11 +365,7 @@ function PopupCreator({ role, onCancel }) {
             />
           </div>
 
-          <p className="ifm-dica">
-            X e Y indicam o centro da área clicável. A área verde
-            serve apenas como botão de abertura. A prévia acompanha
-            o andar selecionado e mantém a proporção original do mapa.
-          </p>
+
 
           <div className="ifm-grade largo">
             <label className="ifm-campo">
