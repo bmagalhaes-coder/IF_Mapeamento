@@ -1,6 +1,7 @@
 import './admin-legacy.css';
 import RoomManager from './RoomManager';
 import PopupCreator from './PopupCreator';
+import PopupManager from './PopupManager';
 
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -39,6 +40,8 @@ function AdminDashboard({ role, onClose }) {
   const [pendingFeature, setPendingFeature] = useState('');
   const [roomDetailOpen, setRoomDetailOpen] = useState(false);
   const [roomBackSignal, setRoomBackSignal] = useState(0);
+  const [roomDirty, setRoomDirty] = useState(false);
+  const [popupDirty, setPopupDirty] = useState(false);
   const [roomDirty, setRoomDirty] = useState(false);
 
   async function loadUsers() {
@@ -132,6 +135,13 @@ function AdminDashboard({ role, onClose }) {
       return;
     }
 
+    if (index === 3) {
+      setPendingFeature('');
+      setPopupDirty(false);
+      setScreen('popup-edit');
+      return;
+    }
+
     if (index === 0) {
       setPendingFeature('');
       setScreen('rooms');
@@ -179,6 +189,7 @@ function AdminDashboard({ role, onClose }) {
               className="ifm-x"
               aria-label="Voltar"
               onClick={() => {
+                if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Voltar agora descartará essas alterações. Deseja continuar?')) return;
                 if (screen === 'rooms' && roomDetailOpen) {
                   setRoomBackSignal((valor) => valor + 1);
                   return;
@@ -195,7 +206,7 @@ function AdminDashboard({ role, onClose }) {
 
           <div className="ifm-topo-texto">
             <h2 id="ifm-admin-title">
-              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'popup-create' ? 'Criar pop-up' : 'Área administrativa'}
+              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : 'Área administrativa'}
             </h2>
             {screen !== 'users' && (
               <div id="ifm-admin-sub">
@@ -203,7 +214,9 @@ function AdminDashboard({ role, onClose }) {
                   ? 'Altere os dados de qualquer sala para manter o site fiel à realidade do campus.'
                   : screen === 'popup-create'
                     ? 'Cadastre uma janela independente de imagens.'
-                    : 'Ferramentas de administração do mapa'}
+                    : screen === 'popup-edit'
+                      ? 'Altere a janela e o botão invisível dos pop-ups.'
+                      : 'Ferramentas de administração do mapa'}
               </div>
             )}
           </div>
@@ -214,6 +227,7 @@ function AdminDashboard({ role, onClose }) {
             aria-label="Fechar painel"
             onClick={() => {
               if (screen === 'rooms' && roomDirty && !window.confirm('Você fez alterações na sala que ainda não foram salvas neste dispositivo. Fechar agora descartará essas alterações. Deseja continuar?')) return;
+              if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Fechar agora descartará essas alterações. Deseja continuar?')) return;
               onClose();
             }}
           >
@@ -227,7 +241,7 @@ function AdminDashboard({ role, onClose }) {
               <div className="ifm-escolhas">
                 {menuItems.map(([title, description], index) => {
                   const restricted = index === 9 || index === 10;
-                  const unavailable = ![0, 2, 9, 11].includes(index);
+                  const unavailable = ![0, 2, 3, 9, 11].includes(index);
 
                   return (
                     <button
@@ -280,6 +294,10 @@ function AdminDashboard({ role, onClose }) {
               role={role}
               onCancel={() => setScreen('menu')}
             />
+          )}
+
+          {screen === 'popup-edit' && (
+            <PopupManager role={role} onDirtyChange={setPopupDirty} />
           )}
 
           {screen === 'rooms' && (
