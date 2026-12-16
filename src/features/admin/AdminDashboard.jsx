@@ -88,6 +88,47 @@ function AdminDashboard({ role, onClose }) {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [screen, popupDirty, roomDetailOpen]);
 
+  // Teclas pressionadas dentro dos mini mapas (iframes) não chegam à janela
+  // React. Encaminha Escape desses documentos para o mesmo fluxo de retorno.
+  useEffect(() => {
+    const panel = document.getElementById('ifm-admin-panel');
+    if (!panel) return undefined;
+    const attached = new Map();
+    const parentWindow = window;
+    const attach = (iframe) => {
+      if (attached.has(iframe)) return;
+      const childWindow = iframe.contentWindow;
+      if (!childWindow) return;
+      const forwardEscape = (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        parentWindow.dispatchEvent(new KeyboardEvent('keydown', {
+          key: 'Escape', bubbles: true, cancelable: true,
+        }));
+      };
+      childWindow.addEventListener('keydown', forwardEscape, true);
+      attached.set(iframe, forwardEscape);
+    };
+    const scan = () => panel.querySelectorAll('iframe').forEach((iframe) => {
+      attach(iframe);
+      if (!iframe.dataset.ifmEscapeRelay) {
+        iframe.dataset.ifmEscapeRelay = '1';
+        iframe.addEventListener('load', () => attach(iframe));
+      }
+    });
+    scan();
+    const observer = new MutationObserver(scan);
+    observer.observe(panel, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      attached.forEach((handler, iframe) => {
+        iframe.contentWindow?.removeEventListener('keydown', handler, true);
+      });
+      attached.clear();
+    };
+  }, [screen]);
+
   // O modo escuro é controlado pela página legada dentro do iframe.
   // Espelha a classe no documento React para que o painel administrativo
   // acompanhe a troca de tema sem precisar recarregar a página.
