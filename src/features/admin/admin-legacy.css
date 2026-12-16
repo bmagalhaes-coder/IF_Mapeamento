@@ -1055,3 +1055,60 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
   overflow-wrap: anywhere;
 }
 
+
+
+/* Mini mapa real para criação e edição de corredores e paredes. */
+#ifm-admin-panel .ifm-element-map-preview {
+  position: relative;
+  width: min(100%, 230px);
+  max-height: 330px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--papel);
+  isolation: isolate;
+}
+#ifm-admin-panel .ifm-element-map-preview iframe {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+#ifm-admin-panel .ifm-element-map-preview > i {
+  position: absolute;
+  z-index: 3;
+  display: block;
+  box-sizing: border-box;
+  pointer-events: none;
+  transform: translate(-0.5px, -0.5px);
+}
+#ifm-admin-panel .ifm-element-highlight-corredor {
+  background: rgba(50, 205, 50, .34);
+  border: 1.5px solid rgba(31, 122, 58, .72);
+}
+#ifm-admin-panel .ifm-element-highlight-parede {
+  background: rgba(50, 205, 50, .4);
+  border: 1.5px solid rgba(31, 122, 58, .82);
+  min-width: 3px;
+  min-height: 3px;
+}
+#ifm-admin-panel .ifm-element-map-preview .ifm-element-preview-label {
+  position: absolute;
+  z-index: 4;
+  top: 5px;
+  left: 5px;
+  max-width: calc(100% - 10px);
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #ffffffdc;
+  color: #263328;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  pointer-events: none;
+}
