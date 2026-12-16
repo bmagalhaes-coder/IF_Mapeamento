@@ -305,7 +305,7 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
             <div className="ifm-prev-caixa">
               <div className={`ifm-element-map-preview ${model.andar === 'terreo' && !model.popup ? 'ifm-element-map-preview--terreo' : ''}`} style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? (window.matchMedia('(min-width: 780px)').matches ? '6000 / 3375' : '3375 / 6000') : '2047 / 2400' }}>
                 {model.popup ? (
-                  <img src={`/legacy/${String(model.popup).replace(/^\\/+/, '')}`}
+                  <img src={`/legacy/${String(model.popup).replace(/^\/+/, '')}`}
                     alt={`Mini mapa do pop-up ${popupLabel(model.popup)}`}
                     style={{ display: 'block', width: '100%', height: '100%', objectFit: 'fill' }} />
                 ) : (
