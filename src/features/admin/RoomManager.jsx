@@ -807,23 +807,23 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
           primeiroAndar?.salasPrimeiroAndar
         );
 
-        if (!fontePrincipalDisponivel || !auxiliarCarregado) return;
-
-        if (!fontePrimeiroAndarDisponivel) {
+        // As duas páginas podem disponibilizar os dados em momentos diferentes.
+        // Repetir a verificação evita ficar preso no carregamento se o evento load
+        // ocorrer antes de IFMAdminSource estar pronto.
+        if (!fontePrincipalDisponivel || !auxiliarCarregado || !fontePrimeiroAndarDisponivel) {
           if (tentativasPrimeiroAndar < MAX_TENTATIVAS_PRIMEIRO_ANDAR) {
             tentativasPrimeiroAndar += 1;
-
             if (!temporizadorTentativa) {
               temporizadorTentativa = window.setTimeout(() => {
                 temporizadorTentativa = null;
                 carregarSalas();
               }, INTERVALO_TENTATIVA_MS);
             }
-
             return;
           }
-
-          setErro('Não foi possível carregar os dados do primeiro andar.');
+          setErro(!fontePrincipalDisponivel
+            ? 'Não foi possível carregar os dados do mapa principal. Feche e abra novamente a área administrativa.'
+            : 'Não foi possível carregar os dados do primeiro andar.');
           setCarregando(false);
           return;
         }
