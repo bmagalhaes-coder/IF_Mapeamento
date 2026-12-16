@@ -118,3 +118,5 @@ desenharParedesTerreo = function() { _ifmOriginaldesenharParedesTerreo(); desenh
 window.addEventListener('storage', desenharElementosAdministrativosLocais);
 window.addEventListener('pageshow', desenharElementosAdministrativosLocais);
 document.addEventListener("DOMContentLoaded", desenharParedesTerreo);
+
+window.IFMAdminSource = window.IFMAdminSource || {}; window.IFMAdminSource.paredesTerreo = paredesTerreo;
