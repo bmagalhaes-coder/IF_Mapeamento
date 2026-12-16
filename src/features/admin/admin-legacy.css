@@ -1007,3 +1007,51 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
     grid-column: 1 / -1;
   }
 }
+
+/* Prévia compacta de corredores e paredes no editor administrativo. */
+#ifm-admin-panel .ifm-element-preview {
+  position: relative;
+  width: min(100%, 230px);
+  max-height: 330px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, transparent 49.5%, rgba(0,0,0,.07) 50%, transparent 50.5%),
+    linear-gradient(0deg, transparent 49.5%, rgba(0,0,0,.07) 50%, transparent 50.5%),
+    var(--superficie);
+}
+#ifm-admin-panel .ifm-element-preview-label {
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: 5px;
+  max-width: calc(100% - 10px);
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--papel);
+  color: var(--suave);
+  font-size: 10px;
+}
+#ifm-admin-panel .ifm-element-preview > i {
+  position: absolute;
+  display: block;
+  min-width: 2px;
+  min-height: 2px;
+  background: rgba(31, 122, 58, .65);
+  border: 1px solid var(--verde);
+  transform-origin: left top;
+}
+#ifm-admin-panel .ifm-reset-phrase {
+  margin: 10px 0 14px;
+  padding: 12px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
