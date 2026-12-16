@@ -14,6 +14,49 @@ function AdminAccess() {
   const [role, setRole] = useState(null);
   const [error, setError] = useState('');
 
+  // Mantém o tema do painel de autenticação alinhado ao botão de modo escuro
+  // que existe dentro do mapa legado.
+  useEffect(() => {
+    const iframe = document.getElementById('legacy-site-frame');
+    let observer;
+    const syncTheme = () => {
+      try {
+        const dark = iframe?.contentDocument?.body?.classList.contains('modo-escuro')
+          ?? localStorage.getItem('modoEscuro') === 'ativo';
+        document.body.classList.toggle('modo-escuro', Boolean(dark));
+      } catch {
+        document.body.classList.toggle('modo-escuro', localStorage.getItem('modoEscuro') === 'ativo');
+      }
+    };
+    const observeTheme = () => {
+      observer?.disconnect();
+      syncTheme();
+      try {
+        const body = iframe?.contentDocument?.body;
+        if (!body) return;
+        observer = new MutationObserver(syncTheme);
+        observer.observe(body, { attributes: true, attributeFilter: ['class'] });
+      } catch { /* Mantém o tema salvo como alternativa. */ }
+    };
+    iframe?.addEventListener('load', observeTheme);
+    observeTheme();
+    return () => {
+      iframe?.removeEventListener('load', observeTheme);
+      observer?.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || authStatus === 'authorized') return undefined;
+    function handleEscape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setIsOpen(false);
+    }
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isOpen, authStatus]);
+
   // A página antiga avisa antes de navegar para a pesquisa, evitando que
   // o botão apareça durante o carregamento da nova página.
   useEffect(() => {
