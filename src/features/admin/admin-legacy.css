@@ -154,7 +154,7 @@
   #ifm-admin-panel .ifm-grade.largo{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
   #ifm-admin-panel .ifm-campo{display:block;min-width:0}
   #ifm-admin-panel .ifm-campo>span{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:var(--texto)}
-  #ifm-admin-panel input[type=text],#ifm-admin-panel input[type=number],#ifm-admin-panel input[type=search],#ifm-admin-panel textarea,#ifm-admin-panel select{
+  #ifm-admin-panel input[type=text],#ifm-admin-panel input[type=number],#ifm-admin-panel input[type=search],#ifm-admin-panel input[type=email],#ifm-admin-panel input[type=time],#ifm-admin-panel input:not([type]),#ifm-admin-panel textarea,#ifm-admin-panel select{
     width:100%;min-height:40px;padding:8px 10px;border:1px solid #8a968d;border-radius:8px;background:var(--papel);color:var(--texto);font-size:14.5px}
   #ifm-admin-panel textarea{resize:vertical;line-height:1.4}
   #ifm-admin-panel [aria-invalid=true]{border-color:var(--perigo);box-shadow:0 0 0 1px var(--perigo)}
@@ -1130,9 +1130,26 @@ body.modo-escuro #ifm-admin-panel input[type="text"],
 body.modo-escuro #ifm-admin-panel input[type="email"],
 body.modo-escuro #ifm-admin-panel input[type="number"],
 body.modo-escuro #ifm-admin-panel input[type="search"],
+body.modo-escuro #ifm-admin-panel input[type="time"],
+body.modo-escuro #ifm-admin-panel input:not([type]),
 body.modo-escuro #ifm-admin-panel textarea,
 body.modo-escuro #ifm-admin-panel select {
-  border-color: var(--linha);
+  border-color: #626b64;
+  background-color: #202720;
+  color: #f0f4f0;
+  color-scheme: dark;
+}
+body.modo-escuro #ifm-admin-panel input::placeholder,
+body.modo-escuro #ifm-admin-panel textarea::placeholder {
+  color: #c2ccc4;
+  opacity: 1;
+}
+#ifm-admin-panel input[type="checkbox"] {
+  accent-color: var(--verde);
+  color-scheme: light;
+}
+body.modo-escuro #ifm-admin-panel input[type="checkbox"] {
+  accent-color: #65c982;
   color-scheme: dark;
 }
 body.modo-escuro #ifm-admin-panel .ifm-popup-preview-sala {
@@ -1172,4 +1189,55 @@ body.modo-escuro #ifm-admin-panel .ifm-reset-agreement {
   color: var(--texto);
   font-size: 13px;
   line-height: 1.55;
+}
+
+
+/* Mini mapas e prévias de conteúdo permanecem sempre com a paleta do mapa claro. */
+#ifm-admin-panel .ifm-mm {
+  background: #fff !important;
+  color-scheme: light !important;
+}
+#ifm-admin-panel .ifm-mm-corredor { background: #e7e693 !important; }
+#ifm-admin-panel .ifm-mm-sala { background: #faf8c0 !important; border-color: #111 !important; }
+#ifm-admin-panel .ifm-mm-escada { background-color: #e7e693 !important; }
+#ifm-admin-panel .ifm-mm-p-h { border-top-color: #111 !important; }
+#ifm-admin-panel .ifm-mm-p-v { border-left-color: #111 !important; }
+#ifm-admin-panel .ifm-mm-botao { background: #cdeccd !important; border-color: #5aa874 !important; }
+#ifm-admin-panel .ifm-mm-alvo {
+  background: rgba(0,235,80,.35) !important;
+  border: 1.5px solid rgba(0,150,55,.62) !important;
+}
+#ifm-admin-panel .ifm-mm-alvo2 {
+  background: #32cd322e !important;
+  border: 1.5px dashed rgba(31,122,58,.58) !important;
+}
+#ifm-admin-panel .ifm-popup-create-map {
+  background: #fff !important;
+  color-scheme: light !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview {
+  background: #fff !important;
+  border-color: #c9d4ca !important;
+  color-scheme: light !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-window-preview {
+  background: linear-gradient(135deg,#e7f3e8 0%,#cde8d2 100%) !important;
+  border-color: #1f7a3a !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-preview-corredor,
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-preview-escada {
+  background-color: #e7e693 !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-preview-sala {
+  background: #faf8c0 !important;
+  border-color: #111 !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-preview-botao {
+  background: #cdeccd !important;
+  border-color: #5aa874 !important;
+}
+#ifm-admin-panel .ifm-popup-content-map-inner {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
