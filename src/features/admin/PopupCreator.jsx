@@ -114,7 +114,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   const [y, setY] = useState(String(initialData?.y ?? '50'));
   const [botaoLargura, setBotaoLargura] = useState(String(initialData?.botaoLargura ?? '8'));
   const [botaoAltura, setBotaoAltura] = useState(String(initialData?.botaoAltura ?? '6'));
-  const [formato, setFormato] = useState(initialData?.formato || 'personalizado');
+  const [formato, setFormato] = useState(initialData?.formato || 'quadrado');
   const [largura, setLargura] = useState(String(initialData?.largura ?? '320'));
   const [altura, setAltura] = useState(String(initialData?.altura ?? '320'));
   const [scaleX, setScaleX] = useState(String(initialData?.scaleX ?? 1));
@@ -143,7 +143,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
     setY(String(initialData?.y ?? '50'));
     setBotaoLargura(String(initialData?.botaoLargura ?? '8'));
     setBotaoAltura(String(initialData?.botaoAltura ?? '6'));
-    setFormato(initialData?.formato || 'personalizado');
+    setFormato(initialData?.formato || 'quadrado');
     setLargura(String(initialData?.largura ?? '320'));
     setAltura(String(initialData?.altura ?? '320'));
     setScaleX(String(initialData?.scaleX ?? 1));
@@ -343,7 +343,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   return (
     <section>
       <p className="ifm-dica">
-        {onSave ? 'Edite as configurações do pop-up usando a mesma prévia e os mesmos campos da criação. As alterações serão salvas somente neste dispositivo.' : 'Cada pop-up serve para mostrar uma parte do mapa ampliada, é tipo um zoom, primeiro você cria a área onde ao clicar abre o pop-up, depois cria o pop-up definindo o formato da sua janela, ai depois é só criar as salas, paredes e corredores dentro dele, pois ele vai aparecer nas opções de pop-ups onde esses elementos podem ficar.'}
+        {onSave ? 'Edite a área clicável, as dimensões da janela e a escala dos elementos internos. As alterações ficam salvas somente neste dispositivo.' : 'Escolha o andar e posicione no mapa a área clicável invisível. Depois, defina o formato e as dimensões da janela que será aberta ao clicar nessa área.'}
       </p>
 
       <form onSubmit={handleSubmit}>
@@ -357,6 +357,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
               type="text"
               maxLength={70}
               value={nome}
+              disabled={Boolean(onSave && initialData?.original)}
               onChange={(event) => setNome(event.target.value)}
               placeholder="Ex.: Laboratório novo"
               required
@@ -377,10 +378,11 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
               </select>
             </label>
           </div>
+          {onSave && initialData?.original && <p className="ifm-dica">O nome deste pop-up pertence ao mapa original e não pode ser alterado.</p>}
         </fieldset>
 
         <fieldset className="ifm-bloco">
-          <legend>Posição e tamanho do botão invisível no mapa</legend>
+          <legend>{onSave ? 'Posição e tamanho do botão invisível' : 'Posição e tamanho do botão invisível no mapa'}</legend>
 
           <div
             className="ifm-popup-create-map"
@@ -470,8 +472,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
               }}
             />
           </div>
-
-
+          <p className="ifm-dica">X e Y indicam o centro da área clicável. A área verde é invisível para quem visita o mapa; ela serve apenas como botão de abertura.</p>
 
           <div className="ifm-grade largo">
             <label className="ifm-campo">
@@ -529,24 +530,21 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
         </fieldset>
 
         <fieldset className="ifm-bloco">
-          <legend>Dimensões e formato da janela</legend>
+          <legend>{onSave ? 'Dimensões da janela' : 'Dimensões e formato da janela'}</legend>
 
           <p className="ifm-dica">
             Estas medidas definem as medidas da janela aberta após o usuário clicar no botão invisível, não a área clicável no mapa.
           </p>
 
-          <label className="ifm-campo">
+          {!onSave && <label className="ifm-campo">
             <span>Formato da janela</span>
-            <select
-              value={formato}
-              onChange={(event) => alterarFormato(event.target.value)}
-            >
+            <select value={formato} onChange={(event) => alterarFormato(event.target.value)}>
               <option value="quadrado">Quadrado</option>
               <option value="horizontal">Retângulo horizontal</option>
               <option value="vertical">Retângulo vertical</option>
               <option value="personalizado">Dimensões personalizadas</option>
             </select>
-          </label>
+          </label>}
 
           <div
             className="ifm-popup-window-preview-wrap"
@@ -603,11 +601,32 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
 
         {onSave && (
           <fieldset className="ifm-bloco">
-            <legend>Escala dos elementos internos</legend>
-            <div className="ifm-grade largo">
-              <label className="ifm-campo"><span>Escala horizontal (%)</span><input type="number" min="20" max="300" value={Number(scaleX) * 100} onChange={(event) => setScaleX(String(Number(event.target.value) / 100))} /></label>
-              <label className="ifm-campo"><span>Escala vertical (%)</span><input type="number" min="20" max="300" value={Number(scaleY) * 100} onChange={(event) => setScaleY(String(Number(event.target.value) / 100))} /></label>
-              <label className="ifm-campo"><span>Ancoragem</span><select value={anchor} onChange={(event) => setAnchor(event.target.value)}><option value="center center">Centro</option><option value="left top">Superior esquerda</option><option value="right top">Superior direita</option><option value="left bottom">Inferior esquerda</option><option value="right bottom">Inferior direita</option></select></label>
+            <legend>Elementos que estão dentro do pop-up</legend>
+            <p className="ifm-dica">Ajuste a escala para reduzir ou ampliar conjuntamente salas, botões, corredores e paredes. A prévia mostra o conteúdo interno. A ancoragem define o ponto que permanece fixo durante a transformação.</p>
+            <div className="ifm-popup-content-preview">
+              <div className="ifm-popup-window-preview" style={dimensoesPreview}>
+                {conteudoJanela.corredores.map((item, i) => <i key={`corredor-${i}`} className="ifm-popup-preview-corredor" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
+                {conteudoJanela.salas.map((item, i) => <i key={`sala-${i}`} className={item.cor === 'escada' ? 'ifm-popup-preview-escada' : 'ifm-popup-preview-sala'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
+                {conteudoJanela.paredes.map((item, i) => <i key={`parede-${i}`} className={item.dir === 'v' ? 'ifm-popup-preview-parede-v' : 'ifm-popup-preview-parede-h'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
+                {conteudoJanela.botoes.map((item, i) => <i key={`botao-${i}`} className="ifm-popup-preview-botao" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%`, transform: 'translate(-50%, -50%)' }} />)}
+              </div>
+            </div>
+            <div className="ifm-popup-dimensoes" style={{ marginTop: 14 }}>
+              <label className="ifm-campo"><span>Largura dos elementos: <strong>{Math.round(Number(scaleX) * 100)}%</strong></span><input type="range" min="0.2" max="3" step="0.05" value={scaleX} onChange={(event) => setScaleX(event.target.value)} /></label>
+              <label className="ifm-campo"><span>Altura dos elementos: <strong>{Math.round(Number(scaleY) * 100)}%</strong></span><input type="range" min="0.2" max="3" step="0.05" value={scaleY} onChange={(event) => setScaleY(event.target.value)} /></label>
+            </div>
+            <p className="ifm-dica">100% mantém as dimensões atuais. Valores menores liberam espaço para acrescentar novas salas.</p>
+            <div className="ifm-campo">
+              <span>Ancoragem da escala</span>
+              <div className="ifm-popup-anchor-grid" role="group" aria-label="Ancoragem da escala">
+                {[
+                  ['left top', '↖', 'Superior esquerda'],
+                  ['right top', '↗', 'Superior direita'],
+                  ['center center', '•', 'Centro'],
+                  ['left bottom', '↙', 'Inferior esquerda'],
+                  ['right bottom', '↘', 'Inferior direita'],
+                ].map(([value, symbol, label]) => <button key={value} type="button" aria-label={label} title={label} aria-pressed={anchor === value} onClick={() => setAnchor(value)}>{symbol}</button>)}
+              </div>
             </div>
           </fieldset>
         )}
