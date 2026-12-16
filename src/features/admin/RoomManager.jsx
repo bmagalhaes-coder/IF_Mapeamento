@@ -231,7 +231,19 @@ function montarSalas(source) {
   const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
 
   Object.entries(overrides || {}).forEach(([nome, dados]) => {
-    const sala = obter(nome);
+    let sala = obter(nome);
+    if (!sala && dados?._created && !dados._deleted) {
+      const texto = String(dados.nome || nome).trim();
+      const chave = chaveSala(texto);
+      if (chave && !mapa.has(chave)) {
+        sala = {
+          nome: texto,
+          dados: {},
+          geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])),
+        };
+        mapa.set(chave, sala);
+      }
+    }
     if (!sala || !dados) return;
     if (dados._deleted) { sala._deleted = true; return; }
 
@@ -265,6 +277,18 @@ function montarSalas(source) {
     }))
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
+function modeloNovaSala() {
+  return {
+    nome: '',
+    local: '',
+    descricao: '',
+    equipamentos: '',
+    observacao: '',
+    horarios: { tipo: 'geral', linhas: [], cursos: [] },
+    geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])),
+  };
+}
+
 function modeloDaSala(sala) {
   const dados = sala.dados || {};
   const cursos = Array.isArray(dados.cursos) ? dados.cursos : [];
@@ -710,7 +734,7 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
   );
 }
 
-function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
+function RoomManager({ backSignal, onDetailChange, onDirtyChange, createNew = false }) {
   const [salas, setSalas] = useState([]);
   const [fonteMapa, setFonteMapa] = useState(null);
   const [busca, setBusca] = useState('');
@@ -723,6 +747,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
   const [indices, setIndices] = useState({});
   const [modeloOriginal, setModeloOriginal] = useState(null);
   const [mensagemAcao, setMensagemAcao] = useState('');
+  const [isNewRoom, setIsNewRoom] = useState(Boolean(createNew));
 
   const alteracoesPendentes = Boolean(
     modelo && modeloOriginal && JSON.stringify(modelo) !== JSON.stringify(modeloOriginal)
@@ -830,6 +855,14 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
 
         setFonteMapa(fonteCombinada);
         setSalas(montarSalas(fonteCombinada));
+        if (createNew) {
+          const inicial = modeloNovaSala();
+          setSalaSelecionada({ nome: '', dados: {}, geo: inicial.geo, andares: [] });
+          setModelo(inicial);
+          setModeloOriginal(structuredClone(inicial));
+          setIsNewRoom(true);
+          onDetailChange?.(true);
+        }
         setErro('');
         setCarregando(false);
       } catch (error) {
@@ -916,6 +949,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
   }, [salas]);
 
   function abrirSala(sala) {
+    setIsNewRoom(false);
     setSalaSelecionada(sala);
     const inicial = modeloDaSala(sala);
     setModelo(inicial);
@@ -981,13 +1015,13 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
   }
 
   function salvarSala() {
-    if (!modelo || !salaSelecionada) return;
+    if (!modelo || (!salaSelecionada && !isNewRoom)) return;
     const nomeNovo = String(modelo.nome || '').replace(/\s+/g, ' ').trim();
     if (!nomeNovo) { window.alert('Informe o nome da sala antes de salvar.'); return; }
     if (!window.confirm('Salvar aplicará os dados, horários e posições desta sala ao mapa e à pesquisa pública somente neste dispositivo. Nenhuma informação será enviada ao Supabase. Deseja continuar?')) return;
-    const chaveOriginal = salaSelecionada.nome;
+    const chaveOriginal = isNewRoom ? '' : salaSelecionada.nome;
     const chaveNova = nomeNovo;
-    if (chaveNova !== chaveOriginal && salas.some(s => normalizar(s.nome) === normalizar(chaveNova))) {
+    if ((isNewRoom || chaveNova !== chaveOriginal) && salas.some(s => normalizar(s.nome) === normalizar(chaveNova))) {
       window.alert('Já existe uma sala com esse nome.'); return;
     }
     const horarios = modelo.horarios.tipo === 'geral'
@@ -1003,6 +1037,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
         ...(overrides[chaveNova] || {}),
         nome: chaveNova,
         nomeBotao: modelo.nome,
+        ...(isNewRoom ? { _created: true } : {}),
         ...(chaveNova !== chaveOriginal ? { _renamedFrom: chaveOriginal } : {}),
         local: modelo.local,
         descricao: modelo.descricao,
@@ -1019,11 +1054,25 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
         win.dispatchEvent(new win.StorageEvent('storage', { key: 'ifm-admin-room-overrides' }));
         win.dispatchEvent(new win.Event('ifm:dynamic-popups-updated'));
       }
-      const atualizado = { ...salaSelecionada, nome: chaveNova, dados: overrides[chaveNova] };
+      const andaresNovos = [...new Set(
+        ORDEM.filter((categoria) => modelo.geo[categoria]?.length)
+          .map((categoria) => CATEGORIAS[categoria].aba),
+      )];
+      const atualizado = {
+        ...(salaSelecionada || {}),
+        nome: chaveNova,
+        dados: overrides[chaveNova],
+        geo: structuredClone(modelo.geo),
+        andares: andaresNovos,
+      };
       setSalaSelecionada(atualizado);
+      setIsNewRoom(false);
       setModeloOriginal(structuredClone(modelo));
       setMensagemAcao('Alterações salvas neste dispositivo e aplicadas ao mapa. Elas não foram enviadas ao Supabase.');
-      setSalas((atuais) => atuais.map((s) => s.nome === chaveOriginal ? { ...s, nome: chaveNova, dados: overrides[chaveNova] } : s));
+      setSalas((atuais) => {
+        if (isNewRoom) return [...atuais, atualizado].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        return atuais.map((s) => s.nome === chaveOriginal ? atualizado : s);
+      });
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       onDirtyChange?.(false);
       window.alert('Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
@@ -1151,10 +1200,12 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
 
   if (salaSelecionada && modelo) {
     return (
-      <section aria-label="Editar sala">
-        <h2 className="ifm-room-editor-title">{salaSelecionada.nome}</h2>
+      <section aria-label={isNewRoom ? 'Criar sala' : 'Editar sala'}>
+        <h2 className="ifm-room-editor-title">{isNewRoom ? 'Nova sala' : salaSelecionada.nome}</h2>
         <p className="ifm-dica">
-          As alterações desta tela ainda não são salvas. Estamos na etapa de conferência do formulário.
+          {isNewRoom
+            ? 'Preencha os dados da nova sala e adicione suas posições nos mapas.'
+            : 'As alterações desta tela ainda não são salvas. Estamos na etapa de conferência do formulário.'}
         </p>
 
         <fieldset className="ifm-bloco">
@@ -1427,7 +1478,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                         item={item}
                         lista={lista}
                         indice={indice}
-                        nomeSala={salaSelecionada.nome}
+                        nomeSala={salaSelecionada.nome || modelo.nome}
                       />
                       <div className="ifm-geo-campos">
                         {config.popup && (
@@ -1527,11 +1578,11 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
         </fieldset>
 
         {mensagemAcao && <div className="ifm-tela-aviso" role="status">{mensagemAcao}</div>}
-        <p className="ifm-dica">As alterações só serão aplicadas ao mapa deste dispositivo depois de clicar em Salvar alterações. Nada será enviado ao Supabase.</p>
+        <p className="ifm-dica">As alterações só serão aplicadas ao mapa deste dispositivo depois de clicar em {isNewRoom ? 'Criar sala' : 'Salvar alterações'}. Nada será enviado ao Supabase.</p>
         <div className="ifm-rodape-botoes" style={{ marginTop: 16 }}>
-          <button type="button" className="ifm-btn ifm-verde" onClick={salvarSala}>Salvar alterações</button>
+          <button type="button" className="ifm-btn ifm-verde" onClick={salvarSala}>{isNewRoom ? 'Criar sala' : 'Salvar alterações'}</button>
           <button type="button" className="ifm-btn ifm-neutro" onClick={redefinirSala}>Redefinir</button>
-          <button type="button" className="ifm-btn ifm-perigo" onClick={deletarSala}>Deletar sala</button>
+          {!isNewRoom && <button type="button" className="ifm-btn ifm-perigo" onClick={deletarSala}>Deletar sala</button>}
         </div>
       </section>
     );
