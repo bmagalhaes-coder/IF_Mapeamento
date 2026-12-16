@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const CATEGORIAS = {
   terreoSq: {
@@ -725,6 +725,9 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
 }
 
 function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' }) {
+  // Ignora o valor que já existia quando a tela foi montada; somente um
+  // incremento posterior representa um pedido real para voltar.
+  const ultimoSinalVoltar = useRef(backSignal);
   const [salas, setSalas] = useState([]);
   const [fonteMapa, setFonteMapa] = useState(null);
   const [busca, setBusca] = useState('');
@@ -762,7 +765,8 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   }, [alteracoesPendentes, onDirtyChange]);
 
   useEffect(() => {
-    if (!backSignal) return;
+    if (backSignal === ultimoSinalVoltar.current) return;
+    ultimoSinalVoltar.current = backSignal;
 
     if (alteracoesPendentes && !window.confirm('Você fez alterações nesta sala que ainda não foram salvas neste dispositivo. Se voltar agora, essas alterações serão descartadas. Deseja continuar?')) return;
     setSalaSelecionada(null);
