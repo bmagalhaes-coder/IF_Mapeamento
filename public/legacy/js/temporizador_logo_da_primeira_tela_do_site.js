@@ -6,6 +6,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const telaLogo = document.querySelector('.tela-logo');
     if (!telaLogo) return;
 
+    function avisarJanelaPrincipal(type) {
+        try {
+            if (window.parent !== window) {
+                window.parent.postMessage({ type }, '*');
+            }
+        } catch (e) {
+            // A tela de abertura continua funcionando mesmo sem comunicação com o pai.
+        }
+    }
+
     // Em pré-carregamentos (ex.: resultado de busca do Google), o Chrome
     // roda este script em segundo plano antes da pessoa abrir a página de
     // verdade. Se isso acontecer, espera o evento "prerenderingchange"
@@ -31,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (jaMostrouNestaSessao) {
             telaLogo.style.display = 'none';
+            avisarJanelaPrincipal('IFM_INTRO_FINISHED');
             return;
         }
 
@@ -41,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         document.body.classList.add('tela-logo-ativa');
+        avisarJanelaPrincipal('IFM_INTRO_STARTED');
 
         function esconderTelaLogo() {
             telaLogo.style.transition = 'opacity 1s ease';
@@ -49,6 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 telaLogo.style.display = 'none';
                 document.body.classList.remove('tela-logo-ativa');
+                avisarJanelaPrincipal('IFM_INTRO_FINISHED');
             }, 1000);
         }
 
@@ -59,6 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
             clearTimeout(fadeTimeout);
             telaLogo.style.display = 'none';
             document.body.classList.remove('tela-logo-ativa');
+            avisarJanelaPrincipal('IFM_INTRO_FINISHED');
         });
     }
 });

@@ -24,6 +24,15 @@
     box-shadow: none !important;
 }
 
+/* O wrapper do 1º andar já gira -90° no computador. Os gatilhos
+   invisíveis devem acompanhar esse giro junto com o mapa, sem receber
+   uma segunda rotação própria. Isso mantém posição, orientação e área
+   clicável coerentes com o recorte tanto em repouso quanto no hover. */
+.mapa-wrapper.rotacionar .ponto-mapa-terreo,
+.mapa-wrapper.rotacionar .ponto-mapa-terreo:hover {
+    transform: translate(-50%, -50%) !important;
+}
+
 /* "Lupa" ao passar o mouse: só em PC/notebook (dispositivos com mouse
    de verdade — @media hover:hover não ativa em toque no celular).
    Fica verde bem claro/transparente com o emoji 🔎 centralizado,

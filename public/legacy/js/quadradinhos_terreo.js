@@ -27,7 +27,8 @@ const salasTerreo = [
     { nome: "Circulação/Instrumental/Pesagem/Sala Quente", x: 94.6, y: 67.7, w: 1.15, h: 1.7, cor: "clara" },
     { nome: "Laboratório de Química", x: 89.5, y: 69.2, w: 6.24, h: 4.21, cor: "clara" },
     { nome: "Laboratório de Meio Ambiente", x: 89.5, y: 73.25, w: 6.24, h: 4.2, cor: "clara" },
-    { nome: "Sala 2 sem dados", x: 91.4, y: 82, w: 6, h: 3.2, cor: "clara" },
+    // Identificação permanente da sala sem cadastro ao lado do bloco D.
+    { nome: "Sala sem dados", x: 91.4, y: 82, w: 6, h: 3.2, cor: "clara" },
 
     // bloco C
     { nome: "corredor 9", x: 76.8, y: 49.64, w: 8.1, h: 33.22, cor: "escura" },
@@ -153,7 +154,7 @@ function obterOuCriarMapaWrapperTerreo() {
 function desenharCorredoresLocaisTerreo(camada) {
     let dados;
     try { dados = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}') || {}; } catch (_) { return; }
-    (dados.corredor || []).filter(it => it && it.origem !== 'original' && !it._deleted && it.andar === 'terreo' && !it.popup).forEach(it => {
+    (dados.corredor || []).filter(it => it && (it.origem !== 'original' || it._movedLocal) && !it._deleted && it.andar === 'terreo' && !it.popup).forEach(it => {
         if (![it.x, it.y, it.comprimento].every(Number.isFinite)) return;
         const esp = Number.isFinite(it.espessura) ? it.espessura : 1.2;
         const div = document.createElement("div");
@@ -192,7 +193,7 @@ function desenharSalasTerreo() {
           const saved = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}');
           const id = 'corredor-original-terreo-' + indiceOriginal;
           const edit = (saved.corredor || []).find(it => it.id === id);
-          if (edit && edit._deleted) return;
+          if (edit && (edit._deleted || edit._movedLocal)) return;
           if (edit && edit._editedLocal) sala = {...sala, nome:edit.nome, x:edit.x, y:edit.y,
             w:edit.direcao === 'h' ? edit.comprimento : (Number.isFinite(edit.espessura) ? edit.espessura : 1.2),
             h:edit.direcao === 'v' ? edit.comprimento : (Number.isFinite(edit.espessura) ? edit.espessura : 1.2)};

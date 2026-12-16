@@ -21,7 +21,8 @@ const paredesDosPopups = {
 
     "imagens/cantina.png": [
       { x: 0, y: 0, comprimento: 100, direcao: "h" },
-      { x: 0, y: 100, comprimento: 100, direcao: "h" },
+      // Parede 2 — cantina: posicionada dentro da imagem para não ser cortada pelo limite inferior.
+      { x: 0, y: 98.8, comprimento: 100, direcao: "h" },
       { x: 0, y: 55.7, comprimento: 4.5, direcao: "v" },
       { x: 99.89, y: 55.7, comprimento: 4.5, direcao: "v" },
     ],
@@ -72,7 +73,7 @@ function desenharParedesDoPopup(imagemSrc) {
     let locais = [];
     try {
         const saved = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}');
-        locais = (saved.parede || []).filter(it => it && it.origem !== 'original' && !it._deleted && it.popup === imagemSrc);
+        locais = (saved.parede || []).filter(it => it && (it.origem !== 'original' || it._movedLocal) && !it._deleted && it.popup === imagemSrc);
     } catch (_) { /* dados locais inválidos não devem interromper o mapa */ }
 
     if (lista.length === 0 && locais.length === 0) return;
@@ -91,8 +92,9 @@ function desenharParedesDoPopup(imagemSrc) {
           const saved = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}');
           const id = 'parede-original-popup-' + imagemSrc + '-' + indiceOriginal;
           const edit = (saved.parede || []).find(it => it.id === id);
-          if (edit && edit._deleted) return;
+          if (edit && (edit._deleted || edit._movedLocal)) return;
           if (edit && edit._editedLocal) parede = { ...parede, x:edit.x, y:edit.y, comprimento:edit.comprimento, direcao:edit.direcao };
+          if (imagemSrc === 'imagens/cantina.png' && indiceOriginal === 1 && Number(parede.y) >= 98.8) parede = { ...parede, y: 98.8 };
         } catch (_) { /* dados locais inválidos não devem interromper o mapa */ }
 
         camada.appendChild(criarDivParedePopup(parede));
@@ -139,3 +141,5 @@ function ligarParedesPopupsTerreo() {
 }
 
 document.addEventListener("DOMContentLoaded", ligarParedesPopupsTerreo);
+
+window.IFMAdminSource = window.IFMAdminSource || {}; window.IFMAdminSource.paredesDosPopups = paredesDosPopups;

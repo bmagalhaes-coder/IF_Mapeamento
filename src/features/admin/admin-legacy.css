@@ -73,7 +73,14 @@
   #ifm-admin-panel .ifm-tela-aviso.erro{border-color:var(--perigo);background:var(--perigo-claro);color:var(--perigo)}
   #ifm-admin-panel .ifm-popup-preview-mapa{width:190px;height:116px;border:2px solid var(--verde);border-radius:8px;background:linear-gradient(135deg,var(--verde-claro),var(--papel));display:flex;align-items:center;justify-content:center;color:var(--texto);font-size:12px;font-weight:700;transform-origin:center;transition:transform .12s}
   #ifm-admin-panel .ifm-popup-window-preview-wrap{min-height:142px;display:flex;align-items:center;justify-content:center;margin:10px 0 14px;padding:10px;border:1px dashed var(--linha);border-radius:10px;background:var(--superficie)}
-  #ifm-admin-panel .ifm-popup-window-preview{width:100px;height:100px;max-width:100%;border:2px solid var(--verde);border-radius:13px;background:linear-gradient(145deg,var(--verde-claro),var(--papel));box-shadow:0 5px 16px #0002;transition:width .12s,height .12s}
+  #ifm-admin-panel .ifm-popup-window-preview{position:relative;flex:none;max-width:100%;box-sizing:border-box;overflow:hidden;border:2px solid #1f7a3a;border-radius:4px;background:linear-gradient(135deg,#e7f3e8 0%,#cde8d2 100%);box-shadow:0 5px 16px #0002;transition:width .12s,height .12s}
+#ifm-admin-panel .ifm-popup-window-preview i{position:absolute;display:block;box-sizing:border-box;pointer-events:none}
+#ifm-admin-panel .ifm-popup-preview-corredor{background:#e7e693}
+#ifm-admin-panel .ifm-popup-preview-sala{background:#faf8c0;border:1px solid #111}
+#ifm-admin-panel .ifm-popup-preview-escada{background:#e7e693 url("/legacy/imagens/escada.png") center/100% 100% no-repeat}
+#ifm-admin-panel .ifm-popup-preview-parede-h{height:0!important;border-top:1px solid #111}
+#ifm-admin-panel .ifm-popup-preview-parede-v{width:0!important;border-left:1px solid #111}
+#ifm-admin-panel .ifm-popup-preview-botao{background:#cdeccd;border:1px solid #5aa874;border-radius:3px}
   #ifm-admin-panel .ifm-popup-dimensoes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   #ifm-admin-panel .ifm-popup-dimensoes input{margin-top:8px}
   #ifm-admin-panel .ifm-history-details{margin-top:8px;font-size:12.5px}
@@ -147,7 +154,7 @@
   #ifm-admin-panel .ifm-grade.largo{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
   #ifm-admin-panel .ifm-campo{display:block;min-width:0}
   #ifm-admin-panel .ifm-campo>span{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:var(--texto)}
-  #ifm-admin-panel input[type=text],#ifm-admin-panel input[type=number],#ifm-admin-panel input[type=search],#ifm-admin-panel textarea,#ifm-admin-panel select{
+  #ifm-admin-panel input[type=text],#ifm-admin-panel input[type=number],#ifm-admin-panel input[type=search],#ifm-admin-panel input[type=email],#ifm-admin-panel input[type=time],#ifm-admin-panel input:not([type]),#ifm-admin-panel textarea,#ifm-admin-panel select{
     width:100%;min-height:40px;padding:8px 10px;border:1px solid #8a968d;border-radius:8px;background:var(--papel);color:var(--texto);font-size:14.5px}
   #ifm-admin-panel textarea{resize:vertical;line-height:1.4}
   #ifm-admin-panel [aria-invalid=true]{border-color:var(--perigo);box-shadow:0 0 0 1px var(--perigo)}
@@ -193,8 +200,8 @@
   #ifm-admin-panel .ifm-mm-p-v{width:0!important;border-left:1px solid #111}
   #ifm-admin-panel .ifm-mm-botao{background:#cdeccd;border:1px solid #5aa874;border-radius:3px}
   #ifm-admin-panel .ifm-mm-alvo,#ifm-admin-panel .ifm-mm-alvo2{min-width:5px;min-height:5px;z-index:5}
-  #ifm-admin-panel .ifm-mm-alvo{background:rgba(0,235,80,.45);border:1.5px solid rgba(0,190,60,.95);border-radius:1px}   /* translúcido: o que está embaixo continua visível */
-  #ifm-admin-panel .ifm-mm-alvo2{background:#32cd3240;border:1.5px dashed #1f7a3a;border-radius:3px}
+  #ifm-admin-panel .ifm-mm-alvo{background:rgba(0,235,80,.35);border:1.5px solid rgba(0,150,55,.62);border-radius:1px}   /* translúcido: o que está embaixo continua visível */
+  #ifm-admin-panel .ifm-mm-alvo2{background:#32cd322e;border:1.5px dashed rgba(31,122,58,.58);border-radius:3px}
   #ifm-admin-panel .ifm-mm-legenda{max-width:280px;font-size:12px;line-height:1.35;text-align:center;color:var(--suave)}
   #ifm-admin-panel .ifm-geo-campos{flex:1;min-width:0}
   #ifm-admin-panel .ifm-geo-campos .ifm-grade{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
@@ -938,4 +945,695 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
   #ifm-admin-panel .ifm-prev-caixa {
     align-self: center;
   }
+}
+
+
+/* Aumenta somente o símbolo de retorno, mantendo o X inalterado. */
+#ifm-admin-panel header.ifm-topo .ifm-voltar-glyph {
+  font-size: 28px;
+}
+
+
+
+/* Ações do editor de pop-ups: salvar, redefinir e excluir ficam agrupados
+   numa única faixa, com a confirmação de salvamento separada abaixo. */
+#ifm-admin-panel .ifm-popup-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 18px 0 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linha);
+}
+#ifm-admin-panel .ifm-popup-acoes .ifm-btn {
+  min-width: 142px;
+  min-height: 39px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+#ifm-admin-panel .ifm-popup-acoes .ifm-verde {
+  order: 0;
+}
+#ifm-admin-panel .ifm-popup-acoes .ifm-neutro {
+  order: 1;
+}
+#ifm-admin-panel .ifm-popup-acoes .ifm-perigo {
+  order: 2;
+}
+#ifm-admin-panel .ifm-popup-manager-status {
+  margin: 12px 0 0;
+  padding: 11px 14px;
+  border-color: var(--verde);
+  background: var(--verde-claro);
+  color: var(--texto);
+  text-align: center;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media(max-width:520px) {
+  #ifm-admin-panel .ifm-popup-acoes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #ifm-admin-panel .ifm-popup-acoes .ifm-btn {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+  #ifm-admin-panel .ifm-popup-acoes .ifm-verde {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Prévia compacta de corredores e paredes no editor administrativo. */
+#ifm-admin-panel .ifm-element-preview {
+  position: relative;
+  width: min(100%, 230px);
+  max-height: 330px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, transparent 49.5%, rgba(0,0,0,.07) 50%, transparent 50.5%),
+    linear-gradient(0deg, transparent 49.5%, rgba(0,0,0,.07) 50%, transparent 50.5%),
+    var(--superficie);
+}
+#ifm-admin-panel .ifm-element-preview-label {
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: 5px;
+  max-width: calc(100% - 10px);
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--papel);
+  color: var(--suave);
+  font-size: 10px;
+}
+#ifm-admin-panel .ifm-element-preview > i {
+  position: absolute;
+  display: block;
+  min-width: 2px;
+  min-height: 2px;
+  background: rgba(31, 122, 58, .65);
+  border: 1px solid var(--verde);
+  transform-origin: left top;
+}
+#ifm-admin-panel .ifm-reset-phrase {
+  margin: 10px 0 14px;
+  padding: 12px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+
+
+/* Mini mapa real para criação e edição de corredores e paredes. */
+#ifm-admin-panel .ifm-element-map-preview {
+  position: relative;
+  width: min(100%, 230px);
+  max-height: 330px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--papel);
+  isolation: isolate;
+}
+#ifm-admin-panel .ifm-element-map-preview iframe {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+#ifm-admin-panel .ifm-element-map-preview > i {
+  position: absolute;
+  z-index: 3;
+  display: block;
+  box-sizing: border-box;
+  pointer-events: none;
+  transform: translate(-0.5px, -0.5px);
+}
+#ifm-admin-panel .ifm-element-highlight-corredor {
+  background: rgba(50, 205, 50, .34);
+  border: 1.5px solid rgba(31, 122, 58, .72);
+}
+#ifm-admin-panel .ifm-element-highlight-parede {
+  background: transparent;
+  border: 0;
+  min-width: 0;
+  min-height: 0;
+}
+.ifm-parede-em-edicao {
+  border-top-color: #16a34a !important;
+  border-left-color: #16a34a !important;
+}
+#ifm-admin-panel .ifm-element-map-preview .ifm-element-preview-label {
+  position: absolute;
+  z-index: 4;
+  top: 5px;
+  left: 5px;
+  max-width: calc(100% - 10px);
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #ffffffdc;
+  color: #263328;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+
+/* Pré-visualizações e campos que também precisam acompanhar o tema escuro. */
+body.modo-escuro #ifm-admin-panel .ifm-popup-window-preview {
+  border-color: var(--verde);
+  background: linear-gradient(135deg, #263b2b 0%, #1d3022 100%);
+}
+body.modo-escuro #ifm-admin-panel #ifm-popup-content-map-preview {
+  background: #242a25;
+}
+body.modo-escuro #ifm-admin-panel .ifm-element-map-preview .ifm-element-preview-label {
+  background: #252d27e8;
+  color: #edf4ee;
+}
+body.modo-escuro #ifm-admin-panel input[type="text"],
+body.modo-escuro #ifm-admin-panel input[type="email"],
+body.modo-escuro #ifm-admin-panel input[type="number"],
+body.modo-escuro #ifm-admin-panel input[type="search"],
+body.modo-escuro #ifm-admin-panel input[type="time"],
+body.modo-escuro #ifm-admin-panel input:not([type]),
+body.modo-escuro #ifm-admin-panel textarea,
+body.modo-escuro #ifm-admin-panel select {
+  border-color: #626b64;
+  background-color: #202720;
+  color: #f0f4f0;
+  color-scheme: dark;
+}
+body.modo-escuro #ifm-admin-panel input::placeholder,
+body.modo-escuro #ifm-admin-panel textarea::placeholder {
+  color: #c2ccc4;
+  opacity: 1;
+}
+#ifm-admin-panel input[type="checkbox"] {
+  accent-color: var(--verde);
+  color-scheme: light;
+}
+body.modo-escuro #ifm-admin-panel input[type="checkbox"] {
+  accent-color: #65c982;
+  color-scheme: dark;
+}
+body.modo-escuro #ifm-admin-panel .ifm-popup-preview-sala {
+  background: #45432b;
+  border-color: #c9c9ad;
+}
+body.modo-escuro #ifm-admin-panel .ifm-popup-preview-corredor,
+body.modo-escuro #ifm-admin-panel .ifm-popup-preview-escada {
+  background-color: #4a4a32;
+}
+body.modo-escuro #ifm-admin-panel .ifm-popup-preview-botao {
+  background: #29452e;
+  border-color: #6b9c76;
+}
+
+
+/* Texto de orientação dos formulários de corredores e paredes, como no editor antigo. */
+#ifm-admin-panel .ifm-element-editor-note {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
+
+/* Contraste reforçado para o aviso de restauração no tema escuro. */
+body.modo-escuro #ifm-admin-panel .ifm-tela-aviso.erro {
+  color: #ffe8e5;
+}
+body.modo-escuro #ifm-admin-panel .ifm-tela-aviso.erro strong {
+  color: #fff4f2;
+}
+body.modo-escuro #ifm-admin-panel .ifm-reset-agreement {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--perigo);
+  border-radius: 6px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+
+/* Mini mapas e prévias de conteúdo permanecem sempre com a paleta do mapa claro. */
+#ifm-admin-panel .ifm-mm {
+  background: #fff !important;
+  color-scheme: light !important;
+}
+#ifm-admin-panel .ifm-mm-corredor { background: #e7e693 !important; }
+#ifm-admin-panel .ifm-mm-sala { background: #faf8c0 !important; border-color: #111 !important; }
+#ifm-admin-panel .ifm-mm-escada { background-color: #e7e693 !important; }
+#ifm-admin-panel .ifm-mm-p-h { border-top-color: #111 !important; }
+#ifm-admin-panel .ifm-mm-p-v { border-left-color: #111 !important; }
+#ifm-admin-panel .ifm-mm-botao { background: #cdeccd !important; border-color: #5aa874 !important; }
+#ifm-admin-panel .ifm-mm-alvo {
+  background: rgba(0,235,80,.35) !important;
+  border: 1.5px solid rgba(0,150,55,.62) !important;
+}
+#ifm-admin-panel .ifm-mm-alvo2 {
+  background: #32cd322e !important;
+  border: 1.5px dashed rgba(31,122,58,.58) !important;
+}
+#ifm-admin-panel .ifm-popup-create-map {
+  background: #fff !important;
+  color-scheme: light !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview {
+  background: #fff !important;
+  border-color: #c9d4ca !important;
+  color-scheme: light !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-window-preview {
+  background: linear-gradient(135deg,#e7f3e8 0%,#cde8d2 100%) !important;
+  border-color: #1f7a3a !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-preview-corredor,
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-preview-escada {
+  background-color: #e7e693 !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-preview-sala {
+  background: #faf8c0 !important;
+  border-color: #111 !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-preview-botao {
+  background: #cdeccd !important;
+  border-color: #5aa874 !important;
+}
+#ifm-admin-panel .ifm-popup-content-map-inner {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+
+/* Prévia ampliada da janela na seção de escala: mesma linguagem visual
+   das miniaturas de salas, quadradinhos e botões. */
+#ifm-admin-panel .ifm-popup-content-preview {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 400px;
+  max-height: 460px;
+  padding: 16px;
+  border-style: solid;
+  border-radius: 6px;
+  background: #fff !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview > .ifm-popup-window-preview {
+  flex: 0 1 auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  box-sizing: border-box;
+  border: 1.5px solid #c9d4ca !important;
+  border-radius: 4px;
+  background: #fff !important;
+  box-shadow: none;
+  overflow: hidden;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-content-map-inner {
+  overflow: visible;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-popup-content-preview {
+    min-height: 300px;
+    max-height: 380px;
+    padding: 10px;
+  }
+}
+
+
+/* Centraliza o título e o seletor visual de ancoragem da escala. */
+#ifm-admin-panel .ifm-campo:has(> .ifm-popup-anchor-grid) {
+  text-align: center;
+}
+#ifm-admin-panel .ifm-popup-anchor-grid {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+
+/* Garante dimensões reais ao mini mapa dos quatro formulários de
+   criação/edição de corredores e paredes. O iframe tem apenas conteúdo
+   absoluto e, sem largura explícita, o flex pode reduzi-lo a zero. */
+#ifm-admin-panel .ifm-prev-caixa {
+  box-sizing: border-box;
+  width: 230px;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 0 230px;
+}
+#ifm-admin-panel .ifm-element-map-preview {
+  box-sizing: border-box;
+  display: block;
+  width: 230px;
+  max-width: 100%;
+  min-width: 1px;
+  flex: 0 0 auto;
+}
+#ifm-admin-panel .ifm-element-map-preview iframe {
+  width: 100%;
+  height: 100%;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-prev-caixa {
+    width: min(100%, 230px);
+    flex-basis: auto;
+  }
+  #ifm-admin-panel .ifm-element-map-preview {
+    width: min(100%, 230px);
+  }
+}
+
+
+/* Centraliza a ação de confirmação da restauração de fábrica. */
+#ifm-admin-panel section[aria-label="Restaurar configurações de fábrica"] > .ifm-rodape-botoes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+#ifm-admin-panel section[aria-label="Restaurar configurações de fábrica"] > .ifm-rodape-botoes .ifm-btn {
+  margin-inline: auto;
+}
+
+
+/* Mantém o mini mapa do quadradinho geral do térreo dentro da célula.
+   A largura fixa de 230px usada em outros previews não pode comprimir
+   uma miniatura cujo tamanho real pode chegar a 280px. */
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square {
+  flex-wrap: wrap;
+}
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square > .ifm-prev-caixa {
+  width: auto;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square > .ifm-prev-caixa .ifm-mm {
+  max-width: 100%;
+}
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square > .ifm-geo-campos {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* Destaca em vermelho o botão ao passar o mouse na restauração de fábrica. */
+#ifm-admin-panel section[aria-label="Restaurar configurações de fábrica"] .ifm-rodape-botoes .ifm-btn.ifm-perigo:not(:disabled):hover {
+  background: #b3261e !important;
+  border-color: #8f1d17 !important;
+  color: #fff !important;
+}
+body.modo-escuro #ifm-admin-panel section[aria-label="Restaurar configurações de fábrica"] .ifm-rodape-botoes .ifm-btn.ifm-perigo:not(:disabled):hover {
+  background: #c62828 !important;
+  border-color: #ef9a9a !important;
+  color: #fff !important;
+}
+
+
+/* O cartão de restauração é a única opção do menu com hover vermelho. */
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(:disabled) {
+  border-color: #b3261e !important;
+  background: #fde9e7 !important;
+}
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(:disabled) b {
+  color: #8f1d17 !important;
+}
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(:disabled) span {
+  color: #6f3936 !important;
+}
+body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(:disabled) {
+  border-color: #ef7b73 !important;
+  background: #492b28 !important;
+}
+body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(:disabled) b {
+  color: #ffd9d5 !important;
+}
+body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(:disabled) span {
+  color: #edc3bf !important;
+}
+
+
+/* Nos editores de corredores e paredes, o mini mapa fica maior e
+   ocupa a primeira linha; identificação e posição ficam abaixo. */
+#ifm-admin-panel section[aria-label^="Formulário de"] > form > .ifm-geo-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+#ifm-admin-panel section[aria-label^="Formulário de"] > form > .ifm-geo-corpo > .ifm-prev-caixa {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+}
+#ifm-admin-panel section[aria-label^="Formulário de"] .ifm-element-map-preview {
+  width: min(100%, 340px);
+  max-width: 340px;
+  max-height: 440px;
+  flex: 0 1 auto;
+  margin-inline: auto;
+}
+#ifm-admin-panel section[aria-label^="Formulário de"] > form > .ifm-geo-corpo > .ifm-geo-campos {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  flex: 0 0 auto;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel section[aria-label^="Formulário de"] .ifm-element-map-preview {
+    width: min(100%, 320px);
+    max-width: 320px;
+    max-height: 400px;
+  }
+}
+
+
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square > .ifm-prev-caixa { width: fit-content; flex: 0 0 auto; }
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square .ifm-mm { height: auto !important; aspect-ratio: 2047 / 2400; flex: 0 0 auto; }
+
+
+/* Mini mapas do térreo ampliados novamente nos editores de corredor e parede. */
+#ifm-admin-panel section[aria-label^="Formulário de"] .ifm-element-map-preview--terreo {
+  box-sizing: border-box;
+  width: min(100%, 700px);
+  max-width: 700px;
+  max-height: none;
+  height: auto;
+  flex: 0 1 700px;
+}
+@media (max-width: 620px) {
+  #ifm-admin-panel section[aria-label^="Formulário de"] .ifm-element-map-preview--terreo {
+    width: min(100%, 600px);
+    max-width: 600px;
+    flex-basis: 600px;
+  }
+}
+
+#ifm-admin-panel .ifm-element-map-preview .ifm-parede-em-edicao {
+  border-top-color: #16a34a !important;
+  border-left-color: #16a34a !important;
+}
+
+
+/* Mini mapa geral do térreo: mesma escala dos editores de paredes/corredores,
+   com os controles organizados abaixo da prévia. */
+#ifm-admin-panel .ifm-geo--terreoSq .ifm-geo-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+#ifm-admin-panel .ifm-geo--terreoSq .ifm-prev-caixa {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+}
+#ifm-admin-panel .ifm-geo--terreoSq .ifm-mm {
+  width: min(100%, 700px) !important;
+  max-width: 700px;
+  max-height: none;
+  height: auto;
+  flex: 0 1 auto;
+}
+#ifm-admin-panel .ifm-geo--terreoSq .ifm-geo-campos {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-geo--terreoSq .ifm-mm {
+    width: min(100%, 600px) !important;
+    max-width: 600px;
+  }
+}
+
+/* Os mini mapas internos de pop-ups não podem ultrapassar a largura
+   disponível no cartão, mesmo quando a janela do editor é estreita. */
+#ifm-admin-panel .ifm-geo--popupSq,
+#ifm-admin-panel .ifm-geo--popupBtn,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-geo-corpo,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-geo-corpo,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-geo-corpo,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-geo-corpo {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-prev-caixa {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 280px;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-mm,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-mm,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-mm,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-mm {
+  box-sizing: border-box;
+  width: min(100%, 280px) !important;
+  max-width: 100%;
+  height: auto;
+  flex: 0 1 auto;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-geo-campos,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-geo-campos,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-geo-campos,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-geo-campos {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 180px;
+}
+
+
+/* Formulário de corredores e paredes: campos alinhados em uma grade
+   consistente, com larguras e espaçamentos uniformes. */
+#ifm-admin-panel .ifm-element-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 18px;
+  width: 100%;
+  margin-top: 16px;
+}
+#ifm-admin-panel .ifm-element-fields-grid > .ifm-campo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  gap: 6px;
+}
+#ifm-admin-panel .ifm-element-fields-grid > .ifm-campo > span {
+  display: block;
+  min-height: 2.7em;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#ifm-admin-panel .ifm-element-fields-grid input,
+#ifm-admin-panel .ifm-element-fields-grid select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+}
+#ifm-admin-panel .ifm-element-fields-grid .ifm-element-field-floor,
+#ifm-admin-panel .ifm-element-fields-grid .ifm-element-field-popup {
+  grid-column: 1 / -1;
+}
+#ifm-admin-panel .ifm-element-fields-grid .ifm-element-field-floor > span,
+#ifm-admin-panel .ifm-element-fields-grid .ifm-element-field-popup > span {
+  min-height: 0;
+}
+@media(max-width:560px) {
+  #ifm-admin-panel .ifm-element-fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  #ifm-admin-panel .ifm-element-fields-grid > .ifm-campo > span {
+    min-height: 0;
+  }
+}
+
+/* Identificação do andar na listagem: térreo em verde e primeiro andar em azul. */
+#ifm-admin-panel .ifm-element-floor-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: normal;
+}
+#ifm-admin-panel .ifm-element-floor-tag--terreo {
+  color: #176b36;
+  background: #e3f5e8;
+  border-color: #a9d9b7;
+}
+#ifm-admin-panel .ifm-element-floor-tag--primeiro {
+  color: #1856a5;
+  background: #e5efff;
+  border-color: #b5cdf5;
+}
+#ifm-admin-panel .ifm-element-floor-tag--popup {
+  color: var(--suave);
+  background: var(--superficie);
+  border-color: var(--linha);
+}
+body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--terreo {
+  color: #a8edbb;
+  background: #203e2a;
+  border-color: #39734a;
+}
+body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
+  color: #b7d3ff;
+  background: #203453;
+  border-color: #3e6192;
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 const STORAGE_KEY = 'ifm-admin-map-elements';
 
@@ -33,6 +33,27 @@ function prepararDocumentoPrevia(iframe) {
     const documento = iframe.contentDocument;
 
     if (!documento || !documento.head) return;
+    // O mapa de referência do botão invisível conserva as cores do modo claro.
+    const manterTemaClaro = () => {
+      documento.documentElement?.classList.remove('modo-escuro');
+      documento.body?.classList.remove('modo-escuro');
+      if (documento.body) documento.body.style.colorScheme = 'light';
+    };
+    manterTemaClaro();
+
+    let observadorTema = iframe.__ifmLightThemeObserver;
+    if (!observadorTema && documento.body) {
+      observadorTema = new MutationObserver(manterTemaClaro);
+      observadorTema.observe(documento.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+      observadorTema.observe(documento.body, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+      iframe.__ifmLightThemeObserver = observadorTema;
+    }
 
     let estilo = documento.getElementById('ifm-popup-create-preview-style');
 
@@ -107,20 +128,50 @@ function prepararDocumentoPrevia(iframe) {
 }
 
 
-function PopupCreator({ role, onCancel }) {
-  const [nome, setNome] = useState('');
-  const [andar, setAndar] = useState('terreo');
-  const [x, setX] = useState('50');
-  const [y, setY] = useState('50');
-  const [botaoLargura, setBotaoLargura] = useState('8');
-  const [botaoAltura, setBotaoAltura] = useState('6');
-  const [formato, setFormato] = useState('quadrado');
-  const [largura, setLargura] = useState('320');
-  const [altura, setAltura] = useState('320');
+function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDraftChange = null, onReset = null, onDelete = null, resetSignal = 0 }) {
+  const [nome, setNome] = useState(initialData?.nome || '');
+  const [andar, setAndar] = useState(initialData?.andar || 'terreo');
+  const [x, setX] = useState(String(initialData?.x ?? '50'));
+  const [y, setY] = useState(String(initialData?.y ?? '50'));
+  const [botaoLargura, setBotaoLargura] = useState(String(initialData?.botaoLargura ?? '8'));
+  const [botaoAltura, setBotaoAltura] = useState(String(initialData?.botaoAltura ?? '6'));
+  const [formato, setFormato] = useState(initialData ? (initialData.formato || 'personalizado') : 'quadrado');
+  const [largura, setLargura] = useState(String(initialData?.largura ?? '320'));
+  const [altura, setAltura] = useState(String(initialData?.altura ?? '320'));
+  const [scaleX, setScaleX] = useState(String(initialData?.scaleX ?? 1));
+  const [scaleY, setScaleY] = useState(String(initialData?.scaleY ?? 1));
+  const [anchor, setAnchor] = useState(initialData?.anchor || 'center center');
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [previaCarregada, setPreviaCarregada] = useState(false);
+  const [conteudoJanela, setConteudoJanela] = useState({ salas: [], botoes: [], corredores: [], paredes: [] });
+
+  useEffect(() => {
+    if (!onDraftChange) return;
+    onDraftChange({
+      ...initialData,
+      nome, andar, x, y, botaoLargura, botaoAltura, formato,
+      largura, altura, scaleX, scaleY, anchor,
+    });
+  }, [nome, andar, x, y, botaoLargura, botaoAltura, formato, largura, altura, scaleX, scaleY, anchor, onDraftChange]);
+
+  useEffect(() => {
+    if (!resetSignal) return;
+    setNome(initialData?.nome || '');
+    setAndar(initialData?.andar || 'terreo');
+    setX(String(initialData?.x ?? '50'));
+    setY(String(initialData?.y ?? '50'));
+    setBotaoLargura(String(initialData?.botaoLargura ?? '8'));
+    setBotaoAltura(String(initialData?.botaoAltura ?? '6'));
+    setFormato(initialData ? (initialData.formato || 'personalizado') : 'quadrado');
+    setLargura(String(initialData?.largura ?? '320'));
+    setAltura(String(initialData?.altura ?? '320'));
+    setScaleX(String(initialData?.scaleX ?? 1));
+    setScaleY(String(initialData?.scaleY ?? 1));
+    setAnchor(initialData?.anchor || 'center center');
+  }, [resetSignal]);
+
 
   const dimensoesPreview = useMemo(() => {
     const w = Math.max(1, Number(largura) || 320);
@@ -130,6 +181,19 @@ function PopupCreator({ role, onCancel }) {
     return {
       width: `${w * escala}px`,
       height: `${h * escala}px`,
+    };
+  }, [largura, altura]);
+
+  // A prévia de escala ganha uma área maior, preservando a proporção real
+  // da janela e adaptando-se à largura disponível em telas menores.
+  const dimensoesConteudoPreview = useMemo(() => {
+    const w = Math.max(1, Number(largura) || 320);
+    const h = Math.max(1, Number(altura) || 320);
+    const escala = Math.min(440 / w, 360 / h);
+
+    return {
+      width: `min(100%, ${w * escala}px)`,
+      aspectRatio: `${w} / ${h}`,
     };
   }, [largura, altura]);
 
@@ -217,11 +281,37 @@ function PopupCreator({ role, onCancel }) {
         (popup) =>
           popup &&
           !popup._deleted &&
+          popup.id !== initialData?.id &&
           normalizarNome(popup.nome) === nomeNormalizado,
       );
 
       if (duplicado) {
         mostrarMensagem('Já existe um pop-up ativo com esse nome.', true);
+        setSalvando(false);
+        return;
+      }
+
+      if (onSave) {
+        if (!numeroValido(scaleX, 0.2, 3) || !numeroValido(scaleY, 0.2, 3)) {
+          mostrarMensagem('As escalas dos elementos devem ficar entre 20% e 300%.', true);
+          setSalvando(false);
+          return;
+        }
+        onSave({
+          ...initialData,
+          nome: nomeFinal,
+          andar,
+          formato,
+          largura: w,
+          altura: h,
+          x: posX,
+          y: posY,
+          botaoLargura: larguraBotao,
+          botaoAltura: alturaBotao,
+          scaleX: Number(scaleX),
+          scaleY: Number(scaleY),
+          anchor,
+        });
         setSalvando(false);
         return;
       }
@@ -287,7 +377,7 @@ function PopupCreator({ role, onCancel }) {
   return (
     <section>
       <p className="ifm-dica">
-        Cada pop-up serve para mostrar uma parte do mapa ampliada, é tipo um zoom, primeiro você cria a área onde ao clicar abre o pop-up, depois cria o pop-up definindo o formato da sua janela, ai depois é só criar as salas, paredes e corredores dentro dele, pois ele vai aparecer nas opções de pop-ups onde esses elementos podem ficar.
+        {onSave ? 'Edite a área clicável, as dimensões da janela e a escala dos elementos internos. As alterações ficam salvas somente neste dispositivo.' : 'Escolha o andar e posicione no mapa a área clicável invisível. Depois, defina o formato e as dimensões da janela que será aberta ao clicar nessa área.'}
       </p>
 
       <form onSubmit={handleSubmit}>
@@ -301,6 +391,7 @@ function PopupCreator({ role, onCancel }) {
               type="text"
               maxLength={70}
               value={nome}
+              disabled={Boolean(onSave && initialData?.original)}
               onChange={(event) => setNome(event.target.value)}
               placeholder="Ex.: Laboratório novo"
               required
@@ -321,10 +412,11 @@ function PopupCreator({ role, onCancel }) {
               </select>
             </label>
           </div>
+          {onSave && initialData?.original && <p className="ifm-dica">O nome deste pop-up pertence ao mapa original e não pode ser alterado.</p>}
         </fieldset>
 
         <fieldset className="ifm-bloco">
-          <legend>Posição e tamanho do botão invisível no mapa</legend>
+          <legend>{onSave ? 'Posição e tamanho do botão invisível' : 'Posição e tamanho do botão invisível no mapa'}</legend>
 
           <div
             className="ifm-popup-create-map"
@@ -341,6 +433,56 @@ function PopupCreator({ role, onCancel }) {
               style={{ visibility: previaCarregada ? 'visible' : 'hidden' }}
               onLoad={(event) => {
                 prepararDocumentoPrevia(event.currentTarget);
+                try {
+                  const source = event.currentTarget.contentWindow?.IFMAdminSource || {};
+                  const id = initialData?.id;
+                  const elementos = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
+                  const overrides = JSON.parse(window.localStorage.getItem('ifm-admin-room-overrides') || '{}');
+                  const salasOriginais = id ? (source.quadradinhosDosPopups?.[id] || []) : [];
+                  const botoesOriginais = id ? (source.botoesDosPopups?.[id] || []) : [];
+                  const corredores = [];
+                  const salas = [];
+                  salasOriginais.forEach((item) => {
+                    if (!item) return;
+                    if (item.cor === 'escura') {
+                      const horizontal = Number(item.w) >= Number(item.h);
+                      corredores.push({
+                        x: item.x, y: item.y,
+                        w: horizontal ? item.w : item.w,
+                        h: horizontal ? item.h : item.h,
+                      });
+                    } else if (item.cor !== 'escura') {
+                      salas.push(item);
+                    }
+                  });
+                  const botoes = [...botoesOriginais];
+                  ['popupSq', 'popupBtn', 'popupPrimeiroSq', 'popupPrimeiroBtn'].forEach((categoria) => {
+                    Object.values(overrides || {}).forEach((sala) => {
+                      (sala?.posicoes?.[categoria] || []).forEach((posicao) => {
+                        if (posicao?.popup !== id) return;
+                        const item = { x: posicao.x, y: posicao.y, w: posicao.w, h: posicao.h, cor: 'clara' };
+                        if (categoria.toLowerCase().includes('btn')) botoes.push(item);
+                        else salas.push(item);
+                      });
+                    });
+                  });
+                  const paredes = (source.paredesDosPopups?.[id] || []).map((item) => ({
+                    x: item.x, y: item.y,
+                    w: item.direcao === 'h' ? item.comprimento : 0,
+                    h: item.direcao === 'v' ? item.comprimento : 0,
+                    dir: item.direcao === 'h' ? 'h' : 'v',
+                  }));
+                  (elementos.parede || []).filter((item) => item?.popup === id && !item._deleted).forEach((item) => {
+                    paredes.push({ x: item.x, y: item.y, w: item.direcao === 'h' ? item.comprimento : 0, h: item.direcao === 'v' ? item.comprimento : 0, dir: item.direcao });
+                  });
+                  (elementos.corredor || []).filter((item) => item?.popup === id && !item._deleted).forEach((item) => {
+                    corredores.push({ x: item.x, y: item.y, w: item.direcao === 'h' ? item.comprimento : item.espessura, h: item.direcao === 'v' ? item.comprimento : item.espessura });
+                  });
+                  setConteudoJanela({ salas, botoes, corredores, paredes });
+                } catch (error) {
+                  console.warn('Não foi possível carregar a prévia interna do pop-up:', error);
+                  setConteudoJanela({ salas: [], botoes: [], corredores: [], paredes: [] });
+                }
                 setPreviaCarregada(true);
               }}
               tabIndex={-1}
@@ -357,15 +499,14 @@ function PopupCreator({ role, onCancel }) {
                 minWidth: 3,
                 minHeight: 3,
                 borderRadius: 3,
-                background: '#32cd3260',
-                border: '2px solid #1f7a3a',
+                background: 'rgba(50, 205, 50, 0.16)',
+                border: '1.5px solid rgba(31, 122, 58, 0.42)',
                 boxSizing: 'border-box',
                 transform: 'translate(-50%, -50%)',
               }}
             />
           </div>
-
-
+          <p className="ifm-dica">X e Y indicam o centro da área clicável. A área verde é invisível para quem visita o mapa; ela serve apenas como botão de abertura.</p>
 
           <div className="ifm-grade largo">
             <label className="ifm-campo">
@@ -423,34 +564,28 @@ function PopupCreator({ role, onCancel }) {
         </fieldset>
 
         <fieldset className="ifm-bloco">
-          <legend>Dimensões e formato da janela</legend>
+          <legend>{onSave ? 'Dimensões da janela' : 'Dimensões e formato da janela'}</legend>
 
           <p className="ifm-dica">
             Estas medidas definem as medidas da janela aberta após o usuário clicar no botão invisível, não a área clicável no mapa.
           </p>
 
-          <label className="ifm-campo">
+          {!onSave && <label className="ifm-campo">
             <span>Formato da janela</span>
-            <select
-              value={formato}
-              onChange={(event) => alterarFormato(event.target.value)}
-            >
+            <select value={formato} onChange={(event) => alterarFormato(event.target.value)}>
               <option value="quadrado">Quadrado</option>
               <option value="horizontal">Retângulo horizontal</option>
               <option value="vertical">Retângulo vertical</option>
               <option value="personalizado">Dimensões personalizadas</option>
             </select>
-          </label>
+          </label>}
 
-          <div
+          {!onSave && <div
             className="ifm-popup-window-preview-wrap"
             aria-label="Prévia da proporção da janela"
           >
-            <div
-              className="ifm-popup-window-preview"
-              style={dimensoesPreview}
-            />
-          </div>
+            <div className="ifm-popup-window-preview" style={dimensoesPreview} />
+          </div>}
 
           <div className="ifm-popup-dimensoes">
             <label className="ifm-campo">
@@ -485,6 +620,48 @@ function PopupCreator({ role, onCancel }) {
           </div>
         </fieldset>
 
+        {onSave && (
+          <fieldset className="ifm-bloco">
+            <legend>Elementos que estão dentro do pop-up</legend>
+            <p className="ifm-dica">Ajuste a escala para reduzir ou ampliar conjuntamente salas, botões, corredores e paredes. A prévia mostra o conteúdo interno. A ancoragem define o ponto que permanece fixo durante a transformação.</p>
+            <div className="ifm-popup-content-preview">
+              <div className="ifm-popup-window-preview" style={dimensoesConteudoPreview}>
+                <div
+                  className="ifm-popup-content-map-inner"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    transform: `scale(${Number(scaleX) || 1}, ${Number(scaleY) || 1})`,
+                    transformOrigin: anchor,
+                  }}
+                >
+                  {conteudoJanela.corredores.map((item, i) => <i key={`corredor-${i}`} className="ifm-popup-preview-corredor" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
+                  {conteudoJanela.salas.map((item, i) => <i key={`sala-${i}`} className={item.cor === 'escada' ? 'ifm-popup-preview-escada' : 'ifm-popup-preview-sala'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
+                  {conteudoJanela.paredes.map((item, i) => <i key={`parede-${i}`} className={item.dir === 'v' ? 'ifm-popup-preview-parede-v' : 'ifm-popup-preview-parede-h'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
+                  {conteudoJanela.botoes.map((item, i) => <i key={`botao-${i}`} className="ifm-popup-preview-botao" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%`, transform: 'translate(-50%, -50%)' }} />)}
+                </div>
+              </div>
+            </div>
+            <div className="ifm-popup-dimensoes" style={{ marginTop: 14 }}>
+              <label className="ifm-campo"><span>Largura dos elementos: <strong>{Math.round(Number(scaleX) * 100)}%</strong></span><input type="range" min="0.2" max="3" step="0.05" value={scaleX} onChange={(event) => setScaleX(event.target.value)} /></label>
+              <label className="ifm-campo"><span>Altura dos elementos: <strong>{Math.round(Number(scaleY) * 100)}%</strong></span><input type="range" min="0.2" max="3" step="0.05" value={scaleY} onChange={(event) => setScaleY(event.target.value)} /></label>
+            </div>
+            <p className="ifm-dica">100% mantém as dimensões atuais. Valores menores liberam espaço para acrescentar novas salas.</p>
+            <div className="ifm-campo">
+              <span>Ancoragem da escala</span>
+              <div className="ifm-popup-anchor-grid" role="group" aria-label="Ancoragem da escala">
+                {[
+                  ['left top', '↖', 'Superior esquerda'],
+                  ['right top', '↗', 'Superior direita'],
+                  ['center center', '•', 'Centro'],
+                  ['left bottom', '↙', 'Inferior esquerda'],
+                  ['right bottom', '↘', 'Inferior direita'],
+                ].map(([value, symbol, label]) => <button key={value} type="button" aria-label={label} title={label} aria-pressed={anchor === value} onClick={() => setAnchor(value)}>{symbol}</button>)}
+              </div>
+            </div>
+          </fieldset>
+        )}
+
         {mensagem && (
           <div
             className={`ifm-tela-aviso ${erro ? 'erro' : ''}`}
@@ -500,16 +677,38 @@ function PopupCreator({ role, onCancel }) {
             className="ifm-btn ifm-verde"
             disabled={salvando}
           >
-            {salvando ? 'Salvando…' : 'Criar pop-up'}
+            {salvando ? 'Salvando…' : onSave ? 'Salvar alterações' : 'Criar pop-up'}
           </button>
 
-          <button
-            type="button"
-            className="ifm-btn ifm-neutro"
-            onClick={onCancel}
-          >
-            Cancelar
-          </button>
+          {onReset && (
+            <button
+              type="button"
+              className="ifm-btn ifm-neutro"
+              onClick={onReset}
+            >
+              Redefinir
+            </button>
+          )}
+
+          {onDelete && (
+            <button
+              type="button"
+              className="ifm-btn ifm-perigo"
+              onClick={onDelete}
+            >
+              Deletar pop-up
+            </button>
+          )}
+
+          {onCancel && (
+            <button
+              type="button"
+              className="ifm-btn ifm-neutro"
+              onClick={onCancel}
+            >
+              Cancelar
+            </button>
+          )}
         </div>
       </form>
     </section>

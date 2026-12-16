@@ -63,7 +63,7 @@ function desenharParedesTerreo() {
         try {
           const saved = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}');
           const edit = (saved.parede || []).find(it => it.id === 'parede-original-terreo-' + indiceOriginal);
-          if (edit && edit._deleted) return;
+          if (edit && (edit._deleted || edit._movedLocal)) return;
           if (edit && edit._editedLocal) parede = {...parede, x:edit.x, y:edit.y, comprimento:edit.comprimento, direcao:edit.direcao};
         } catch (_) { /* dados locais inválidos não devem interromper o mapa */ }
 
@@ -99,7 +99,7 @@ function desenharElementosAdministrativosLocais() {
   wrapper.querySelectorAll('.parede-mapa[data-local="1"]').forEach(el => el.remove());
   const camada = wrapper.querySelector('.camada-paredes'); if (!camada) return;
   let data; try { data = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}') || {}; } catch (_) { data = {}; }
-  (data.parede || []).filter(it => it && it.origem !== 'original' && !it._deleted && it.andar === 'terreo' && !it.popup).forEach(it => {
+  (data.parede || []).filter(it => it && (it.origem !== 'original' || it._movedLocal) && !it._deleted && it.andar === 'terreo' && !it.popup).forEach(it => {
     if (![it.x, it.y, it.comprimento].every(Number.isFinite)) return;
     const horizontal = it.direcao === 'h';
     const d = document.createElement('div');
@@ -118,3 +118,5 @@ desenharParedesTerreo = function() { _ifmOriginaldesenharParedesTerreo(); desenh
 window.addEventListener('storage', desenharElementosAdministrativosLocais);
 window.addEventListener('pageshow', desenharElementosAdministrativosLocais);
 document.addEventListener("DOMContentLoaded", desenharParedesTerreo);
+
+window.IFMAdminSource = window.IFMAdminSource || {}; window.IFMAdminSource.paredesTerreo = paredesTerreo;

@@ -7,6 +7,8 @@ function AdminAccess() {
   const [isOpen, setIsOpen] = useState(false);
   const [isRoomHighlighted, setIsRoomHighlighted] = useState(false);
   const [isIntroVisible, setIsIntroVisible] = useState(true);
+  // Só libera o botão depois do aviso explícito de que a tela de abertura terminou.
+  const [isIntroFinished, setIsIntroFinished] = useState(false);
   const [isSearchPage, setIsSearchPage] = useState(false);
   const [isLegacyReady, setIsLegacyReady] = useState(false);
   const [session, setSession] = useState(null);
@@ -14,11 +16,67 @@ function AdminAccess() {
   const [role, setRole] = useState(null);
   const [error, setError] = useState('');
 
+  // Mantém o tema do painel de autenticação alinhado ao botão de modo escuro
+  // que existe dentro do mapa legado.
+  useEffect(() => {
+    const iframe = document.getElementById('legacy-site-frame');
+    let observer;
+    const syncTheme = () => {
+      try {
+        const dark = iframe?.contentDocument?.body?.classList.contains('modo-escuro')
+          ?? localStorage.getItem('modoEscuro') === 'ativo';
+        document.body.classList.toggle('modo-escuro', Boolean(dark));
+      } catch {
+        document.body.classList.toggle('modo-escuro', localStorage.getItem('modoEscuro') === 'ativo');
+      }
+    };
+    const observeTheme = () => {
+      observer?.disconnect();
+      syncTheme();
+      try {
+        const body = iframe?.contentDocument?.body;
+        if (!body) return;
+        observer = new MutationObserver(syncTheme);
+        observer.observe(body, { attributes: true, attributeFilter: ['class'] });
+      } catch { /* Mantém o tema salvo como alternativa. */ }
+    };
+    iframe?.addEventListener('load', observeTheme);
+    observeTheme();
+    return () => {
+      iframe?.removeEventListener('load', observeTheme);
+      observer?.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || authStatus === 'authorized') return undefined;
+    function handleEscape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setIsOpen(false);
+    }
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isOpen, authStatus]);
+
   // A página antiga avisa antes de navegar para a pesquisa, evitando que
   // o botão apareça durante o carregamento da nova página.
   useEffect(() => {
     function handleLegacyMessage(event) {
       if (event.source !== document.getElementById('legacy-site-frame')?.contentWindow) return;
+
+      if (event.data?.type === 'IFM_INTRO_STARTED') {
+        setIsIntroVisible(true);
+        setIsIntroFinished(false);
+        return;
+      }
+
+      if (event.data?.type === 'IFM_INTRO_FINISHED') {
+        setIsIntroVisible(false);
+        setIsIntroFinished(true);
+        return;
+      }
+
       if (event.data?.type === 'IFM_NAVIGATING_SEARCH') {
         setIsLegacyReady(false);
         setIsSearchPage(true);
@@ -41,7 +99,10 @@ function AdminAccess() {
 
       try {
         const doc = iframe.contentDocument;
-        if (!doc?.body) return;
+        // A primeira chamada pode ocorrer enquanto o HTML ainda está sendo
+        // montado. Espera o load do iframe para não liberar o botão antes
+        // de a tela de abertura e seus scripts estarem prontos.
+        if (!doc?.body || doc.readyState !== 'complete') return;
 
         const update = () => {
           const button = doc.getElementById('btnVoltarNormal');
@@ -50,12 +111,25 @@ function AdminAccess() {
 
           const intro = doc.querySelector('.tela-logo');
           const isSearch = doc.defaultView.location.pathname.endsWith('/pesquisa.html');
-          const introVisible = intro
-            ? doc.defaultView.getComputedStyle(intro).display !== 'none'
-            : !isSearch;
+          // A página do 1º andar não possui tela de abertura/logo.
+          // Ausência do elemento significa que não há introdução visível.
+          // A classe no body permanece ativa durante todo o fade da cortina.
+          // O sinal explícito do script de abertura também cobre a transição
+          // entre o carregamento do iframe e a primeira atualização do observer.
+          const introStyle = intro ? doc.defaultView.getComputedStyle(intro) : null;
+          const introActive = doc.body.classList.contains('tela-logo-ativa');
+          // Considera a cortina presente até ela realmente sair do layout
+          // (display:none) e a classe que bloqueia a página ser removida.
+          // Opacidade zero durante o fade NÃO libera o botão.
+          const introVisible = introActive || (!!intro && introStyle.display !== 'none');
 
           setIsRoomHighlighted(highlighted);
           setIsIntroVisible(introVisible);
+          // No térreo, só libera depois que a própria tela de abertura foi
+          // removida do layout. No primeiro andar não existe essa tela.
+          if (!intro || (!introActive && introStyle?.display === 'none')) {
+            setIsIntroFinished(true);
+          }
           setIsSearchPage(isSearch);
           setIsLegacyReady(true);
         };
@@ -186,7 +260,7 @@ function AdminAccess() {
   }
 
   return (
-    <section className={`admin-entry ${(isLegacyReady && !isRoomHighlighted && !isIntroVisible && !isSearchPage) ? "admin-entry--visible" : "admin-entry--hidden"}`}>
+    <section className={`admin-entry ${(isLegacyReady && isIntroFinished && !isRoomHighlighted && !isIntroVisible && !isSearchPage) ? "admin-entry--visible" : "admin-entry--hidden"}`}>
       <button
         className="admin-entry__trigger"
         type="button"

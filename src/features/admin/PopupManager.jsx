@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PopupCreator from './PopupCreator';
 
 const ELEMENTS_KEY = 'ifm-admin-map-elements';
 const ROOM_KEY = 'ifm-admin-room-overrides';
@@ -35,12 +36,15 @@ function validNumber(value, min, max) {
   return Number.isFinite(n) && n >= min && n <= max;
 }
 
-function PopupManager({ role, onDirtyChange }) {
+function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
   const [options, setOptions] = useState([]);
   const [selectedId, setSelectedId] = useState('');
+  const [busca, setBusca] = useState('');
+  const [filtro, setFiltro] = useState('todas');
   const [model, setModel] = useState(null);
   const [initial, setInitial] = useState(null);
   const [message, setMessage] = useState('');
+  const [resetSignal, setResetSignal] = useState(0);
 
   useEffect(() => {
     const iframe = document.getElementById('legacy-site-frame');
@@ -52,22 +56,69 @@ function PopupManager({ role, onDirtyChange }) {
       ...Object.keys(source.botoesDosPopups || {}),
       ...Object.keys(source.proporcaoRecortes || {}),
     ]);
+    const triggers = read(TRIGGER_KEY);
     const custom = (Array.isArray(saved.popup) ? saved.popup : [])
       .filter((item) => item?.id && !item._deleted);
+    const customById = new Map(custom.map((item) => [item.id, item]));
     const list = [
       ...[...originals].filter((id) => !deleted[id]).map((id) => ({
-        id, nome: read(TRIGGER_KEY)[id]?.nome || labelFor(id), original: true,
+        id,
+        nome: triggers[id]?.nome || labelFor(id),
+        andar: triggers[id]?.andar || customById.get(id)?.andar || 'terreo',
+        original: true,
       })),
-      ...custom.map((item) => ({ id: item.id, nome: item.nome || 'Pop-up', original: false })),
+      ...custom.map((item) => ({ id: item.id, nome: item.nome || 'Pop-up', andar: item.andar || 'terreo', original: false })),
     ];
     setOptions(list.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
   }, []);
 
+  const popupsFiltrados = useMemo(() => {
+    const termo = String(busca || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    return options.filter((item) => {
+      const nome = String(item.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      return (!termo || nome.includes(termo)) && (filtro === 'todas' || item.andar === filtro);
+    });
+  }, [options, busca, filtro]);
+
+  const quantidadesFiltros = useMemo(() => ({
+    todas: options.length,
+    terreo: options.filter((item) => item.andar === 'terreo').length,
+    primeiro: options.filter((item) => item.andar === 'primeiro').length,
+  }), [options]);
+  const updateDraft = useCallback((draft) => setModel(draft), []);
+
   const dirty = Boolean(model && initial && JSON.stringify(model) !== JSON.stringify(initial));
+
+  // Escape dentro do formulário de um pop-up retorna à lista de pop-ups.
+  // Se houver alterações pendentes, pede confirmação antes de descartá-las.
+  useEffect(() => {
+    if (!model) return undefined;
+    function handleEscape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (dirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas. Voltar para a lista descartará essas alterações. Deseja continuar?')) return;
+      setModel(null);
+      setInitial(null);
+      setSelectedId('');
+      onDirtyChange?.(false);
+    }
+    window.addEventListener('keydown', handleEscape, true);
+    return () => window.removeEventListener('keydown', handleEscape, true);
+  }, [model, dirty, onDirtyChange]);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
+  const previousBackSignal = useRef(backSignal);
+  useEffect(() => { onDetailChange?.(Boolean(model)); }, [model, onDetailChange]);
+  useEffect(() => {
+    if (previousBackSignal.current === backSignal) return;
+    previousBackSignal.current = backSignal;
+    if (!model) return;
+    if (dirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas. Voltar para a listagem descartará essas alterações. Deseja continuar?')) return;
+    setModel(null); setInitial(null); setSelectedId(''); onDirtyChange?.(false);
+  }, [backSignal, model, dirty, onDirtyChange]);
 
   function abrir(id) {
     const option = options.find((item) => item.id === id);
@@ -80,7 +131,9 @@ function PopupManager({ role, onDirtyChange }) {
     const scale = scales[id] || {};
     const iframe = document.getElementById('legacy-site-frame');
     const source = iframe?.contentWindow?.IFMAdminSource || {};
-    const base = (source.botoesPopup || []).find((item) => item?.imagem === id) || {};
+    // Os botões originais que abrem os recortes ficam em botoesparaverpopup.
+    // botoesDosPopups contém os botões internos, não o botão de abertura.
+    const base = (source.botoesparaverpopup || []).find((item) => item?.imagem === id) || {};
     const proporcao = String(source.proporcaoRecortes?.[id] || '1 / 1').split('/').map((part) => Number(part.trim()));
     const larguraPadrao = Number(scale.widthPx) || Number(custom?.largura) || 420;
     const alturaPadrao = Number(scale.heightPx) || Number(custom?.altura) || Math.round(larguraPadrao * ((proporcao[1] || 1) / (proporcao[0] || 1)));
@@ -105,71 +158,70 @@ function PopupManager({ role, onDirtyChange }) {
     setMessage('');
   }
 
-  function update(field, value) {
-    setModel((current) => ({ ...current, [field]: value }));
-  }
-
-  function save() {
-    if (!['admin', 'editor'].includes(role) || !model) return;
-    if (!model.nome.trim() ||
-      !validNumber(model.x, 0, 100) ||
-      !validNumber(model.y, 0, 100) ||
-      !validNumber(model.botaoLargura, 0.1, 100) ||
-      !validNumber(model.botaoAltura, 0.1, 100) ||
-      !validNumber(model.largura, 160, 1200) ||
-      !validNumber(model.altura, 140, 1200) ||
-      !validNumber(model.scaleX, 0.2, 3) ||
-      !validNumber(model.scaleY, 0.2, 3)) {
-      window.alert('Confira os campos: X/Y (0–100%), botão (0,1–100%), janela (160–1200 × 140–1200 px) e escalas (20–300%).');
+  function save(formValues = model) {
+    if (!['admin', 'editor'].includes(role) || !formValues) return;
+    if (!formValues.nome.trim() ||
+      !validNumber(formValues.x, 0, 100) ||
+      !validNumber(formValues.y, 0, 100) ||
+      !validNumber(formValues.botaoLargura, 0.1, 100) ||
+      !validNumber(formValues.botaoAltura, 0.1, 100) ||
+      !validNumber(formValues.largura, 160, 1200) ||
+      !validNumber(formValues.altura, 140, 1200) ||
+      !validNumber(formValues.scaleX, 0.2, 3) ||
+      !validNumber(formValues.scaleY, 0.2, 3)) {
+      window.alert('Confira os campos do pop-up antes de salvar.');
       return;
     }
     if (!window.confirm('Salvar aplicará as alterações da janela e do botão invisível somente neste dispositivo. Nenhuma informação será enviada ao Supabase. Deseja continuar?')) return;
 
     try {
-      if (model.original) {
+      if (formValues.original) {
         const triggers = read(TRIGGER_KEY);
-        triggers[model.id] = {
-          ...(triggers[model.id] || {}),
-          nome: model.nome.trim(),
-          andar: model.andar,
-          x: Number(model.x),
-          y: Number(model.y),
-          botaoLargura: Number(model.botaoLargura),
-          botaoAltura: Number(model.botaoAltura),
+        triggers[formValues.id] = {
+          ...(triggers[formValues.id] || {}),
+          nome: formValues.nome.trim(),
+          andar: formValues.andar,
+          x: Number(formValues.x),
+          y: Number(formValues.y),
+          botaoLargura: Number(formValues.botaoLargura),
+          botaoAltura: Number(formValues.botaoAltura),
         };
         localStorage.setItem(TRIGGER_KEY, JSON.stringify(triggers));
       } else {
         const elements = read(ELEMENTS_KEY);
-        const index = (elements.popup || []).findIndex((item) => item?.id === model.id && !item._deleted);
+        const index = (elements.popup || []).findIndex((item) => item?.id === formValues.id && !item._deleted);
         if (index < 0) throw new Error('Este pop-up não existe mais nos dados deste dispositivo.');
         elements.popup[index] = {
           ...elements.popup[index],
-          nome: model.nome.trim(),
-          andar: model.andar,
-          x: Number(model.x),
-          y: Number(model.y),
-          botaoLargura: Number(model.botaoLargura),
-          botaoAltura: Number(model.botaoAltura),
-          largura: Number(model.largura),
-          altura: Number(model.altura),
+          nome: formValues.nome.trim(),
+          andar: formValues.andar,
+          formato: formValues.formato,
+          x: Number(formValues.x),
+          y: Number(formValues.y),
+          botaoLargura: Number(formValues.botaoLargura),
+          botaoAltura: Number(formValues.botaoAltura),
+          largura: Number(formValues.largura),
+          altura: Number(formValues.altura),
         };
         localStorage.setItem(ELEMENTS_KEY, JSON.stringify(elements));
       }
 
       const scales = read(SCALE_KEY);
-      scales[model.id] = {
-        ...(scales[model.id] || {}),
-        scaleX: Number(model.scaleX),
-        scaleY: Number(model.scaleY),
-        anchor: model.anchor,
-        widthPx: Number(model.largura),
-        heightPx: Number(model.altura),
+      scales[formValues.id] = {
+        ...(scales[formValues.id] || {}),
+        scaleX: Number(formValues.scaleX),
+        scaleY: Number(formValues.scaleY),
+        anchor: formValues.anchor,
+        widthPx: Number(formValues.largura),
+        heightPx: Number(formValues.altura),
       };
       localStorage.setItem(SCALE_KEY, JSON.stringify(scales));
+      const updated = { ...formValues, nome: formValues.nome.trim() };
+      setModel(updated);
+      setInitial(structuredClone(updated));
+      setOptions((current) => current.map((item) => item.id === formValues.id ? { ...item, nome: updated.nome, andar: updated.andar } : item));
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
-      setInitial(structuredClone(model));
-      setOptions((current) => current.map((item) => item.id === model.id ? { ...item, nome: model.nome.trim() } : item));
       setMessage('Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
       window.alert('Pop-up atualizado neste dispositivo. Nenhum dado foi enviado ao Supabase.');
     } catch (error) {
@@ -181,6 +233,7 @@ function PopupManager({ role, onDirtyChange }) {
     if (!initial) return;
     if (!window.confirm('Redefinir descartará as alterações feitas no formulário desde a última abertura ou salvamento. Deseja continuar?')) return;
     setModel(structuredClone(initial));
+    setResetSignal((value) => value + 1);
     window.alert('Os campos do pop-up foram redefinidos para os últimos dados carregados.');
   }
 
@@ -236,62 +289,48 @@ function PopupManager({ role, onDirtyChange }) {
     }
   }
 
-  const selected = useMemo(() => options.find((item) => item.id === selectedId), [options, selectedId]);
-
   return (
     <section aria-label="Editar pop-ups">
       {!model ? (
         <>
-          <p className="ifm-dica">Escolha o pop-up que deseja editar. As alterações e exclusões serão salvas somente neste dispositivo.</p>
-          {options.length ? (
+          <div className="ifm-busca-linha">
+            <input type="search" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Pesquisar pop-up..." aria-label="Pesquisar pop-up" />
+            <div className="ifm-filtros">
+              {[
+                ['todas', 'Todas'],
+                ['terreo', 'Térreo'],
+                ['primeiro', '1º andar'],
+              ].map(([valor, titulo]) => (
+                <button type="button" key={valor} className={`ifm-chip ${valor === 'terreo' ? 'ifm-chip-terreo' : ''} ${valor === 'primeiro' ? 'ifm-chip-primeiro' : ''}`} aria-pressed={filtro === valor} onClick={() => setFiltro(valor)}>{titulo}</button>
+              ))}
+            </div>
+          </div>
+          {popupsFiltrados.length ? (
             <ul className="ifm-lista">
-              {options.map((item) => (
+              {popupsFiltrados.map((item) => (
                 <li key={item.id}>
                   <button type="button" className="ifm-sala" onClick={() => abrir(item.id)}>
                     <span className="ifm-sala-nome">{item.nome}</span>
-                    <span className="ifm-tag ifm-tag-popup">{item.original ? 'Original' : 'Personalizado'}</span>
+                    <span className={`ifm-tag ${item.andar === 'primeiro' ? 'ifm-tag-primeiro' : 'ifm-tag-terreo'}`}>{item.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span>
                   </button>
                 </li>
               ))}
             </ul>
-          ) : <p className="ifm-vazio">Nenhum pop-up disponível neste dispositivo.</p>}
+          ) : <p className="ifm-vazio">{options.length ? 'Nenhum pop-up corresponde à pesquisa ou ao andar selecionado.' : 'Nenhum pop-up disponível neste dispositivo.'}</p>}
           {message && <div className="ifm-tela-aviso" role="status">{message}</div>}
         </>
       ) : (
         <>
-          <h3>{selected?.nome || model.nome}</h3>
-          <p className="ifm-dica">Edite as dimensões da janela e a posição do botão invisível. O salvamento é local, sem sincronização com o Supabase.</p>
-          <fieldset className="ifm-bloco">
-            <legend>Identificação e posição</legend>
-            <div className="ifm-grade largo">
-              <label className="ifm-campo"><span>Nome do pop-up</span><input value={model.nome} maxLength={70} disabled={model.original} onChange={(e) => update('nome', e.target.value)} /></label>
-              <label className="ifm-campo"><span>Andar</span><select value={model.andar} onChange={(e) => update('andar', e.target.value)}><option value="terreo">Térreo</option><option value="primeiro">1º andar</option></select></label>
-              <label className="ifm-campo"><span>X (%)</span><input type="number" min="0" max="100" step="any" value={model.x} onChange={(e) => update('x', e.target.value)} /></label>
-              <label className="ifm-campo"><span>Y (%)</span><input type="number" min="0" max="100" step="any" value={model.y} onChange={(e) => update('y', e.target.value)} /></label>
-              <label className="ifm-campo"><span>Largura do botão (%)</span><input type="number" min="0.1" max="100" step="any" value={model.botaoLargura} onChange={(e) => update('botaoLargura', e.target.value)} /></label>
-              <label className="ifm-campo"><span>Altura do botão (%)</span><input type="number" min="0.1" max="100" step="any" value={model.botaoAltura} onChange={(e) => update('botaoAltura', e.target.value)} /></label>
-            </div>
-          </fieldset>
-          <fieldset className="ifm-bloco">
-            <legend>Dimensões da janela e escala dos elementos</legend>
-            <div className="ifm-grade largo">
-              <label className="ifm-campo"><span>Largura da janela (px)</span><input type="number" min="160" max="1200" value={model.largura} onChange={(e) => update('largura', e.target.value)} /></label>
-              <label className="ifm-campo"><span>Altura da janela (px)</span><input type="number" min="140" max="1200" value={model.altura} onChange={(e) => update('altura', e.target.value)} /></label>
-              <label className="ifm-campo"><span>Escala horizontal (%)</span><input type="number" min="20" max="300" value={Number(model.scaleX) * 100} onChange={(e) => update('scaleX', String(Number(e.target.value) / 100))} /></label>
-              <label className="ifm-campo"><span>Escala vertical (%)</span><input type="number" min="20" max="300" value={Number(model.scaleY) * 100} onChange={(e) => update('scaleY', String(Number(e.target.value) / 100))} /></label>
-              <label className="ifm-campo"><span>Ancoragem</span><select value={model.anchor} onChange={(e) => update('anchor', e.target.value)}><option value="center center">Centro</option><option value="left top">Superior esquerda</option><option value="right top">Superior direita</option><option value="left bottom">Inferior esquerda</option><option value="right bottom">Inferior direita</option></select></label>
-            </div>
-          </fieldset>
-          {message && <div className="ifm-tela-aviso" role="status">{message}</div>}
-          <div className="ifm-rodape-botoes">
-            <button type="button" className="ifm-btn ifm-verde" onClick={save}>Salvar alterações</button>
-            <button type="button" className="ifm-btn ifm-neutro" onClick={reset}>Redefinir</button>
-            <button type="button" className="ifm-btn ifm-perigo" onClick={remove}>Deletar pop-up</button>
-            <button type="button" className="ifm-btn ifm-neutro" onClick={() => {
-              if (dirty && !window.confirm('Há alterações não salvas. Sair agora descartará essas alterações. Deseja continuar?')) return;
-              setModel(null); setInitial(null); setSelectedId(''); onDirtyChange?.(false);
-            }}>Voltar à lista</button>
-          </div>
+          <PopupCreator
+            role={role}
+            initialData={model}
+            onSave={save}
+            onDraftChange={updateDraft}
+            onReset={reset}
+            onDelete={remove}
+            resetSignal={resetSignal}
+          />
+          {message && <div className="ifm-tela-aviso ifm-popup-manager-status" role="status">{message}</div>}
         </>
       )}
     </section>

@@ -2,8 +2,10 @@ import './admin-legacy.css';
 import RoomManager from './RoomManager';
 import PopupCreator from './PopupCreator';
 import PopupManager from './PopupManager';
+import ElementManager from './ElementManager';
+import FactoryReset from './FactoryReset';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import {
   getAuthorizedUsers,
@@ -42,6 +44,10 @@ function AdminDashboard({ role, onClose }) {
   const [roomBackSignal, setRoomBackSignal] = useState(0);
   const [roomDirty, setRoomDirty] = useState(false);
   const [popupDirty, setPopupDirty] = useState(false);
+  const [popupDetailOpen, setPopupDetailOpen] = useState(false);
+  const [popupBackSignal, setPopupBackSignal] = useState(0);
+  const [elementDetailOpen, setElementDetailOpen] = useState(false);
+  const [elementBackSignal, setElementBackSignal] = useState(0);
 
   async function loadUsers() {
     setLoadingUsers(true);
@@ -63,6 +69,111 @@ function AdminDashboard({ role, onClose }) {
     supabase?.auth.getUser().then(({ data, error }) => {
       if (!error) setCurrentEmail(data.user?.email?.toLowerCase() || '');
     });
+  }, []);
+
+  function voltarTela() {
+    if (screen === 'popup-edit' && popupDetailOpen) {
+      setPopupBackSignal((valor) => valor + 1); return;
+    }
+    if (['corridors-edit', 'walls-edit'].includes(screen) && elementDetailOpen) {
+      setElementBackSignal((valor) => valor + 1); return;
+    }
+    if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Voltar agora descartará essas alterações. Deseja continuar?')) return;
+    if ((screen === 'rooms' || screen === 'room-create') && roomDetailOpen) {
+      setRoomBackSignal((valor) => valor + 1); return;
+    }
+    setRoomDetailOpen(false); setPopupDetailOpen(false); setElementDetailOpen(false);
+    setScreen('menu'); setPendingFeature('');
+  }
+
+  const handleRoomDetailChange = useCallback((aberto) => {
+    setRoomDetailOpen(aberto);
+    if (!aberto) {
+      setRoomDirty(false);
+      setScreen((atual) => (atual === 'room-create' ? 'menu' : atual));
+    }
+  }, []);
+
+  useEffect(() => {
+    function handleEscape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      voltarTela();
+    }
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [screen, popupDirty, roomDetailOpen]);
+
+  // Teclas pressionadas dentro dos mini mapas (iframes) não chegam à janela
+  // React. Encaminha Escape desses documentos para o mesmo fluxo de retorno.
+  useEffect(() => {
+    const panel = document.getElementById('ifm-admin-panel');
+    if (!panel) return undefined;
+    const attached = new Map();
+    const parentWindow = window;
+    const attach = (iframe) => {
+      if (attached.has(iframe)) return;
+      const forwardEscape = (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        parentWindow.dispatchEvent(new KeyboardEvent('keydown', {
+          key: 'Escape', bubbles: true, cancelable: true,
+        }));
+      };
+      const onLoad = () => {
+        iframe.contentWindow?.addEventListener('keydown', forwardEscape, true);
+      };
+      iframe.contentWindow?.addEventListener('keydown', forwardEscape, true);
+      iframe.addEventListener('load', onLoad);
+      attached.set(iframe, { forwardEscape, onLoad });
+    };
+    const scan = () => panel.querySelectorAll('iframe').forEach(attach);
+    const observer = new MutationObserver(scan);
+    observer.observe(panel, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      attached.forEach(({ forwardEscape, onLoad }, iframe) => {
+        iframe.contentWindow?.removeEventListener('keydown', forwardEscape, true);
+        iframe.removeEventListener('load', onLoad);
+      });
+      attached.clear();
+    };
+  }, [screen]);
+
+  // O modo escuro é controlado pela página legada dentro do iframe.
+  // Espelha a classe no documento React para que o painel administrativo
+  // acompanhe a troca de tema sem precisar recarregar a página.
+  useEffect(() => {
+    const iframe = document.getElementById('legacy-site-frame');
+    let observer;
+    const syncTheme = () => {
+      try {
+        const dark = iframe?.contentDocument?.body?.classList.contains('modo-escuro')
+          ?? localStorage.getItem('modoEscuro') === 'ativo';
+        document.body.classList.toggle('modo-escuro', Boolean(dark));
+      } catch {
+        document.body.classList.toggle('modo-escuro', localStorage.getItem('modoEscuro') === 'ativo');
+      }
+    };
+    const observeTheme = () => {
+      observer?.disconnect();
+      syncTheme();
+      try {
+        const body = iframe?.contentDocument?.body;
+        if (!body) return;
+        observer = new MutationObserver(syncTheme);
+        observer.observe(body, { attributes: true, attributeFilter: ['class'] });
+      } catch { /* O tema salvo ainda é sincronizado pelo localStorage. */ }
+    };
+    iframe?.addEventListener('load', observeTheme);
+    observeTheme();
+    window.addEventListener('storage', syncTheme);
+    return () => {
+      iframe?.removeEventListener('load', observeTheme);
+      window.removeEventListener('storage', syncTheme);
+      observer?.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -128,6 +239,16 @@ function AdminDashboard({ role, onClose }) {
   }
 
   function handleMenuItem(index) {
+    if (index === 1) {
+      setPendingFeature('');
+      // Um sinal antigo de retorno não pode fechar a próxima criação.
+      setRoomBackSignal(0);
+      setRoomDetailOpen(true);
+      setRoomDirty(false);
+      setScreen('room-create');
+      return;
+    }
+
     if (index === 2) {
       setPendingFeature('');
       setScreen('popup-create');
@@ -141,8 +262,15 @@ function AdminDashboard({ role, onClose }) {
       return;
     }
 
+    if (index === 4) { setPendingFeature(''); setScreen('corridors-edit'); return; }
+    if (index === 5) { setPendingFeature(''); setScreen('corridors-create'); return; }
+    if (index === 6) { setPendingFeature(''); setScreen('walls-edit'); return; }
+    if (index === 7) { setPendingFeature(''); setScreen('walls-create'); return; }
+    if (index === 10) { setPendingFeature(''); setScreen('factory-reset'); return; }
+
     if (index === 0) {
       setPendingFeature('');
+      setRoomBackSignal(0);
       setScreen('rooms');
       return;
     }
@@ -187,17 +315,7 @@ function AdminDashboard({ role, onClose }) {
               type="button"
               className="ifm-x ifm-voltar"
               aria-label="Voltar"
-              onClick={() => {
-                if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Voltar agora descartará essas alterações. Deseja continuar?')) return;
-                if (screen === 'rooms' && roomDetailOpen) {
-                  setRoomBackSignal((valor) => valor + 1);
-                  return;
-                }
-
-                setRoomDetailOpen(false);
-                setScreen('menu');
-                setPendingFeature('');
-              }}
+              onClick={voltarTela}
             >
               <span className="ifm-voltar-glyph">‹</span>
             </button>
@@ -205,9 +323,9 @@ function AdminDashboard({ role, onClose }) {
 
           <div className="ifm-topo-texto">
             <h2 id="ifm-admin-title">
-              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : 'Área administrativa'}
+              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'room-create' ? 'Criar nova sala' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : screen === 'corridors-edit' ? 'Editar corredores' : screen === 'corridors-create' ? 'Criar corredor' : screen === 'walls-edit' ? 'Editar paredes' : screen === 'walls-create' ? 'Criar parede' : screen === 'factory-reset' ? 'Restaurar configurações de fábrica' : 'Área administrativa'}
             </h2>
-            {screen !== 'users' && screen !== 'popup-create' && (
+            {screen !== 'users' && screen !== 'popup-create' && !['corridors-edit', 'corridors-create', 'walls-edit', 'walls-create'].includes(screen) && (
               <div id="ifm-admin-sub">
                 {screen === 'rooms'
                   ? 'Altere os dados de qualquer sala para manter o site fiel à realidade do campus.'
@@ -223,7 +341,7 @@ function AdminDashboard({ role, onClose }) {
             className="ifm-x ifm-fechar"
             aria-label="Fechar painel"
             onClick={() => {
-              if (screen === 'rooms' && roomDirty && !window.confirm('Você fez alterações na sala que ainda não foram salvas neste dispositivo. Fechar agora descartará essas alterações. Deseja continuar?')) return;
+              if ((screen === 'rooms' || screen === 'room-create') && roomDirty && !window.confirm('Você fez alterações na sala que ainda não foram salvas neste dispositivo. Fechar agora descartará essas alterações. Deseja continuar?')) return;
               if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Fechar agora descartará essas alterações. Deseja continuar?')) return;
               onClose();
             }}
@@ -238,7 +356,7 @@ function AdminDashboard({ role, onClose }) {
               <div className="ifm-escolhas">
                 {menuItems.map(([title, description], index) => {
                   const restricted = index === 9 || index === 10;
-                  const unavailable = ![0, 2, 3, 9, 11].includes(index);
+                  const unavailable = ![0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11].includes(index);
 
                   return (
                     <button
@@ -246,7 +364,7 @@ function AdminDashboard({ role, onClose }) {
                       type="button"
                       className={`ifm-escolha ${
                         restricted || unavailable ? 'ifm-escolha-secundaria' : ''
-                      }`}
+                      } ${index === 10 ? 'ifm-escolha--restaurar' : ''}`}
                       disabled={
                         (restricted && role !== 'admin') || unavailable
                       }
@@ -294,16 +412,29 @@ function AdminDashboard({ role, onClose }) {
           )}
 
           {screen === 'popup-edit' && (
-            <PopupManager role={role} onDirtyChange={setPopupDirty} />
+            <PopupManager role={role} onDirtyChange={setPopupDirty}
+              onDetailChange={setPopupDetailOpen} backSignal={popupBackSignal} />
           )}
 
-          {screen === 'rooms' && (
+          {(screen === 'corridors-edit' || screen === 'corridors-create') && (
+            <ElementManager type="corredor" mode={screen === 'corridors-create' ? 'create' : 'edit'}
+              onDetailChange={setElementDetailOpen} backSignal={elementBackSignal} />
+          )}
+
+          {(screen === 'walls-edit' || screen === 'walls-create') && (
+            <ElementManager type="parede" mode={screen === 'walls-create' ? 'create' : 'edit'}
+              onDetailChange={setElementDetailOpen} backSignal={elementBackSignal} />
+          )}
+
+          {screen === 'factory-reset' && role === 'admin' && (
+            <FactoryReset role={role} />
+          )}
+
+          {(screen === 'rooms' || screen === 'room-create') && (
             <RoomManager
               backSignal={roomBackSignal}
-              onDetailChange={(aberto) => {
-                setRoomDetailOpen(aberto);
-                if (!aberto) setRoomDirty(false);
-              }}
+              mode={screen === 'room-create' ? 'create' : 'edit'}
+              onDetailChange={handleRoomDetailChange}
               onDirtyChange={setRoomDirty}
             />
           )}

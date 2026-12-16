@@ -33,7 +33,7 @@ const salasPrimeiroAndar = [
 function desenharCorredoresLocaisPrimeiroAndar(camada) {
     let dados;
     try { dados = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}') || {}; } catch (_) { return; }
-    (dados.corredor || []).filter(it => it && it.origem !== 'original' && !it._deleted && it.andar === 'primeiro' && !it.popup).forEach(it => {
+    (dados.corredor || []).filter(it => it && (it.origem !== 'original' || it._movedLocal) && !it._deleted && it.andar === 'primeiro' && !it.popup).forEach(it => {
         if (![it.x, it.y, it.comprimento].every(Number.isFinite)) return;
         const esp = Number.isFinite(it.espessura) ? it.espessura : 1.2;
         const div = document.createElement("div");
@@ -67,7 +67,7 @@ function desenharSalasPrimeiroAndar() {
           const saved = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}');
           const id = 'corredor-original-primeiro-' + indiceOriginal;
           const edit = (saved.corredor || []).find(it => it.id === id);
-          if (edit && edit._deleted) return;
+          if (edit && (edit._deleted || edit._movedLocal)) return;
           if (edit && edit._editedLocal) sala = {...sala, nome:edit.nome, x:edit.x, y:edit.y,
             w:edit.direcao === 'h' ? edit.comprimento : (Number.isFinite(edit.espessura) ? edit.espessura : 1.2),
             h:edit.direcao === 'v' ? edit.comprimento : (Number.isFinite(edit.espessura) ? edit.espessura : 1.2)};
