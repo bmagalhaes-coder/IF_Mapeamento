@@ -164,9 +164,14 @@ function ElementManager({ type, mode }) {
       ...Object.keys(source.quadradinhosDosPopups || {}),
       ...Object.keys(source.paredesDosPopups || {}),
     ]);
-    (readSaved().popup || []).forEach((item) => { if (item?.id && !item._deleted) ids.add(item.id); });
-    return [...ids].sort((a, b) => popupLabel(a).localeCompare(popupLabel(b), 'pt-BR'));
-  }, [source]);
+    const savedPopups = (readSaved().popup || []).filter((item) => item?.id && !item._deleted);
+    savedPopups.forEach((item) => ids.add(item.id));
+    return [...ids].filter((id) => {
+      const saved = savedPopups.find((item) => item.id === id);
+      const floor = saved?.andar || 'terreo';
+      return floor === (model?.andar || 'terreo');
+    }).sort((a, b) => popupLabel(a).localeCompare(popupLabel(b), 'pt-BR'));
+  }, [source, model?.andar]);
 
   const filtered = useMemo(() => items.filter((item) => {
     const place = item.popup ? 'popup' : item.andar;
@@ -220,6 +225,11 @@ function ElementManager({ type, mode }) {
       next._editedLocal = true;
       next.indiceOriginal = selected.indiceOriginal;
       next.fonte = selected.fonte;
+      if (selected.andar !== next.andar || (selected.popup || '') !== (next.popup || '')) {
+        next._movedLocal = true;
+      } else {
+        delete next._movedLocal;
+      }
     }
     const index = all[type].findIndex((item) => item.id === next.id);
     if (index >= 0) all[type][index] = next;
