@@ -299,13 +299,11 @@ function PopupManager({ role, onDirtyChange }) {
             initialData={model}
             onSave={save}
             onDraftChange={updateDraft}
+            onReset={reset}
+            onDelete={remove}
             resetSignal={resetSignal}
           />
-          <div className="ifm-rodape-botoes">
-            <button type="button" className="ifm-btn ifm-neutro" onClick={reset}>Redefinir</button>
-            <button type="button" className="ifm-btn ifm-perigo" onClick={remove}>Deletar pop-up</button>
-          </div>
-          {message && <div className="ifm-tela-aviso" role="status">{message}</div>}
+          {message && <div className="ifm-tela-aviso ifm-popup-manager-status" role="status">{message}</div>}
         </>
       )}
     </section>
