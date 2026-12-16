@@ -148,6 +148,14 @@ function ElementManager({ type, mode }) {
   }
 
   useEffect(() => { refresh(); }, [type]);
+  useEffect(() => {
+    if (!model || !previewLoaded) return;
+    const iframe = document.querySelector('.ifm-element-map-preview iframe');
+    if (iframe?.contentDocument?.readyState === 'complete') {
+      prepararMiniMapa(iframe, type, selected, model);
+    }
+  }, [model, previewLoaded, selected, type]);
+
 
   const popups = useMemo(() => {
     const ids = new Set([
