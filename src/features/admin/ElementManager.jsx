@@ -81,6 +81,8 @@ function prepararMiniMapa(iframe) {
   try {
     const doc = iframe.contentDocument;
     if (!doc?.head) return;
+    // O mini mapa mantém a aparência clara, independentemente do tema do painel.
+    doc.body?.classList.remove('modo-escuro');
     let style = doc.getElementById('ifm-element-mini-map-style');
     if (!style) { style = doc.createElement('style'); style.id = 'ifm-element-mini-map-style'; doc.head.appendChild(style); }
     style.textContent = `
@@ -216,9 +218,33 @@ function ElementManager({ type, mode }) {
     refresh();
   }
 
+  useEffect(() => {
+    if (!model) return undefined;
+    function handleEscape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!window.confirm(`Descartar as alterações deste ${noun} e voltar à tela anterior?`)) return;
+      setModel(null);
+      setSelected(null);
+      setMessage('');
+    }
+    window.addEventListener('keydown', handleEscape, true);
+    const previewFrame = document.querySelector('.ifm-element-map-preview iframe');
+    previewFrame?.contentWindow?.addEventListener('keydown', handleEscape, true);
+    return () => {
+      window.removeEventListener('keydown', handleEscape, true);
+      previewFrame?.contentWindow?.removeEventListener('keydown', handleEscape, true);
+    };
+  }, [model, noun]);
+
   if (model) {
     return (
       <section aria-label={`Formulário de ${noun}`}>
+        <p className="ifm-dica ifm-element-editor-note">
+          {selected ? 'As alterações só valem depois de salvar.' : `Preencha os dados do novo ${noun}.`}
+          {' '}X e Y indicam o canto superior esquerdo; comprimento{isCorridor ? ' e espessura' : ''} são porcentagens do mapa.
+        </p>
         <form onSubmit={save}>
           <div className="ifm-geo-corpo">
             <div className="ifm-prev-caixa">
@@ -243,11 +269,11 @@ function ElementManager({ type, mode }) {
             <div className="ifm-geo-campos">
               <fieldset className="ifm-bloco">
                 <legend>Identificação e posição</legend>
-                <label className="ifm-campo"><span>Nome</span><input value={model.nome} onChange={(e) => setModel({ ...model, nome: e.target.value })} required /></label>
+                <label className="ifm-campo" style={{ gridColumn: "1 / -1" }}><span>Nome</span><input value={model.nome} onChange={(e) => setModel({ ...model, nome: e.target.value })} required /></label>
                 <div className="ifm-grade largo">
                   <label className="ifm-campo"><span>Andar</span><select value={model.andar} onChange={(e) => { setPreviewLoaded(false); setModel({ ...model, andar: e.target.value, popup: '' }); }}><option value="terreo">Térreo</option><option value="primeiro">1º andar</option></select></label>
-                  <label className="ifm-campo"><span>X (%)</span><input type="number" step="any" value={model.x} onChange={(e) => setModel({ ...model, x: e.target.value })} required /></label>
-                  <label className="ifm-campo"><span>Y (%)</span><input type="number" step="any" value={model.y} onChange={(e) => setModel({ ...model, y: e.target.value })} required /></label>
+                  <label className="ifm-campo"><span>X — posição horizontal (%)</span><input type="number" step="any" value={model.x} onChange={(e) => setModel({ ...model, x: e.target.value })} required /></label>
+                  <label className="ifm-campo"><span>Y — posição vertical (%)</span><input type="number" step="any" value={model.y} onChange={(e) => setModel({ ...model, y: e.target.value })} required /></label>
                   <label className="ifm-campo"><span>Comprimento (%)</span><input type="number" min="0.1" step="any" value={model.comprimento} onChange={(e) => setModel({ ...model, comprimento: e.target.value })} required /></label>
                   {isCorridor && <label className="ifm-campo"><span>Espessura (%)</span><input type="number" min="0.1" step="any" value={model.espessura} onChange={(e) => setModel({ ...model, espessura: e.target.value })} required /></label>}
                   <label className="ifm-campo"><span>Direção do comprimento</span><select value={model.direcao} onChange={(e) => setModel({ ...model, direcao: e.target.value })}><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
