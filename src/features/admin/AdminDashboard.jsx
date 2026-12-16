@@ -233,6 +233,8 @@ function AdminDashboard({ role, onClose }) {
   function handleMenuItem(index) {
     if (index === 1) {
       setPendingFeature('');
+      // Um sinal antigo de retorno não pode fechar a próxima criação.
+      setRoomBackSignal(0);
       setRoomDetailOpen(true);
       setRoomDirty(false);
       setScreen('room-create');
@@ -260,6 +262,7 @@ function AdminDashboard({ role, onClose }) {
 
     if (index === 0) {
       setPendingFeature('');
+      setRoomBackSignal(0);
       setScreen('rooms');
       return;
     }
