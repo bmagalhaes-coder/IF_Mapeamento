@@ -139,3 +139,5 @@ function ligarParedesPopupsTerreo() {
 }
 
 document.addEventListener("DOMContentLoaded", ligarParedesPopupsTerreo);
+
+window.IFMAdminSource = window.IFMAdminSource || {}; window.IFMAdminSource.paredesDosPopups = paredesDosPopups;
