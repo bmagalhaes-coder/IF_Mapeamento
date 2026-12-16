@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 const STORAGE_KEY = 'ifm-admin-map-elements';
 
@@ -107,7 +107,7 @@ function prepararDocumentoPrevia(iframe) {
 }
 
 
-function PopupCreator({ role, onCancel, initialData = null, onSave = null }) {
+function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDraftChange = null, resetSignal = 0 }) {
   const [nome, setNome] = useState(initialData?.nome || '');
   const [andar, setAndar] = useState(initialData?.andar || 'terreo');
   const [x, setX] = useState(String(initialData?.x ?? '50'));
@@ -124,6 +124,32 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null }) {
   const [erro, setErro] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [previaCarregada, setPreviaCarregada] = useState(false);
+
+  useEffect(() => {
+    if (!onDraftChange) return;
+    onDraftChange({
+      ...initialData,
+      nome, andar, x, y, botaoLargura, botaoAltura, formato,
+      largura, altura, scaleX, scaleY, anchor,
+    });
+  }, [nome, andar, x, y, botaoLargura, botaoAltura, formato, largura, altura, scaleX, scaleY, anchor, onDraftChange]);
+
+  useEffect(() => {
+    if (!resetSignal) return;
+    setNome(initialData?.nome || '');
+    setAndar(initialData?.andar || 'terreo');
+    setX(String(initialData?.x ?? '50'));
+    setY(String(initialData?.y ?? '50'));
+    setBotaoLargura(String(initialData?.botaoLargura ?? '8'));
+    setBotaoAltura(String(initialData?.botaoAltura ?? '6'));
+    setFormato(initialData?.formato || 'personalizado');
+    setLargura(String(initialData?.largura ?? '320'));
+    setAltura(String(initialData?.altura ?? '320'));
+    setScaleX(String(initialData?.scaleX ?? 1));
+    setScaleY(String(initialData?.scaleY ?? 1));
+    setAnchor(initialData?.anchor || 'center center');
+  }, [resetSignal]);
+
 
   const dimensoesPreview = useMemo(() => {
     const w = Math.max(1, Number(largura) || 320);
