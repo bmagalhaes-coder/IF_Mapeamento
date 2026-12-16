@@ -464,7 +464,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
                 minHeight: 3,
                 borderRadius: 3,
                 background: '#32cd3260',
-                border: '2px solid #1f7a3a',
+                border: '2px solid rgba(31, 122, 58, 0.62)',
                 boxSizing: 'border-box',
                 transform: 'translate(-50%, -50%)',
               }}
