@@ -696,6 +696,12 @@ try {
     Object.keys(ifmOverrides).forEach(chaveSalva => {
         const reg = ifmOverrides[chaveSalva];
         if (!reg) return;
+        if (reg._deleted) {
+            const chaveExcluida = ifmChave(chaveSalva);
+            Object.keys(dadosSalas).forEach(k => { if (ifmChave(k) === chaveExcluida) delete dadosSalas[k]; });
+            for (let i = salas.length - 1; i >= 0; i--) { if (ifmChave(salas[i]) === chaveExcluida) salas.splice(i, 1); }
+            return;
+        }
         const nome = ifmNomeEmUmaLinha(reg.nomeBotao || reg.nome || chaveSalva);   // nomeBotao: corrige nomes salvos antes com espaço extra
         const chaveAntiga = reg._renamedFrom ? ifmChave(reg._renamedFrom) : '';
         const renomeada = chaveAntiga && chaveAntiga !== ifmChave(nome) && !ifmNomesVivos.has(chaveAntiga);
