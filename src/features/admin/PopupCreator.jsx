@@ -107,16 +107,19 @@ function prepararDocumentoPrevia(iframe) {
 }
 
 
-function PopupCreator({ role, onCancel }) {
-  const [nome, setNome] = useState('');
-  const [andar, setAndar] = useState('terreo');
-  const [x, setX] = useState('50');
-  const [y, setY] = useState('50');
-  const [botaoLargura, setBotaoLargura] = useState('8');
-  const [botaoAltura, setBotaoAltura] = useState('6');
-  const [formato, setFormato] = useState('quadrado');
-  const [largura, setLargura] = useState('320');
-  const [altura, setAltura] = useState('320');
+function PopupCreator({ role, onCancel, initialData = null, onSave = null }) {
+  const [nome, setNome] = useState(initialData?.nome || '');
+  const [andar, setAndar] = useState(initialData?.andar || 'terreo');
+  const [x, setX] = useState(String(initialData?.x ?? '50'));
+  const [y, setY] = useState(String(initialData?.y ?? '50'));
+  const [botaoLargura, setBotaoLargura] = useState(String(initialData?.botaoLargura ?? '8'));
+  const [botaoAltura, setBotaoAltura] = useState(String(initialData?.botaoAltura ?? '6'));
+  const [formato, setFormato] = useState(initialData?.formato || 'personalizado');
+  const [largura, setLargura] = useState(String(initialData?.largura ?? '320'));
+  const [altura, setAltura] = useState(String(initialData?.altura ?? '320'));
+  const [scaleX, setScaleX] = useState(String(initialData?.scaleX ?? 1));
+  const [scaleY, setScaleY] = useState(String(initialData?.scaleY ?? 1));
+  const [anchor, setAnchor] = useState(initialData?.anchor || 'center center');
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState(false);
   const [salvando, setSalvando] = useState(false);
@@ -217,11 +220,37 @@ function PopupCreator({ role, onCancel }) {
         (popup) =>
           popup &&
           !popup._deleted &&
+          popup.id !== initialData?.id &&
           normalizarNome(popup.nome) === nomeNormalizado,
       );
 
       if (duplicado) {
         mostrarMensagem('Já existe um pop-up ativo com esse nome.', true);
+        setSalvando(false);
+        return;
+      }
+
+      if (onSave) {
+        if (!numeroValido(scaleX, 0.2, 3) || !numeroValido(scaleY, 0.2, 3)) {
+          mostrarMensagem('As escalas dos elementos devem ficar entre 20% e 300%.', true);
+          setSalvando(false);
+          return;
+        }
+        onSave({
+          ...initialData,
+          nome: nomeFinal,
+          andar,
+          formato,
+          largura: w,
+          altura: h,
+          x: posX,
+          y: posY,
+          botaoLargura: larguraBotao,
+          botaoAltura: alturaBotao,
+          scaleX: Number(scaleX),
+          scaleY: Number(scaleY),
+          anchor,
+        });
         setSalvando(false);
         return;
       }
@@ -287,7 +316,7 @@ function PopupCreator({ role, onCancel }) {
   return (
     <section>
       <p className="ifm-dica">
-        Cada pop-up serve para mostrar uma parte do mapa ampliada, é tipo um zoom, primeiro você cria a área onde ao clicar abre o pop-up, depois cria o pop-up definindo o formato da sua janela, ai depois é só criar as salas, paredes e corredores dentro dele, pois ele vai aparecer nas opções de pop-ups onde esses elementos podem ficar.
+        {onSave ? 'Edite as configurações do pop-up usando a mesma prévia e os mesmos campos da criação. As alterações serão salvas somente neste dispositivo.' : 'Cada pop-up serve para mostrar uma parte do mapa ampliada, é tipo um zoom, primeiro você cria a área onde ao clicar abre o pop-up, depois cria o pop-up definindo o formato da sua janela, ai depois é só criar as salas, paredes e corredores dentro dele, pois ele vai aparecer nas opções de pop-ups onde esses elementos podem ficar.'}
       </p>
 
       <form onSubmit={handleSubmit}>
@@ -485,6 +514,17 @@ function PopupCreator({ role, onCancel }) {
           </div>
         </fieldset>
 
+        {onSave && (
+          <fieldset className="ifm-bloco">
+            <legend>Escala dos elementos internos</legend>
+            <div className="ifm-grade largo">
+              <label className="ifm-campo"><span>Escala horizontal (%)</span><input type="number" min="20" max="300" value={Number(scaleX) * 100} onChange={(event) => setScaleX(String(Number(event.target.value) / 100))} /></label>
+              <label className="ifm-campo"><span>Escala vertical (%)</span><input type="number" min="20" max="300" value={Number(scaleY) * 100} onChange={(event) => setScaleY(String(Number(event.target.value) / 100))} /></label>
+              <label className="ifm-campo"><span>Ancoragem</span><select value={anchor} onChange={(event) => setAnchor(event.target.value)}><option value="center center">Centro</option><option value="left top">Superior esquerda</option><option value="right top">Superior direita</option><option value="left bottom">Inferior esquerda</option><option value="right bottom">Inferior direita</option></select></label>
+            </div>
+          </fieldset>
+        )}
+
         {mensagem && (
           <div
             className={`ifm-tela-aviso ${erro ? 'erro' : ''}`}
@@ -500,7 +540,7 @@ function PopupCreator({ role, onCancel }) {
             className="ifm-btn ifm-verde"
             disabled={salvando}
           >
-            {salvando ? 'Salvando…' : 'Criar pop-up'}
+            {salvando ? 'Salvando…' : onSave ? 'Salvar alterações' : 'Criar pop-up'}
           </button>
 
           <button
