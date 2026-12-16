@@ -391,7 +391,6 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
             ].map(([value, label]) => <button key={value} type="button" className="ifm-chip" aria-pressed={filter === value} onClick={() => { setFilter(value); if (value !== 'popup') setPopupFilter(''); }}>{label}</button>)}
           </div>
           {filter === 'popup' && <label className="ifm-campo" style={{ marginTop: 12 }}><span>Pop-up específico</span><select value={popupFilter} onChange={(e) => setPopupFilter(e.target.value)}><option value="">Todos os pop-ups</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>}
-          <p className="ifm-contagem">{filtered.length} {filtered.length === 1 ? 'resultado' : 'resultados'}</p>
           {filtered.length ? <ul className="ifm-lista">{filtered.map((item) => <li key={item.id}><button className="ifm-sala" type="button" onClick={() => open(item)}><span className="ifm-sala-nome">{item.nome}</span><span className={`ifm-tag ifm-element-floor-tag ${item.popup ? 'ifm-element-floor-tag--popup' : item.andar === 'primeiro' ? 'ifm-element-floor-tag--primeiro' : 'ifm-element-floor-tag--terreo'}`}>{item.popup ? `Pop-up · ${popupLabel(item.popup)}` : item.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span></button></li>)}</ul> : <p className="ifm-vazio">Nenhum {noun} encontrado.</p>}
         </>
       )}
