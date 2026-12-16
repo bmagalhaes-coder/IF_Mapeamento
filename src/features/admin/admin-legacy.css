@@ -1287,3 +1287,36 @@ body.modo-escuro #ifm-admin-panel .ifm-reset-agreement {
   margin-left: auto;
   margin-right: auto;
 }
+
+
+/* Garante dimensões reais ao mini mapa dos quatro formulários de
+   criação/edição de corredores e paredes. O iframe tem apenas conteúdo
+   absoluto e, sem largura explícita, o flex pode reduzi-lo a zero. */
+#ifm-admin-panel .ifm-prev-caixa {
+  box-sizing: border-box;
+  width: 230px;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 0 230px;
+}
+#ifm-admin-panel .ifm-element-map-preview {
+  box-sizing: border-box;
+  display: block;
+  width: 230px;
+  max-width: 100%;
+  min-width: 1px;
+  flex: 0 0 auto;
+}
+#ifm-admin-panel .ifm-element-map-preview iframe {
+  width: 100%;
+  height: 100%;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-prev-caixa {
+    width: min(100%, 230px);
+    flex-basis: auto;
+  }
+  #ifm-admin-panel .ifm-element-map-preview {
+    width: min(100%, 230px);
+  }
+}
