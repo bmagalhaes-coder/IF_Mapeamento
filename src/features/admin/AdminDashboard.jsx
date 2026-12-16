@@ -82,9 +82,9 @@ function AdminDashboard({ role, onClose }) {
     setRoomDetailOpen(aberto);
     if (!aberto) {
       setRoomDirty(false);
-      if (screen === 'room-create') setScreen('menu');
+      setScreen((atual) => (atual === 'room-create' ? 'menu' : atual));
     }
-  }, [screen]);
+  }, []);
 
   useEffect(() => {
     function handleEscape(event) {
