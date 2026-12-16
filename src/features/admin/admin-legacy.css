@@ -1146,3 +1146,10 @@ body.modo-escuro #ifm-admin-panel .ifm-popup-preview-botao {
   background: #29452e;
   border-color: #6b9c76;
 }
+
+
+/* Texto de orientação dos formulários de corredores e paredes, como no editor antigo. */
+#ifm-admin-panel .ifm-element-editor-note {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
