@@ -965,7 +965,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
 
   function removerGeo(categoria, indice) {
     const descricao = CATEGORIAS[categoria].botao ? 'botão' : 'quadradinho';
-    if (!window.confirm(`Esta ação removerá este ${descricao} da sala e do mapa neste dispositivo. Deseja continuar?`)) return;
+    if (!window.confirm(`Este ${descricao} será removido da edição da sala. Para aplicar a remoção ao mapa deste dispositivo, será necessário clicar em Salvar alterações. Deseja continuar?`)) return;
 
     setModelo((atual) => {
       const copia = structuredClone(atual);
@@ -983,7 +983,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
 
   function salvarSala() {
     if (!modelo || !salaSelecionada) return;
-    const nomeNovo = String(modelo.nome || '').trim();
+    const nomeNovo = String(modelo.nome || '').replace(/\s+/g, ' ').trim();
     if (!nomeNovo) { window.alert('Informe o nome da sala antes de salvar.'); return; }
     const chaveOriginal = salaSelecionada.nome;
     const chaveNova = nomeNovo;
