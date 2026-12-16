@@ -312,7 +312,10 @@ function PopupCreator({ role, onCancel }) {
               <span>Andar</span>
               <select
                 value={andar}
-                onChange={(event) => setAndar(event.target.value)}
+                onChange={(event) => {
+                  setPreviaCarregada(false);
+                  setAndar(event.target.value);
+                }}
               >
                 <option value="terreo">Térreo</option>
                 <option value="primeiro">1º andar</option>
