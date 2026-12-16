@@ -249,7 +249,6 @@ function PopupManager({ role, onDirtyChange }) {
                 <li key={item.id}>
                   <button type="button" className="ifm-sala" onClick={() => abrir(item.id)}>
                     <span className="ifm-sala-nome">{item.nome}</span>
-                    <span className="ifm-tag ifm-tag-popup">{item.original ? 'Original' : 'Personalizado'}</span>
                   </button>
                 </li>
               ))}
