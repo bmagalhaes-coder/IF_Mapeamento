@@ -77,7 +77,7 @@ function sourceElements(type, source) {
 }
 
 
-function prepararMiniMapa(iframe) {
+function prepararMiniMapa(iframe, paredeSelecionada = null) {
   try {
     const doc = iframe.contentDocument;
     if (!doc?.head) return;
@@ -94,6 +94,17 @@ function prepararMiniMapa(iframe) {
       .ponto-mapa { pointer-events:none!important; }
       .tela-logo, .pesquisa, .andar-botoes, #modo-escuro-slot { display:none!important; }
     `;
+    if (paredeSelecionada) {
+      const camada = doc.querySelector('.camada-paredes');
+      const paredes = camada ? [...camada.querySelectorAll('.parede-mapa')] : [];
+      let alvo = null;
+      if (paredeSelecionada.origem === 'original' && Number.isInteger(paredeSelecionada.indiceOriginal)) {
+        alvo = paredes[paredeSelecionada.indiceOriginal] || null;
+      } else {
+        alvo = paredes.find((el) => el.dataset.local === '1' && (el.title || '') === (paredeSelecionada.nome || '') && Math.abs((parseFloat(el.style.left) || 0) - (Number(paredeSelecionada.x) || 0)) < 0.02 && Math.abs((parseFloat(el.style.top) || 0) - (Number(paredeSelecionada.y) || 0)) < 0.02) || null;
+      }
+      if (alvo) alvo.classList.add('ifm-parede-em-edicao');
+    }
   } catch (error) { console.warn('Não foi possível preparar o mini mapa:', error); }
 }
 
@@ -250,12 +261,12 @@ function ElementManager({ type, mode }) {
                   key={model.andar}
                   title={`Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
                   src={model.andar === 'primeiro' ? '/legacy/primeiro_andar.html' : '/legacy/index.html'}
-                  onLoad={(event) => { prepararMiniMapa(event.currentTarget); setPreviewLoaded(true); }}
+                  onLoad={(event) => { prepararMiniMapa(event.currentTarget, !isCorridor && selected ? selected : null); setPreviewLoaded(true); }}
                   style={{ visibility: previewLoaded && !model.popup ? 'visible' : 'hidden' }}
                   tabIndex={-1}
                   aria-hidden="true"
                 />
-                <i className={isCorridor ? 'ifm-element-highlight-corredor' : 'ifm-element-highlight-parede'} style={{
+                {(!selected || isCorridor) && <i className={isCorridor ? 'ifm-element-highlight-corredor' : 'ifm-element-highlight-parede'} style={{
                   left: `${Number(model.x) || 0}%`, top: `${Number(model.y) || 0}%`,
                   width: model.direcao === 'h'
                     ? `${Math.max(.25, Number(model.comprimento) || 1)}%`
@@ -272,7 +283,7 @@ function ElementManager({ type, mode }) {
                     minHeight: 0,
                     transform: 'none',
                   }),
-                }} />
+                }} />}
                 <span className="ifm-element-preview-label">{model.popup ? `Pop-up: ${popupLabel(model.popup)}` : model.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span>
               </div>
             </div>
