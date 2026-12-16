@@ -1,0 +1,262 @@
+import { useEffect, useMemo, useState } from 'react';
+
+const KEY = 'ifm-admin-map-elements';
+const EMPTY = { corredor: [], parede: [], popup: [] };
+const PHRASE = 'eu estou ciente dos riscos e falei com os outros administradores, por fim concordamos em restaurar o site às configurações de fábrica, o que significa fazer ele voltar a ser o que era em 2026';
+
+function readSaved() {
+  try {
+    const value = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+    return { ...EMPTY, ...value };
+  } catch {
+    return { ...EMPTY };
+  }
+}
+
+function normal(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+function popupLabel(id) {
+  return String(id || '').split('/').pop().replace(/\.png$/i, '').replace(/[-_]/g, ' ');
+}
+
+function sourceElements(type, source) {
+  const result = [];
+  if (type === 'corredor') {
+    const add = (items, floor, prefix) => (items || []).forEach((item, index) => {
+      if (!item || item.cor !== 'escura') return;
+      const horizontal = Number(item.w) >= Number(item.h);
+      result.push({
+        id: `corredor-original-${prefix}-${index}`,
+        nome: item.nome || `Corredor ${index + 1}`,
+        andar: floor, x: Number(item.x) || 0, y: Number(item.y) || 0,
+        comprimento: Number(horizontal ? item.w : item.h) || 1,
+        espessura: Number(horizontal ? item.h : item.w) || 1.2,
+        direcao: horizontal ? 'h' : 'v', origem: 'original',
+        indiceOriginal: index, fonte: prefix,
+      });
+    };
+    add(source.salasTerreo, 'terreo', 'terreo');
+    add(source.salasPrimeiroAndar, 'primeiro', 'primeiro');
+    Object.entries(source.quadradinhosDosPopups || {}).forEach(([popup, items]) => {
+      (items || []).forEach((item, index) => {
+        if (!item || item.cor !== 'escura') return;
+        const horizontal = Number(item.w) >= Number(item.h);
+        result.push({
+          id: `corredor-original-popup-${popup}-${index}`,
+          nome: item.nome || `Corredor — ${popupLabel(popup)}`,
+          andar: 'terreo', popup, x: Number(item.x) || 0, y: Number(item.y) || 0,
+          comprimento: Number(horizontal ? item.w : item.h) || 1,
+          espessura: Number(horizontal ? item.h : item.w) || 1.2,
+          direcao: horizontal ? 'h' : 'v', origem: 'original',
+          indiceOriginal: index, fonte: 'popup',
+        });
+      });
+    });
+  } else {
+    const add = (items, floor, prefix) => (items || []).forEach((item, index) => result.push({
+      ...item, id: `parede-original-${prefix}-${index}`,
+      nome: `Parede do ${floor === 'terreo' ? 'térreo' : '1º andar'} ${index + 1}`,
+      andar: floor, origem: 'original', indiceOriginal: index, fonte: prefix,
+    }));
+    add(source.paredesTerreo, 'terreo', 'terreo');
+    add(source.paredesPrimeiroAndar, 'primeiro', 'primeiro');
+    Object.entries(source.paredesDosPopups || {}).forEach(([popup, items]) =>
+      (items || []).forEach((item, index) => result.push({
+        ...item, id: `parede-original-popup-${popup}-${index}`,
+        nome: `Parede ${index + 1} — ${popupLabel(popup)}`,
+        andar: 'terreo', popup, origem: 'original', indiceOriginal: index, fonte: 'popup',
+      })),
+    );
+  }
+  const saved = readSaved()[type] || [];
+  const byId = new Map(result.map((item) => [item.id, item]));
+  saved.forEach((item) => { if (item?.id) byId.set(item.id, { ...(byId.get(item.id) || {}), ...item }); });
+  return [...byId.values()].filter((item) => !item._deleted);
+}
+
+function ElementManager({ type, mode }) {
+  const isCorridor = type === 'corredor';
+  const noun = isCorridor ? 'corredor' : 'parede';
+  const plural = isCorridor ? 'corredores' : 'paredes';
+  const [items, setItems] = useState([]);
+  const [source, setSource] = useState({});
+  const [selected, setSelected] = useState(null);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('todos');
+  const [popupFilter, setPopupFilter] = useState('');
+  const [message, setMessage] = useState('');
+  const [model, setModel] = useState(null);
+
+  function refresh() {
+    const frame = document.getElementById('legacy-site-frame');
+    const data = frame?.contentWindow?.IFMAdminSource || {};
+    setSource(data);
+    setItems(sourceElements(type, data));
+  }
+
+  useEffect(() => { refresh(); }, [type]);
+
+  const popups = useMemo(() => {
+    const ids = new Set([
+      ...Object.keys(source.quadradinhosDosPopups || {}),
+      ...Object.keys(source.paredesDosPopups || {}),
+    ]);
+    (readSaved().popup || []).forEach((item) => { if (item?.id && !item._deleted) ids.add(item.id); });
+    return [...ids].sort((a, b) => popupLabel(a).localeCompare(popupLabel(b), 'pt-BR'));
+  }, [source]);
+
+  const filtered = useMemo(() => items.filter((item) => {
+    const place = item.popup ? 'popup' : item.andar;
+    const text = normal(`${item.nome} ${item.popup ? popupLabel(item.popup) : item.andar}`);
+    return (filter === 'todos' || filter === place) &&
+      (!popupFilter || item.popup === popupFilter) &&
+      (!normal(query) || text.includes(normal(query)));
+  }), [items, filter, popupFilter, query]);
+
+  function startNew() {
+    setSelected(null);
+    setModel({
+      nome: '', andar: 'terreo', popup: '', x: '10', y: '10',
+      comprimento: '5', espessura: '1.2', direcao: 'h',
+    });
+    setMessage('');
+  }
+
+  function open(item) {
+    setSelected(item);
+    setModel({
+      ...item,
+      popup: item.popup || '',
+      x: String(item.x ?? 0), y: String(item.y ?? 0),
+      comprimento: String(item.comprimento ?? 1),
+      espessura: String(item.espessura ?? 1.2),
+    });
+    setMessage('');
+  }
+
+  function save(event) {
+    event.preventDefault();
+    if (!model.nome.trim()) { setMessage('Informe um nome para o elemento.'); return; }
+    const numbers = ['x', 'y', 'comprimento', ...(isCorridor ? ['espessura'] : [])];
+    if (numbers.some((key) => !Number.isFinite(Number(model[key])) ||
+      ((key === 'comprimento' || key === 'espessura') && Number(model[key]) <= 0))) {
+      setMessage('Confira as medidas. Comprimento e espessura precisam ser maiores que zero.');
+      return;
+    }
+    if (model.popup && !popups.includes(model.popup)) { setMessage('Selecione um pop-up válido.'); return; }
+    const all = readSaved();
+    const next = {
+      ...model, x: Number(model.x), y: Number(model.y),
+      comprimento: Number(model.comprimento), espessura: Number(model.espessura),
+      id: selected?.id || `ifm-${type}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      origem: selected?.origem || 'local',
+    };
+    if (selected?.origem === 'original') {
+      next._editedLocal = true;
+      next.indiceOriginal = selected.indiceOriginal;
+      next.fonte = selected.fonte;
+    }
+    const index = all[type].findIndex((item) => item.id === next.id);
+    if (index >= 0) all[type][index] = next;
+    else all[type].push(next);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(all));
+      const frame = document.getElementById('legacy-site-frame');
+      frame?.contentWindow?.location.reload();
+      setMessage(`O ${noun} foi salvo neste dispositivo. O Supabase não foi alterado.`);
+      setModel(null);
+      setSelected(null);
+      refresh();
+    } catch (error) {
+      setMessage(`Não foi possível salvar: ${error.message || String(error)}`);
+    }
+  }
+
+  function remove() {
+    if (!selected || !window.confirm(`Deseja realmente deletar este ${noun}?`)) return;
+    const all = readSaved();
+    all[type] = all[type].filter((item) => item.id !== selected.id);
+    if (selected.origem === 'original') all[type].push({ ...selected, _deleted: true });
+    localStorage.setItem(KEY, JSON.stringify(all));
+    document.getElementById('legacy-site-frame')?.contentWindow?.location.reload();
+    setModel(null);
+    setSelected(null);
+    setMessage(`O ${noun} foi removido deste dispositivo.`);
+    refresh();
+  }
+
+  if (model) {
+    const floor = model.popup ? 'Térreo' : model.andar === 'primeiro' ? '1º andar' : 'Térreo';
+    return (
+      <section aria-label={`Formulário de ${noun}`}>
+        <form onSubmit={save}>
+          <p className="ifm-dica">As medidas são porcentagens do mapa. X e Y indicam o canto superior esquerdo. A alteração fica salva apenas neste dispositivo.</p>
+          <div className="ifm-geo-corpo">
+            <div className="ifm-prev-caixa">
+              <div className="ifm-element-preview" style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? '3375 / 6000' : '2047 / 2400' }}>
+                <span className="ifm-element-preview-label">{model.popup ? `Pop-up: ${popupLabel(model.popup)}` : `Mapa do ${floor.toLowerCase()}`}</span>
+                <i style={{
+                  left: `${Number(model.x) || 0}%`, top: `${Number(model.y) || 0}%`,
+                  width: `${Math.max(.2, Number(model.comprimento) || 1)}%`,
+                  height: isCorridor ? `${Math.max(.2, Number(model.espessura) || 1)}%` : '2px',
+                  transform: model.direcao === 'v' ? 'rotate(90deg)' : 'none',
+                }} />
+              </div>
+            </div>
+            <div className="ifm-geo-campos">
+              <fieldset className="ifm-bloco">
+                <legend>Identificação e posição</legend>
+                <label className="ifm-campo"><span>Nome</span><input value={model.nome} onChange={(e) => setModel({ ...model, nome: e.target.value })} required /></label>
+                <div className="ifm-grade largo">
+                  <label className="ifm-campo"><span>Andar</span><select value={model.andar} onChange={(e) => setModel({ ...model, andar: e.target.value, popup: '' })}><option value="terreo">Térreo</option><option value="primeiro">1º andar</option></select></label>
+                  <label className="ifm-campo"><span>X (%)</span><input type="number" step="any" value={model.x} onChange={(e) => setModel({ ...model, x: e.target.value })} required /></label>
+                  <label className="ifm-campo"><span>Y (%)</span><input type="number" step="any" value={model.y} onChange={(e) => setModel({ ...model, y: e.target.value })} required /></label>
+                  <label className="ifm-campo"><span>Comprimento (%)</span><input type="number" min="0.1" step="any" value={model.comprimento} onChange={(e) => setModel({ ...model, comprimento: e.target.value })} required /></label>
+                  {isCorridor && <label className="ifm-campo"><span>Espessura (%)</span><input type="number" min="0.1" step="any" value={model.espessura} onChange={(e) => setModel({ ...model, espessura: e.target.value })} required /></label>}
+                  <label className="ifm-campo"><span>Direção do comprimento</span><select value={model.direcao} onChange={(e) => setModel({ ...model, direcao: e.target.value })}><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
+                  <label className="ifm-campo"><span>Pop-up (opcional)</span><select value={model.popup} onChange={(e) => setModel({ ...model, popup: e.target.value })}><option value="">Mapa geral / andar</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+          {message && <div className="ifm-tela-aviso" role="status">{message}</div>}
+          <div className="ifm-rodape-botoes" style={{ marginTop: 14 }}>
+            <button className="ifm-btn ifm-verde" type="submit">Salvar</button>
+            {selected && <button className="ifm-btn ifm-perigo" type="button" onClick={remove}>Deletar {noun}</button>}
+            <button className="ifm-btn ifm-neutro" type="button" onClick={() => setModel(null)}>Voltar</button>
+          </div>
+        </form>
+      </section>
+    );
+  }
+
+  return (
+    <section aria-label={`Lista de ${plural}`}>
+      {mode === 'create' ? (
+        <button className="ifm-btn ifm-verde" type="button" onClick={startNew}>+ Criar {noun}</button>
+      ) : (
+        <>
+          <div className="ifm-busca-linha">
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Pesquisar ${noun} ou local...`} />
+          </div>
+          <div className="ifm-filtros">
+            {[
+              ['todos', `Todos (${items.length})`],
+              ['terreo', `Térreo (${items.filter((x) => !x.popup && x.andar === 'terreo').length})`],
+              ['primeiro', `1º andar (${items.filter((x) => !x.popup && x.andar === 'primeiro').length})`],
+              ['popup', `Pop-ups (${items.filter((x) => x.popup).length})`],
+            ].map(([value, label]) => <button key={value} type="button" className="ifm-chip" aria-pressed={filter === value} onClick={() => { setFilter(value); if (value !== 'popup') setPopupFilter(''); }}>{label}</button>)}
+          </div>
+          {filter === 'popup' && <label className="ifm-campo" style={{ marginTop: 12 }}><span>Pop-up específico</span><select value={popupFilter} onChange={(e) => setPopupFilter(e.target.value)}><option value="">Todos os pop-ups</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>}
+          <p className="ifm-contagem">{filtered.length} {filtered.length === 1 ? 'resultado' : 'resultados'}</p>
+          {filtered.length ? <ul className="ifm-lista">{filtered.map((item) => <li key={item.id}><button className="ifm-sala" type="button" onClick={() => open(item)}><span className="ifm-sala-nome">{item.nome}</span><span className="ifm-tag">{item.popup ? `Pop-up · ${popupLabel(item.popup)}` : item.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span></button></li>)}</ul> : <p className="ifm-vazio">Nenhum {noun} encontrado.</p>}
+        </>
+      )}
+      {message && <div className="ifm-tela-aviso" role="status">{message}</div>}
+    </section>
+  );
+}
+
+export default ElementManager;
