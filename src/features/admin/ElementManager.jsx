@@ -77,7 +77,7 @@ function sourceElements(type, source) {
     const merged = { ...(byId.get(item.id) || {}), ...item };
     // A segunda parede original da cantina coincide com a borda inferior.
     // Mantém registros antigos do dispositivo dentro da área visível.
-    if (type === 'parede' && item.id === 'parede-original-popup-imagens/cantina.png-1' && Number(merged.y) >= 100) merged.y = 99.8;
+    if (type === 'parede' && item.id === 'parede-original-popup-imagens/cantina.png-1' && Number(merged.y) >= 98.8) merged.y = 98.8;
     byId.set(item.id, merged);
   });
   return [...byId.values()].filter((item) => !item._deleted);
