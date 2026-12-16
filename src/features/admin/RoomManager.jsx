@@ -731,14 +731,27 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   const [filtro, setFiltro] = useState('todas');
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(true);
-  const [salaSelecionada, setSalaSelecionada] = useState(null);
-  const [modelo, setModelo] = useState(null);
+  // Na criação, o formulário nasce pronto no primeiro render. Assim a tela
+  // não depende de um efeito posterior nem da leitura dos mapas para abrir.
+  const [salaSelecionada, setSalaSelecionada] = useState(() => (
+    mode === 'create'
+      ? { nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [], _new: true }
+      : null
+  ));
+  const [modelo, setModelo] = useState(() => (
+    mode === 'create'
+      ? modeloDaSala({ nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] })
+      : null
+  ));
   const [aba, setAba] = useState('terreo');
   const [indices, setIndices] = useState({});
-  const [modeloOriginal, setModeloOriginal] = useState(null);
+  const [modeloOriginal, setModeloOriginal] = useState(() => (
+    mode === 'create'
+      ? structuredClone(modeloDaSala({ nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] }))
+      : null
+  ));
   const [mensagemAcao, setMensagemAcao] = useState('');
   const [criandoNova, setCriandoNova] = useState(mode === 'create');
-  const [criacaoIniciada, setCriacaoIniciada] = useState(false);
 
   const alteracoesPendentes = Boolean(
     modelo && modeloOriginal && JSON.stringify(modelo) !== JSON.stringify(modeloOriginal)
@@ -901,18 +914,8 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   }, []);
 
   useEffect(() => {
-    // A tela de criação não precisa esperar o carregamento dos dois mapas.
-    // Os dados de referência são anexados assim que ficam disponíveis.
-    if (mode !== 'create' || salaSelecionada || criacaoIniciada) return;
-    const salaNova = { nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] };
-    const inicial = modeloDaSala(salaNova);
-    setSalaSelecionada({ ...salaNova, _new: true });
-    setModelo(inicial);
-    setModeloOriginal(structuredClone(inicial));
-    setCriandoNova(true);
-    setCriacaoIniciada(true);
-    onDetailChange?.(true);
-  }, [mode, salaSelecionada, criacaoIniciada, onDetailChange]);
+    if (mode === 'create') onDetailChange?.(true);
+  }, [mode, onDetailChange]);
 
   const salasFiltradas = useMemo(() => {
     const termo = normalizar(busca);
