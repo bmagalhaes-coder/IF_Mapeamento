@@ -1430,24 +1430,24 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                         nomeSala={salaSelecionada.nome}
                       />
                       <div className="ifm-geo-campos">
-                        <div className="ifm-geo-editor-grid">
-                          {config.popup && (
-                            <label className="ifm-campo ifm-geo-popup-field">
-                              <span>Pop-up</span>
-                              <select
-                                value={item.popup || ''}
-                                onChange={(event) => atualizarGeo(
-                                  categoria, indice, 'popup', event.target.value,
-                                )}
-                              >
-                                <option value="">Selecione um pop-up</option>
-                                {popups.map((id) => (
-                                  <option value={id} key={id}>{nomePopup(id)}</option>
-                                ))}
-                              </select>
-                            </label>
-                          )}
+                        {config.popup && (
+                          <label className="ifm-campo">
+                            <span>Pop-up</span>
+                            <select
+                              value={item.popup || ''}
+                              onChange={(event) => atualizarGeo(
+                                categoria, indice, 'popup', event.target.value,
+                              )}
+                            >
+                              <option value="">Selecione um pop-up</option>
+                              {popups.map((id) => (
+                                <option value={id} key={id}>{nomePopup(id)}</option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
 
+                        <div className="ifm-grade">
                           {[
                             ['x', 'X (%)'],
                             ['y', 'Y (%)'],
@@ -1457,7 +1457,6 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                           ].map(([campo, titulo]) => (
                             <Campo
                               key={campo}
-                              className={`ifm-geo-field ifm-geo-${campo}`}
                               titulo={titulo}
                               tipo="number"
                               valor={item[campo]}
@@ -1504,7 +1503,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
                       </div>
                     </div>
 
-                    <div className="ifm-rodape-botoes ifm-geo-acoes" style={{ marginTop: 12 }}>
+                    <div className="ifm-rodape-botoes" style={{ marginTop: 12 }}>
                       <button
                         type="button"
                         className="ifm-btn ifm-neutro ifm-mini"
