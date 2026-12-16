@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import PopupCreator from './PopupCreator';
 
 const ELEMENTS_KEY = 'ifm-admin-map-elements';
@@ -39,6 +39,8 @@ function validNumber(value, min, max) {
 function PopupManager({ role, onDirtyChange }) {
   const [options, setOptions] = useState([]);
   const [selectedId, setSelectedId] = useState('');
+  const [busca, setBusca] = useState('');
+  const [filtro, setFiltro] = useState('todas');
   const [model, setModel] = useState(null);
   const [initial, setInitial] = useState(null);
   const [message, setMessage] = useState('');
@@ -54,17 +56,35 @@ function PopupManager({ role, onDirtyChange }) {
       ...Object.keys(source.botoesDosPopups || {}),
       ...Object.keys(source.proporcaoRecortes || {}),
     ]);
+    const triggers = read(TRIGGER_KEY);
     const custom = (Array.isArray(saved.popup) ? saved.popup : [])
       .filter((item) => item?.id && !item._deleted);
+    const customById = new Map(custom.map((item) => [item.id, item]));
     const list = [
       ...[...originals].filter((id) => !deleted[id]).map((id) => ({
-        id, nome: read(TRIGGER_KEY)[id]?.nome || labelFor(id), original: true,
+        id,
+        nome: triggers[id]?.nome || labelFor(id),
+        andar: triggers[id]?.andar || customById.get(id)?.andar || 'terreo',
+        original: true,
       })),
-      ...custom.map((item) => ({ id: item.id, nome: item.nome || 'Pop-up', original: false })),
+      ...custom.map((item) => ({ id: item.id, nome: item.nome || 'Pop-up', andar: item.andar || 'terreo', original: false })),
     ];
     setOptions(list.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
   }, []);
 
+  const popupsFiltrados = useMemo(() => {
+    const termo = String(busca || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    return options.filter((item) => {
+      const nome = String(item.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      return (!termo || nome.includes(termo)) && (filtro === 'todas' || item.andar === filtro);
+    });
+  }, [options, busca, filtro]);
+
+  const quantidadesFiltros = useMemo(() => ({
+    todas: options.length,
+    terreo: options.filter((item) => item.andar === 'terreo').length,
+    primeiro: options.filter((item) => item.andar === 'primeiro').length,
+  }), [options]);
   const updateDraft = useCallback((draft) => setModel(draft), []);
 
   const dirty = Boolean(model && initial && JSON.stringify(model) !== JSON.stringify(initial));
@@ -244,18 +264,31 @@ function PopupManager({ role, onDirtyChange }) {
     <section aria-label="Editar pop-ups">
       {!model ? (
         <>
-          <p className="ifm-dica">Escolha o pop-up que deseja editar. As alterações e exclusões serão salvas somente neste dispositivo.</p>
-          {options.length ? (
+          <p className="ifm-dica">Pesquise e filtre por andar para escolher o pop-up que deseja editar. As alterações e exclusões serão salvas somente neste dispositivo.</p>
+          <div className="ifm-busca-linha">
+            <input type="search" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Pesquisar pop-up..." aria-label="Pesquisar pop-up" />
+            <div className="ifm-filtros">
+              {[
+                ['todas', `Todas (${quantidadesFiltros.todas})`],
+                ['terreo', `Térreo (${quantidadesFiltros.terreo})`],
+                ['primeiro', `1º andar (${quantidadesFiltros.primeiro})`],
+              ].map(([valor, titulo]) => (
+                <button type="button" key={valor} className={`ifm-chip ${valor === 'terreo' ? 'ifm-chip-terreo' : ''} ${valor === 'primeiro' ? 'ifm-chip-primeiro' : ''}`} aria-pressed={filtro === valor} onClick={() => setFiltro(valor)}>{titulo}</button>
+              ))}
+            </div>
+          </div>
+          {popupsFiltrados.length ? (
             <ul className="ifm-lista">
-              {options.map((item) => (
+              {popupsFiltrados.map((item) => (
                 <li key={item.id}>
                   <button type="button" className="ifm-sala" onClick={() => abrir(item.id)}>
                     <span className="ifm-sala-nome">{item.nome}</span>
+                    <span className={`ifm-tag ${item.andar === 'primeiro' ? 'ifm-tag-primeiro' : 'ifm-tag-terreo'}`}>{item.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span>
                   </button>
                 </li>
               ))}
             </ul>
-          ) : <p className="ifm-vazio">Nenhum pop-up disponível neste dispositivo.</p>}
+          ) : <p className="ifm-vazio">{options.length ? 'Nenhum pop-up corresponde à pesquisa ou ao andar selecionado.' : 'Nenhum pop-up disponível neste dispositivo.'}</p>}
           {message && <div className="ifm-tela-aviso" role="status">{message}</div>}
         </>
       ) : (
@@ -266,13 +299,6 @@ function PopupManager({ role, onDirtyChange }) {
             onSave={save}
             onDraftChange={updateDraft}
             resetSignal={resetSignal}
-            onCancel={() => {
-              if (dirty && !window.confirm('Há alterações não salvas. Sair agora descartará essas alterações. Deseja continuar?')) return;
-              setModel(null);
-              setInitial(null);
-              setSelectedId('');
-              onDirtyChange?.(false);
-            }}
           />
           <div className="ifm-rodape-botoes">
             <button type="button" className="ifm-btn ifm-neutro" onClick={reset}>Redefinir</button>
