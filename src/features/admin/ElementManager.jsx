@@ -305,7 +305,7 @@ function ElementManager({ type, mode }) {
                     transform: 'none',
                   }),
                 }} />}
-                <span className="ifm-element-preview-label">{model.popup ? `Pop-up: ${popupLabel(model.popup)}` : model.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span>
+                {(model.popup || model.andar === 'primeiro') && <span className="ifm-element-preview-label">{model.popup ? `Pop-up: ${popupLabel(model.popup)}` : '1º andar'}</span>}
               </div>
             </div>
             <div className="ifm-geo-campos">
