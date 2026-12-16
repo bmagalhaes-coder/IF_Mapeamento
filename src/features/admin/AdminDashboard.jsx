@@ -128,6 +128,14 @@ function AdminDashboard({ role, onClose }) {
   }
 
   function handleMenuItem(index) {
+    if (index === 1) {
+      setPendingFeature('');
+      setRoomDetailOpen(true);
+      setRoomDirty(false);
+      setScreen('room-create');
+      return;
+    }
+
     if (index === 2) {
       setPendingFeature('');
       setScreen('popup-create');
@@ -189,7 +197,7 @@ function AdminDashboard({ role, onClose }) {
               aria-label="Voltar"
               onClick={() => {
                 if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Voltar agora descartará essas alterações. Deseja continuar?')) return;
-                if (screen === 'rooms' && roomDetailOpen) {
+                if ((screen === 'rooms' || screen === 'room-create') && roomDetailOpen) {
                   setRoomBackSignal((valor) => valor + 1);
                   return;
                 }
@@ -205,7 +213,7 @@ function AdminDashboard({ role, onClose }) {
 
           <div className="ifm-topo-texto">
             <h2 id="ifm-admin-title">
-              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : 'Área administrativa'}
+              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'room-create' ? 'Criar nova sala' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : 'Área administrativa'}
             </h2>
             {screen !== 'users' && screen !== 'popup-create' && (
               <div id="ifm-admin-sub">
@@ -223,7 +231,7 @@ function AdminDashboard({ role, onClose }) {
             className="ifm-x ifm-fechar"
             aria-label="Fechar painel"
             onClick={() => {
-              if (screen === 'rooms' && roomDirty && !window.confirm('Você fez alterações na sala que ainda não foram salvas neste dispositivo. Fechar agora descartará essas alterações. Deseja continuar?')) return;
+              if ((screen === 'rooms' || screen === 'room-create') && roomDirty && !window.confirm('Você fez alterações na sala que ainda não foram salvas neste dispositivo. Fechar agora descartará essas alterações. Deseja continuar?')) return;
               if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Fechar agora descartará essas alterações. Deseja continuar?')) return;
               onClose();
             }}
@@ -238,7 +246,7 @@ function AdminDashboard({ role, onClose }) {
               <div className="ifm-escolhas">
                 {menuItems.map(([title, description], index) => {
                   const restricted = index === 9 || index === 10;
-                  const unavailable = ![0, 2, 3, 9, 11].includes(index);
+                  const unavailable = ![0, 1, 2, 3, 9, 11].includes(index);
 
                   return (
                     <button
@@ -297,12 +305,16 @@ function AdminDashboard({ role, onClose }) {
             <PopupManager role={role} onDirtyChange={setPopupDirty} />
           )}
 
-          {screen === 'rooms' && (
+          {(screen === 'rooms' || screen === 'room-create') && (
             <RoomManager
               backSignal={roomBackSignal}
+              mode={screen === 'room-create' ? 'create' : 'edit'}
               onDetailChange={(aberto) => {
                 setRoomDetailOpen(aberto);
-                if (!aberto) setRoomDirty(false);
+                if (!aberto) {
+                  setRoomDirty(false);
+                  if (screen === 'room-create') setScreen('menu');
+                }
               }}
               onDirtyChange={setRoomDirty}
             />
