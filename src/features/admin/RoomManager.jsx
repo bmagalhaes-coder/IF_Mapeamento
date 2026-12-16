@@ -706,9 +706,6 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
         )}
       </div>
 
-      <span className="ifm-mm-legenda" aria-hidden="true">
-        {titulo} — em verde, o que você está editando.
-      </span>
     </div>
   );
 }
@@ -1155,7 +1152,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
   if (salaSelecionada && modelo) {
     return (
       <section aria-label="Editar sala">
-        <h2 style={{ marginTop: 0 }}>{salaSelecionada.nome}</h2>
+        <h2 className="ifm-room-editor-title">{salaSelecionada.nome}</h2>
         <p className="ifm-dica">
           As alterações desta tela ainda não são salvas. Estamos na etapa de conferência do formulário.
         </p>
@@ -1175,10 +1172,10 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
               placeholder="Ex.: Sala 41 - Bloco A - Térreo"
               onChange={(valor) => atualizar(['local'], valor)}
             />
+            <small className="ifm-dica ifm-room-linebreak-note">
+              A quebra de linha no nome é destinada aos botões verdes do mapa, adicione ela para mudar a forma como os nomes vão aparecer nos seus respectivos botões.
+            </small>
           </div>
-          <small className="ifm-dica">
-            A quebra de linha no nome é destinada aos botões verdes do mapa, adicione ela para mudar a forma como os nomes vão aparecer nos seus respectivos botões.
-          </small>
         </fieldset>
 
         <fieldset className="ifm-bloco">
@@ -1568,11 +1565,6 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
           ))}
         </div>
       </div>
-
-      <p className="ifm-contagem">
-        {quantidadeExibida}{' '}
-        {quantidadeExibida === 1 ? 'sala encontrada' : 'salas encontradas'}
-      </p>
 
       {salasFiltradas.length === 0 ? (
         <p className="ifm-vazio">Nenhuma sala corresponde à pesquisa.</p>
