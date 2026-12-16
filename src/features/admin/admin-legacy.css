@@ -952,3 +952,58 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
 #ifm-admin-panel header.ifm-topo .ifm-voltar-glyph {
   font-size: 28px;
 }
+
+
+
+/* Ações do editor de pop-ups: salvar, redefinir e excluir ficam agrupados
+   numa única faixa, com a confirmação de salvamento separada abaixo. */
+#ifm-admin-panel .ifm-popup-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 18px 0 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linha);
+}
+#ifm-admin-panel .ifm-popup-acoes .ifm-btn {
+  min-width: 142px;
+  min-height: 39px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+#ifm-admin-panel .ifm-popup-acoes .ifm-verde {
+  order: 0;
+}
+#ifm-admin-panel .ifm-popup-acoes .ifm-neutro {
+  order: 1;
+}
+#ifm-admin-panel .ifm-popup-acoes .ifm-perigo {
+  order: 2;
+}
+#ifm-admin-panel .ifm-popup-manager-status {
+  margin: 12px 0 0;
+  padding: 11px 14px;
+  border-color: var(--verde);
+  background: var(--verde-claro);
+  color: var(--texto);
+  text-align: center;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media(max-width:520px) {
+  #ifm-admin-panel .ifm-popup-acoes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #ifm-admin-panel .ifm-popup-acoes .ifm-btn {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+  #ifm-admin-panel .ifm-popup-acoes .ifm-verde {
+    grid-column: 1 / -1;
+  }
+}
