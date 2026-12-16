@@ -120,6 +120,7 @@ function PopupCreator({ role, onCancel }) {
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [previaCarregada, setPreviaCarregada] = useState(false);
 
   const dimensoesPreview = useMemo(() => {
     const w = Math.max(1, Number(largura) || 320);
@@ -294,6 +295,7 @@ function PopupCreator({ role, onCancel }) {
         <fieldset className="ifm-bloco">
           <legend>Identificação</legend>
 
+          <div className="ifm-popup-identificacao-grade">
           <label className="ifm-campo">
             <span>Nome do pop-up</span>
             <input
@@ -306,8 +308,7 @@ function PopupCreator({ role, onCancel }) {
             />
           </label>
 
-          <div className="ifm-grade" style={{ marginTop: 12 }}>
-            <label className="ifm-campo">
+          <label className="ifm-campo">
               <span>Andar</span>
               <select
                 value={andar}
@@ -335,7 +336,11 @@ function PopupCreator({ role, onCancel }) {
               key={andar}
               title={`Prévia real do mapa: ${andar === 'terreo' ? 'térreo' : 'primeiro andar'}`}
               src={enderecoPrevia}
-              onLoad={(event) => prepararDocumentoPrevia(event.currentTarget)}
+              style={{ visibility: previaCarregada ? 'visible' : 'hidden' }}
+              onLoad={(event) => {
+                prepararDocumentoPrevia(event.currentTarget);
+                setPreviaCarregada(true);
+              }}
               tabIndex={-1}
               aria-hidden="true"
             />
@@ -427,8 +432,7 @@ function PopupCreator({ role, onCancel }) {
           <legend>Dimensões e formato da janela</legend>
 
           <p className="ifm-dica">
-            Estas medidas definem a janela aberta após o clique,
-            não a área clicável no mapa.
+            Estas medidas definem as medidas da janela aberta após o usuário clicar no botão invisível, não a área clicável no mapa.
           </p>
 
           <label className="ifm-campo">
