@@ -199,7 +199,7 @@ function AdminDashboard({ role, onClose }) {
                 setPendingFeature('');
               }}
             >
-              ‹
+              <span className="ifm-voltar-glyph">‹</span>
             </button>
           )}
 
@@ -228,7 +228,7 @@ function AdminDashboard({ role, onClose }) {
               onClose();
             }}
           >
-            ×
+            <span className="ifm-fechar-glyph">×</span>
           </button>
         </header>
 
