@@ -42,7 +42,6 @@ function AdminDashboard({ role, onClose }) {
   const [roomBackSignal, setRoomBackSignal] = useState(0);
   const [roomDirty, setRoomDirty] = useState(false);
   const [popupDirty, setPopupDirty] = useState(false);
-  const [roomDirty, setRoomDirty] = useState(false);
 
   async function loadUsers() {
     setLoadingUsers(true);
