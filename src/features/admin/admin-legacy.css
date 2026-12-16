@@ -1277,3 +1277,13 @@ body.modo-escuro #ifm-admin-panel .ifm-reset-agreement {
     padding: 10px;
   }
 }
+
+
+/* Centraliza o título e o seletor visual de ancoragem da escala. */
+#ifm-admin-panel .ifm-campo:has(> .ifm-popup-anchor-grid) {
+  text-align: center;
+}
+#ifm-admin-panel .ifm-popup-anchor-grid {
+  margin-left: auto;
+  margin-right: auto;
+}
