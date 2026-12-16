@@ -190,7 +190,7 @@ function PopupManager({ role, onDirtyChange }) {
       const updated = { ...formValues, nome: formValues.nome.trim() };
       setModel(updated);
       setInitial(structuredClone(updated));
-      setOptions((current) => current.map((item) => item.id === formValues.id ? { ...item, nome: updated.nome } : item));
+      setOptions((current) => current.map((item) => item.id === formValues.id ? { ...item, nome: updated.nome, andar: updated.andar } : item));
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       setMessage('Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
