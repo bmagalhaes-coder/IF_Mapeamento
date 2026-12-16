@@ -52,6 +52,7 @@ function FactoryReset({ role }) {
       <fieldset className="ifm-bloco" style={{ marginTop: 16 }}>
         <legend>Confirmação obrigatória</legend>
         <p className="ifm-dica">Para continuar, confirme que está ciente dos riscos e que conversou com os outros administradores. Digite a frase abaixo exatamente como aparece:</p>
+        <blockquote className="ifm-reset-agreement">&gt; eu estou ciente dos riscos e falei com os outros administradores, por fim concordamos em restaurar o site às configurações de fábrica, o que significa fazer ele voltar a ser o que era em 2026</blockquote>
         <blockquote className="ifm-reset-phrase">{PHRASE}</blockquote>
         <label className="ifm-campo">
           <span>Frase de confirmação</span>
