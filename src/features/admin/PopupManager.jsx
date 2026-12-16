@@ -297,9 +297,9 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
             <input type="search" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Pesquisar pop-up..." aria-label="Pesquisar pop-up" />
             <div className="ifm-filtros">
               {[
-                ['todas', `Todas (${quantidadesFiltros.todas})`],
-                ['terreo', `Térreo (${quantidadesFiltros.terreo})`],
-                ['primeiro', `1º andar (${quantidadesFiltros.primeiro})`],
+                ['todas', 'Todas'],
+                ['terreo', 'Térreo'],
+                ['primeiro', '1º andar'],
               ].map(([valor, titulo]) => (
                 <button type="button" key={valor} className={`ifm-chip ${valor === 'terreo' ? 'ifm-chip-terreo' : ''} ${valor === 'primeiro' ? 'ifm-chip-primeiro' : ''}`} aria-pressed={filtro === valor} onClick={() => setFiltro(valor)}>{titulo}</button>
               ))}
