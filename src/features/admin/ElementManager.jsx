@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const KEY = 'ifm-admin-map-elements';
 const EMPTY = { corredor: [], parede: [], popup: [] };
@@ -121,7 +121,7 @@ function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null,
   } catch (error) { console.warn('Não foi possível preparar o mini mapa:', error); }
 }
 
-function ElementManager({ type, mode }) {
+function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
   const isCorridor = type === 'corredor';
   const noun = isCorridor ? 'corredor' : 'parede';
   const plural = isCorridor ? 'corredores' : 'paredes';
@@ -150,6 +150,15 @@ function ElementManager({ type, mode }) {
   }
 
   useEffect(() => { refresh(); }, [type]);
+  const previousBackSignal = useRef(backSignal);
+  useEffect(() => { onDetailChange?.(mode === 'edit' && Boolean(model)); }, [model, mode, onDetailChange]);
+  useEffect(() => {
+    if (previousBackSignal.current === backSignal) return;
+    previousBackSignal.current = backSignal;
+    if (!model || mode !== 'edit') return;
+    if (!window.confirm(`Descartar as alterações deste ${noun} e voltar à listagem?`)) return;
+    setModel(null); setSelected(null); setMessage(''); setPreviewLoaded(false);
+  }, [backSignal, model, mode, noun]);
   useEffect(() => {
     if (!model || !previewLoaded) return;
     const iframe = document.querySelector('.ifm-element-map-preview iframe');
@@ -288,15 +297,18 @@ function ElementManager({ type, mode }) {
           <div className="ifm-geo-corpo">
             <div className="ifm-prev-caixa">
               <div className={`ifm-element-map-preview ${model.andar === 'terreo' && !model.popup ? 'ifm-element-map-preview--terreo' : ''}`} style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? (window.matchMedia('(min-width: 780px)').matches ? '6000 / 3375' : '3375 / 6000') : '2047 / 2400' }}>
-                <iframe
-                  key={model.andar}
-                  title={`Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
-                  src={model.andar === 'primeiro' ? '/legacy/primeiro_andar.html' : '/legacy/index.html'}
-                  onLoad={(event) => { prepararMiniMapa(event.currentTarget, type, selected, model); setPreviewLoaded(true); }}
-                  style={{ visibility: previewLoaded && !model.popup ? 'visible' : 'hidden' }}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                />
+                {model.popup ? (
+                  <img src={`/legacy/${String(model.popup).replace(/^\\/+/, '')}`}
+                    alt={`Mini mapa do pop-up ${popupLabel(model.popup)}`}
+                    style={{ display: 'block', width: '100%', height: '100%', objectFit: 'fill' }} />
+                ) : (
+                  <iframe key={model.andar}
+                    title={`Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
+                    src={model.andar === 'primeiro' ? '/legacy/primeiro_andar.html' : '/legacy/index.html'}
+                    onLoad={(event) => { prepararMiniMapa(event.currentTarget, type, selected, model); setPreviewLoaded(true); }}
+                    style={{ visibility: previewLoaded ? 'visible' : 'hidden' }}
+                    tabIndex={-1} aria-hidden="true" />
+                )}
                 {(!selected || selected.popup) && <i className={isCorridor ? 'ifm-element-highlight-corredor' : 'ifm-element-highlight-parede'} style={{
                   left: `${Number(model.x) || 0}%`, top: `${Number(model.y) || 0}%`,
                   width: model.direcao === 'h'
