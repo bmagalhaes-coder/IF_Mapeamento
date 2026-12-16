@@ -1454,3 +1454,90 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
   border-top-color: #16a34a !important;
   border-left-color: #16a34a !important;
 }
+
+
+/* Mini mapa geral do térreo: mesma escala dos editores de paredes/corredores,
+   com os controles organizados abaixo da prévia. */
+#ifm-admin-panel .ifm-geo--terreoSq .ifm-geo-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+#ifm-admin-panel .ifm-geo--terreoSq .ifm-prev-caixa {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+}
+#ifm-admin-panel .ifm-geo--terreoSq .ifm-mm {
+  width: min(100%, 480px) !important;
+  max-width: 480px;
+  max-height: none;
+  height: auto;
+  flex: 0 1 auto;
+}
+#ifm-admin-panel .ifm-geo--terreoSq .ifm-geo-campos {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-geo--terreoSq .ifm-mm {
+    width: min(100%, 430px) !important;
+    max-width: 430px;
+  }
+}
+
+/* Os mini mapas internos de pop-ups não podem ultrapassar a largura
+   disponível no cartão, mesmo quando a janela do editor é estreita. */
+#ifm-admin-panel .ifm-geo--popupSq,
+#ifm-admin-panel .ifm-geo--popupBtn,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-geo-corpo,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-geo-corpo,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-geo-corpo,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-geo-corpo {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-prev-caixa {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 280px;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-mm,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-mm,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-mm,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-mm {
+  box-sizing: border-box;
+  width: min(100%, 280px) !important;
+  max-width: 100%;
+  height: auto;
+  flex: 0 1 auto;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-geo-campos,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-geo-campos,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-geo-campos,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-geo-campos {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 180px;
+}
