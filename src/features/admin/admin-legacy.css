@@ -939,3 +939,9 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
     align-self: center;
   }
 }
+
+
+/* Aumenta somente o símbolo de retorno, mantendo o X inalterado. */
+#ifm-admin-panel header.ifm-topo .ifm-voltar-glyph {
+  font-size: 28px;
+}
