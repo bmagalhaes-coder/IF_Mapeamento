@@ -1475,8 +1475,8 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
   justify-content: center;
 }
 #ifm-admin-panel .ifm-geo--terreoSq .ifm-mm {
-  width: min(100%, 520px) !important;
-  max-width: 520px;
+  width: min(100%, 700px) !important;
+  max-width: 700px;
   max-height: none;
   height: auto;
   flex: 0 1 auto;
@@ -1490,8 +1490,8 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
 }
 @media(max-width:620px) {
   #ifm-admin-panel .ifm-geo--terreoSq .ifm-mm {
-    width: min(100%, 460px) !important;
-    max-width: 460px;
+    width: min(100%, 600px) !important;
+    max-width: 600px;
   }
 }
 
