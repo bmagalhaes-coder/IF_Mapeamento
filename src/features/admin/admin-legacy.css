@@ -634,3 +634,89 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
     "x y w"
     "h fs .";
 }
+
+
+/* Ajustes finais solicitados para os formulários de edição */
+#ifm-admin-panel .ifm-room-linebreak-note {
+  grid-column: 1;
+  justify-self: stretch;
+  text-align: justify;
+}
+#ifm-admin-panel .ifm-horarios-acoes {
+  justify-content: center;
+  width: 100%;
+  margin-inline: auto;
+}
+#ifm-admin-panel .ifm-horarios-acoes .ifm-btn,
+#ifm-admin-panel .ifm-horario-remove,
+#ifm-admin-panel .ifm-geo-acoes .ifm-btn {
+  min-height: 26px;
+  padding: 3px 7px;
+  font-size: 10.5px;
+  line-height: 1.15;
+}
+#ifm-admin-panel .ifm-geo-campos {
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid {
+  justify-content: center;
+  justify-items: center;
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo,
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo > span {
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid input,
+#ifm-admin-panel .ifm-geo-editor-grid select {
+  text-align: center;
+  text-align-last: center;
+}
+#ifm-admin-panel .ifm-bordas {
+  text-align: center;
+}
+#ifm-admin-panel .ifm-bordas > legend {
+  display: table;
+  margin-inline: auto;
+  text-align: center;
+}
+#ifm-admin-panel .ifm-bordas-lista {
+  justify-content: center;
+}
+#ifm-admin-panel .ifm-x:first-child {
+  font-size: 38px;
+  font-weight: 600;
+}
+#ifm-admin-panel .ifm-x:last-child {
+  font-size: 35px;
+  font-weight: 600;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-room-linebreak-note {
+    grid-column: 1;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "popup x"
+      "y y"
+      "w h"
+      "fs fs";
+    gap: 8px;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid:not(:has(.ifm-geo-popup-field)) {
+    grid-template-areas:
+      "x y"
+      "w h"
+      "fs fs";
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid .ifm-campo {
+    max-width: none;
+  }
+  #ifm-admin-panel .ifm-x:first-child {
+    font-size: 40px;
+  }
+  #ifm-admin-panel .ifm-x:last-child {
+    font-size: 37px;
+  }
+}
