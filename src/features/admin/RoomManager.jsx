@@ -1576,18 +1576,6 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
 
   return (
     <section aria-label="Listagem de salas">
-      <div className="ifm-rodape-botoes" style={{ marginBottom: 12 }}>
-        <button type="button" className="ifm-btn ifm-verde" onClick={() => {
-          const nova = { nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] };
-          const inicial = modeloDaSala(nova);
-          setSalaSelecionada({ ...nova, _new: true });
-          setModelo(inicial);
-          setModeloOriginal(structuredClone(inicial));
-          setCriandoNova(true);
-          setMensagemAcao('');
-          onDetailChange?.(true);
-        }}>+ Criar nova sala</button>
-      </div>
       <div className="ifm-busca-linha">
         <input
           type="search"
