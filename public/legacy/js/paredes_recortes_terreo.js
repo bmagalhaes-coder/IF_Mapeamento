@@ -21,8 +21,8 @@ const paredesDosPopups = {
 
     "imagens/cantina.png": [
       { x: 0, y: 0, comprimento: 100, direcao: "h" },
-      // Parede 2 — cantina: ligeiramente para dentro do recorte para não ser cortada.
-      { x: 0, y: 99.8, comprimento: 100, direcao: "h" },
+      // Parede 2 — cantina: posicionada dentro da imagem para não ser cortada pelo limite inferior.
+      { x: 0, y: 98.8, comprimento: 100, direcao: "h" },
       { x: 0, y: 55.7, comprimento: 4.5, direcao: "v" },
       { x: 99.89, y: 55.7, comprimento: 4.5, direcao: "v" },
     ],
@@ -94,7 +94,7 @@ function desenharParedesDoPopup(imagemSrc) {
           const edit = (saved.parede || []).find(it => it.id === id);
           if (edit && (edit._deleted || edit._movedLocal)) return;
           if (edit && edit._editedLocal) parede = { ...parede, x:edit.x, y:edit.y, comprimento:edit.comprimento, direcao:edit.direcao };
-          if (imagemSrc === 'imagens/cantina.png' && indiceOriginal === 1 && Number(parede.y) >= 100) parede = { ...parede, y: 99.8 };
+          if (imagemSrc === 'imagens/cantina.png' && indiceOriginal === 1 && Number(parede.y) >= 98.8) parede = { ...parede, y: 98.8 };
         } catch (_) { /* dados locais inválidos não devem interromper o mapa */ }
 
         camada.appendChild(criarDivParedePopup(parede));
