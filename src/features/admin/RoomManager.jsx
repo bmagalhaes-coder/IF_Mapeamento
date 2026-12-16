@@ -108,8 +108,9 @@ function nomePopup(id) {
 function andarPopup(id) {
   const personalizados = lerArmazenamento('ifm-admin-map-elements', {}).popup || [];
   const encontrado = personalizados.find((item) => item?.id === id);
+  const gatilhos = lerArmazenamento('ifm-admin-popup-triggers', {});
 
-  return encontrado?.andar || 'terreo';
+  return encontrado?.andar || gatilhos[id]?.andar || 'terreo';
 }
 
 function montarSalas(source) {
