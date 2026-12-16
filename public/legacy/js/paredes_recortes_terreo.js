@@ -21,7 +21,8 @@ const paredesDosPopups = {
 
     "imagens/cantina.png": [
       { x: 0, y: 0, comprimento: 100, direcao: "h" },
-      { x: 0, y: 100, comprimento: 100, direcao: "h" },
+      // Parede 2 — cantina: ligeiramente para dentro do recorte para não ser cortada.
+      { x: 0, y: 99.8, comprimento: 100, direcao: "h" },
       { x: 0, y: 55.7, comprimento: 4.5, direcao: "v" },
       { x: 99.89, y: 55.7, comprimento: 4.5, direcao: "v" },
     ],
