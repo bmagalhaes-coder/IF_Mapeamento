@@ -77,11 +77,10 @@ function sourceElements(type, source) {
 }
 
 
-function prepararMiniMapa(iframe, paredeSelecionada = null) {
+function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null, modeloAtual = null) {
   try {
     const doc = iframe.contentDocument;
     if (!doc?.head) return;
-    // O mini mapa mantém a aparência clara, independentemente do tema do painel.
     doc.body?.classList.remove('modo-escuro');
     let style = doc.getElementById('ifm-element-mini-map-style');
     if (!style) { style = doc.createElement('style'); style.id = 'ifm-element-mini-map-style'; doc.head.appendChild(style); }
@@ -93,17 +92,29 @@ function prepararMiniMapa(iframe, paredeSelecionada = null) {
       .mapa-wrapper.rotacionar { transform:none!important; transform-origin:center!important; }
       .ponto-mapa { pointer-events:none!important; }
       .tela-logo, .pesquisa, .andar-botoes, #modo-escuro-slot { display:none!important; }
+      .ifm-corredor-em-edicao { background:#25b84a!important; outline:1px solid #176b30!important; z-index:20!important; }
     `;
-    if (paredeSelecionada) {
-      const camada = doc.querySelector('.camada-paredes');
-      const paredes = camada ? [...camada.querySelectorAll('.parede-mapa')] : [];
-      let alvo = null;
-      if (paredeSelecionada.origem === 'original' && Number.isInteger(paredeSelecionada.indiceOriginal)) {
-        alvo = paredes[paredeSelecionada.indiceOriginal] || null;
-      } else {
-        alvo = paredes.find((el) => el.dataset.local === '1' && (el.title || '') === (paredeSelecionada.nome || '') && Math.abs((parseFloat(el.style.left) || 0) - (Number(paredeSelecionada.x) || 0)) < 0.02 && Math.abs((parseFloat(el.style.top) || 0) - (Number(paredeSelecionada.y) || 0)) < 0.02) || null;
+    if (!elementoSelecionado || elementoSelecionado.popup || !tipoElemento) return;
+    const n = (v) => Number.isFinite(parseFloat(v)) ? parseFloat(v) : 0;
+    const xb=n(elementoSelecionado.x), yb=n(elementoSelecionado.y), cb=n(elementoSelecionado.comprimento);
+    const db=elementoSelecionado.direcao||'h', eb=n(elementoSelecionado.espessura)||1.2;
+    const wb=db==='h'?cb:(tipoElemento==='corredor'?eb:0), hb=db==='v'?cb:(tipoElemento==='corredor'?eb:0);
+    const perto=(v, esperado)=>Math.abs(n(v)-esperado)<0.08;
+    let alvo=null;
+    if (tipoElemento==='parede') {
+      alvo=[...doc.querySelectorAll('.camada-paredes .parede-mapa')].find(el=>perto(el.style.left,xb)&&perto(el.style.top,yb)&&perto(el.style.width,wb)&&perto(el.style.height,hb))||null;
+      if(alvo){
+        alvo.classList.add('ifm-parede-em-edicao');
+        const x=modeloAtual?n(modeloAtual.x):xb, y=modeloAtual?n(modeloAtual.y):yb, comp=modeloAtual?n(modeloAtual.comprimento):cb, dir=modeloAtual?.direcao||db;
+        alvo.style.left=x+'%'; alvo.style.top=y+'%'; alvo.style.width=dir==='h'?comp+'%':'0%'; alvo.style.height=dir==='v'?comp+'%':'0%';
       }
-      if (alvo) alvo.classList.add('ifm-parede-em-edicao');
+    } else {
+      alvo=[...doc.querySelectorAll('.camada-salas .sala-mapa.sala-escura')].find(el=>perto(el.style.left,xb)&&perto(el.style.top,yb)&&perto(el.style.width,wb)&&perto(el.style.height,hb))||null;
+      if(alvo){
+        alvo.classList.add('ifm-corredor-em-edicao');
+        const x=modeloAtual?n(modeloAtual.x):xb, y=modeloAtual?n(modeloAtual.y):yb, comp=modeloAtual?n(modeloAtual.comprimento):cb, esp=modeloAtual?(n(modeloAtual.espessura)||1.2):eb, dir=modeloAtual?.direcao||db;
+        alvo.style.left=x+'%'; alvo.style.top=y+'%'; alvo.style.width=(dir==='h'?comp:esp)+'%'; alvo.style.height=(dir==='h'?esp:comp)+'%';
+      }
     }
   } catch (error) { console.warn('Não foi possível preparar o mini mapa:', error); }
 }
@@ -256,12 +267,12 @@ function ElementManager({ type, mode }) {
         <form onSubmit={save}>
           <div className="ifm-geo-corpo">
             <div className="ifm-prev-caixa">
-              <div className="ifm-element-map-preview" style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? '3375 / 6000' : '2047 / 2400' }}>
+              <div className={`ifm-element-map-preview ${model.andar === 'terreo' && !model.popup ? 'ifm-element-map-preview--terreo' : ''}`} style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? '3375 / 6000' : '2047 / 2400' }}>
                 <iframe
                   key={model.andar}
                   title={`Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
                   src={model.andar === 'primeiro' ? '/legacy/primeiro_andar.html' : '/legacy/index.html'}
-                  onLoad={(event) => { prepararMiniMapa(event.currentTarget, !isCorridor && selected ? selected : null); setPreviewLoaded(true); }}
+                  onLoad={(event) => { prepararMiniMapa(event.currentTarget, type, selected, model); setPreviewLoaded(true); }}
                   style={{ visibility: previewLoaded && !model.popup ? 'visible' : 'hidden' }}
                   tabIndex={-1}
                   aria-hidden="true"
