@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import PopupCreator from './PopupCreator';
 
 const ELEMENTS_KEY = 'ifm-admin-map-elements';
@@ -107,10 +107,6 @@ function PopupManager({ role, onDirtyChange }) {
     setModel(value);
     setInitial(structuredClone(value));
     setMessage('');
-  }
-
-  function update(field, value) {
-    setModel((current) => ({ ...current, [field]: value }));
   }
 
   function save(formValues = model) {
@@ -243,8 +239,6 @@ function PopupManager({ role, onDirtyChange }) {
       window.alert(`Não foi possível excluir o pop-up: ${error.message || String(error)}`);
     }
   }
-
-  const selected = useMemo(() => options.find((item) => item.id === selectedId), [options, selectedId]);
 
   return (
     <section aria-label="Editar pop-ups">
