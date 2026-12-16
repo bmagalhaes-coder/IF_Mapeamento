@@ -1387,3 +1387,41 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
 body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(:disabled) span {
   color: #edc3bf !important;
 }
+
+
+/* Nos editores de corredores e paredes, o mini mapa fica maior e
+   ocupa a primeira linha; identificação e posição ficam abaixo. */
+#ifm-admin-panel section[aria-label^="Formulário de"] > form > .ifm-geo-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+#ifm-admin-panel section[aria-label^="Formulário de"] > form > .ifm-geo-corpo > .ifm-prev-caixa {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+}
+#ifm-admin-panel section[aria-label^="Formulário de"] .ifm-element-map-preview {
+  width: min(100%, 340px);
+  max-width: 340px;
+  max-height: 440px;
+  flex: 0 1 auto;
+  margin-inline: auto;
+}
+#ifm-admin-panel section[aria-label^="Formulário de"] > form > .ifm-geo-corpo > .ifm-geo-campos {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  flex: 0 0 auto;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel section[aria-label^="Formulário de"] .ifm-element-map-preview {
+    width: min(100%, 320px);
+    max-width: 320px;
+    max-height: 400px;
+  }
+}
