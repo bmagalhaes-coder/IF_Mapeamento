@@ -659,3 +659,7 @@ if (typeof ifmAplicarPosicoes === "function") ifmAplicarPosicoes(botoesDosPopups
 
 window.IFMAdminSource = window.IFMAdminSource || {};
 window.IFMAdminSource.botoesDosPopups = botoesDosPopups;
+// Disponibiliza também os dados reais dos botões que abrem cada recorte,
+// usados pelo editor React para carregar posição e dimensões originais.
+window.IFMAdminSource.botoesparaverpopup = botoesparaverpopup;
+window.IFMAdminSource.proporcaoRecortes = proporcaoRecortes;
