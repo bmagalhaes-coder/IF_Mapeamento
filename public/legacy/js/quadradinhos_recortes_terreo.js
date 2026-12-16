@@ -170,14 +170,14 @@ function desenharQuadradinhosDoPopup(imagemSrc) {
     // Corredores novos vêm primeiro, para ficarem por baixo das salas (como os originais, que
     // ficam antes das salas no arquivo).
     const novos = salvos
-        .filter(it => it && it.origem !== "original" && !it._deleted && it.popup === imagemSrc)
+        .filter(it => it && (it.origem !== "original" || it._movedLocal) && !it._deleted && it.popup === imagemSrc)
         .map(it => ({ nome: it.nome || "corredor", cor: "escura", ...retanguloDoCorredorSalvo(it) }));
 
     const itens = novos.concat(lista.filter(sala => {
         // Corredor original deletado no editor: deixa de ser desenhado.
         if (!sala || sala.cor !== "escura" || sala._ifmIdx === undefined) return true;
         const edit = salvos.find(it => it && it.id === "corredor-original-popup-" + imagemSrc + "-" + sala._ifmIdx);
-        return !(edit && edit._deleted);
+        return !(edit && (edit._deleted || edit._movedLocal));
     }).map(sala => {
         // Corredor original editado: troca nome e medidas pelas salvas.
         if (!sala || sala.cor !== "escura" || sala._ifmIdx === undefined) return sala;
