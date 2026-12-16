@@ -33,6 +33,8 @@ function prepararDocumentoPrevia(iframe) {
     const documento = iframe.contentDocument;
 
     if (!documento || !documento.head) return;
+    // O mapa de referência do botão invisível conserva as cores do modo claro.
+    documento.body?.classList.remove('modo-escuro');
 
     let estilo = documento.getElementById('ifm-popup-create-preview-style');
 
