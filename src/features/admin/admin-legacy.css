@@ -1352,3 +1352,15 @@ body.modo-escuro #ifm-admin-panel .ifm-reset-agreement {
   flex: 1 1 240px;
   min-width: 0;
 }
+
+/* Destaca em vermelho o botão ao passar o mouse na restauração de fábrica. */
+#ifm-admin-panel section[aria-label="Restaurar configurações de fábrica"] .ifm-rodape-botoes .ifm-btn.ifm-perigo:not(:disabled):hover {
+  background: #b3261e !important;
+  border-color: #8f1d17 !important;
+  color: #fff !important;
+}
+body.modo-escuro #ifm-admin-panel section[aria-label="Restaurar configurações de fábrica"] .ifm-rodape-botoes .ifm-btn.ifm-perigo:not(:disabled):hover {
+  background: #c62828 !important;
+  border-color: #ef9a9a !important;
+  color: #fff !important;
+}
