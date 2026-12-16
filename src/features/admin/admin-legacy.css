@@ -720,3 +720,138 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
     font-size: 37px;
   }
 }
+
+
+/* Correção definitiva da grade dos elementos: as áreas precisam acompanhar o número de colunas em cada tela. */
+#ifm-admin-panel .ifm-geo-corpo {
+  align-items: flex-start;
+  gap: 16px;
+}
+#ifm-admin-panel .ifm-geo-campos {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+}
+#ifm-admin-panel .ifm-geo-editor-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "popup x y"
+    "w h fs";
+  gap: 10px;
+  align-items: end;
+  justify-items: stretch;
+}
+#ifm-admin-panel .ifm-geo-editor-grid:not(:has(.ifm-geo-popup-field)) {
+  grid-template-areas:
+    "x y w"
+    "h fs .";
+}
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  text-align: center;
+}
+#ifm-admin-panel .ifm-geo-editor-grid .ifm-campo > span {
+  display: block;
+  text-align: center;
+  white-space: normal;
+}
+#ifm-admin-panel .ifm-geo-editor-grid input,
+#ifm-admin-panel .ifm-geo-editor-grid select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  text-align-last: center;
+}
+#ifm-admin-panel .ifm-geo-acoes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+#ifm-admin-panel .ifm-geo-acoes .ifm-btn {
+  flex: 0 1 auto;
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: normal;
+}
+#ifm-admin-panel .ifm-bordas {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 12px 0 0;
+  text-align: center;
+}
+#ifm-admin-panel .ifm-bordas-lista {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+}
+#ifm-admin-panel header.ifm-topo .ifm-x {
+  display: inline-flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0;
+  line-height: 1;
+  text-align: center;
+}
+#ifm-admin-panel header.ifm-topo .ifm-x:first-child {
+  font-size: 38px;
+  transform: translateY(-1px);
+}
+#ifm-admin-panel header.ifm-topo .ifm-x:last-child {
+  font-size: 35px;
+  transform: translateY(-1px);
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-geo-corpo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  #ifm-admin-panel .ifm-prev-caixa {
+    align-self: center;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "popup x"
+      "y y"
+      "w h"
+      "fs fs";
+    gap: 9px 8px;
+  }
+  #ifm-admin-panel .ifm-geo-editor-grid:not(:has(.ifm-geo-popup-field)) {
+    grid-template-areas:
+      "x y"
+      "w h"
+      "fs fs";
+  }
+  #ifm-admin-panel .ifm-geo-acoes {
+    gap: 6px;
+  }
+  #ifm-admin-panel .ifm-geo-acoes .ifm-btn {
+    min-height: 29px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+  }
+  #ifm-admin-panel .ifm-bordas-lista {
+    gap: 4px 12px;
+  }
+  #ifm-admin-panel header.ifm-topo .ifm-x:first-child {
+    font-size: 40px;
+  }
+  #ifm-admin-panel header.ifm-topo .ifm-x:last-child {
+    font-size: 37px;
+  }
+}
