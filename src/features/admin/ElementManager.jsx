@@ -230,11 +230,8 @@ function ElementManager({ type, mode }) {
       setMessage('');
     }
     window.addEventListener('keydown', handleEscape, true);
-    const previewFrame = document.querySelector('.ifm-element-map-preview iframe');
-    previewFrame?.contentWindow?.addEventListener('keydown', handleEscape, true);
     return () => {
       window.removeEventListener('keydown', handleEscape, true);
-      previewFrame?.contentWindow?.removeEventListener('keydown', handleEscape, true);
     };
   }, [model, noun]);
 
