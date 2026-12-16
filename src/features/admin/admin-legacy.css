@@ -422,3 +422,30 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
   line-height: 1.3;
   pointer-events: none;
 }
+
+
+/* Ajustes da criação de pop-ups e campos de edição de salas */
+#ifm-admin-panel .ifm-popup-identificacao-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, .38fr);
+  gap: 12px;
+  align-items: end;
+}
+#ifm-admin-panel .ifm-popup-create-map {
+  margin-inline: auto;
+}
+#ifm-admin-panel .ifm-popup-create-map iframe {
+  background: transparent;
+}
+#ifm-admin-panel .ifm-room-description-fields textarea {
+  min-height: 116px;
+  resize: vertical;
+  text-align: justify;
+  text-align-last: start;
+}
+@media(max-width:520px) {
+  #ifm-admin-panel .ifm-popup-identificacao-grade {
+    grid-template-columns: minmax(0, 1fr) minmax(112px, .55fr);
+    gap: 8px;
+  }
+}
