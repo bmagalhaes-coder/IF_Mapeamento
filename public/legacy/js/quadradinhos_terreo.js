@@ -27,7 +27,8 @@ const salasTerreo = [
     { nome: "Circulação/Instrumental/Pesagem/Sala Quente", x: 94.6, y: 67.7, w: 1.15, h: 1.7, cor: "clara" },
     { nome: "Laboratório de Química", x: 89.5, y: 69.2, w: 6.24, h: 4.21, cor: "clara" },
     { nome: "Laboratório de Meio Ambiente", x: 89.5, y: 73.25, w: 6.24, h: 4.2, cor: "clara" },
-    { nome: "Sala 2 sem dados", x: 91.4, y: 82, w: 6, h: 3.2, cor: "clara" },
+    // Identificação permanente da sala sem cadastro ao lado do bloco D.
+    { nome: "Sala sem dados", x: 91.4, y: 82, w: 6, h: 3.2, cor: "clara" },
 
     // bloco C
     { nome: "corredor 9", x: 76.8, y: 49.64, w: 8.1, h: 33.22, cor: "escura" },
