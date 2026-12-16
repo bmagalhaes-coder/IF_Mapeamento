@@ -89,6 +89,24 @@ function PopupManager({ role, onDirtyChange }) {
 
   const dirty = Boolean(model && initial && JSON.stringify(model) !== JSON.stringify(initial));
 
+  // Escape dentro do formulário de um pop-up retorna à lista de pop-ups.
+  // Se houver alterações pendentes, pede confirmação antes de descartá-las.
+  useEffect(() => {
+    if (!model) return undefined;
+    function handleEscape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (dirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas. Voltar para a lista descartará essas alterações. Deseja continuar?')) return;
+      setModel(null);
+      setInitial(null);
+      setSelectedId('');
+      onDirtyChange?.(false);
+    }
+    window.addEventListener('keydown', handleEscape, true);
+    return () => window.removeEventListener('keydown', handleEscape, true);
+  }, [model, dirty, onDirtyChange]);
+
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
