@@ -2,6 +2,8 @@ import './admin-legacy.css';
 import RoomManager from './RoomManager';
 import PopupCreator from './PopupCreator';
 import PopupManager from './PopupManager';
+import ElementManager from './ElementManager';
+import FactoryReset from './FactoryReset';
 
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -149,6 +151,12 @@ function AdminDashboard({ role, onClose }) {
       return;
     }
 
+    if (index === 4) { setPendingFeature(''); setScreen('corridors-edit'); return; }
+    if (index === 5) { setPendingFeature(''); setScreen('corridors-create'); return; }
+    if (index === 6) { setPendingFeature(''); setScreen('walls-edit'); return; }
+    if (index === 7) { setPendingFeature(''); setScreen('walls-create'); return; }
+    if (index === 10) { setPendingFeature(''); setScreen('factory-reset'); return; }
+
     if (index === 0) {
       setPendingFeature('');
       setScreen('rooms');
@@ -213,7 +221,7 @@ function AdminDashboard({ role, onClose }) {
 
           <div className="ifm-topo-texto">
             <h2 id="ifm-admin-title">
-              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'room-create' ? 'Criar nova sala' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : 'Área administrativa'}
+              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'room-create' ? 'Criar nova sala' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : screen === 'corridors-edit' ? 'Editar corredores' : screen === 'corridors-create' ? 'Criar corredor' : screen === 'walls-edit' ? 'Editar paredes' : screen === 'walls-create' ? 'Criar parede' : screen === 'factory-reset' ? 'Restaurar configurações de fábrica' : 'Área administrativa'}
             </h2>
             {screen !== 'users' && screen !== 'popup-create' && (
               <div id="ifm-admin-sub">
@@ -246,7 +254,7 @@ function AdminDashboard({ role, onClose }) {
               <div className="ifm-escolhas">
                 {menuItems.map(([title, description], index) => {
                   const restricted = index === 9 || index === 10;
-                  const unavailable = ![0, 1, 2, 3, 9, 11].includes(index);
+                  const unavailable = ![0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11].includes(index);
 
                   return (
                     <button
@@ -303,6 +311,18 @@ function AdminDashboard({ role, onClose }) {
 
           {screen === 'popup-edit' && (
             <PopupManager role={role} onDirtyChange={setPopupDirty} />
+          )}
+
+          {(screen === 'corridors-edit' || screen === 'corridors-create') && (
+            <ElementManager type="corredor" mode={screen === 'corridors-create' ? 'create' : 'edit'} />
+          )}
+
+          {(screen === 'walls-edit' || screen === 'walls-create') && (
+            <ElementManager type="parede" mode={screen === 'walls-create' ? 'create' : 'edit'} />
+          )}
+
+          {screen === 'factory-reset' && role === 'admin' && (
+            <FactoryReset role={role} />
           )}
 
           {(screen === 'rooms' || screen === 'room-create') && (
