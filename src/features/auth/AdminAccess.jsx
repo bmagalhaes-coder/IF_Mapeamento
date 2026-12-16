@@ -7,6 +7,8 @@ function AdminAccess() {
   const [isOpen, setIsOpen] = useState(false);
   const [isRoomHighlighted, setIsRoomHighlighted] = useState(false);
   const [isIntroVisible, setIsIntroVisible] = useState(true);
+  // Só libera o botão depois do aviso explícito de que a tela de abertura terminou.
+  const [isIntroFinished, setIsIntroFinished] = useState(false);
   const [isSearchPage, setIsSearchPage] = useState(false);
   const [isLegacyReady, setIsLegacyReady] = useState(false);
   const [session, setSession] = useState(null);
@@ -65,11 +67,13 @@ function AdminAccess() {
 
       if (event.data?.type === 'IFM_INTRO_STARTED') {
         setIsIntroVisible(true);
+        setIsIntroFinished(false);
         return;
       }
 
       if (event.data?.type === 'IFM_INTRO_FINISHED') {
         setIsIntroVisible(false);
+        setIsIntroFinished(true);
         return;
       }
 
@@ -118,6 +122,12 @@ function AdminAccess() {
 
           setIsRoomHighlighted(highlighted);
           setIsIntroVisible(introVisible);
+          // O primeiro andar não possui tela de abertura. No térreo, a
+          // liberação depende do aviso IFM_INTRO_FINISHED enviado pelo
+          // temporizador somente depois que a cortina verde desaparece.
+          if (!intro && !doc.body.classList.contains('tela-logo-ativa')) {
+            setIsIntroFinished(true);
+          }
           setIsSearchPage(isSearch);
           setIsLegacyReady(true);
         };
@@ -248,7 +258,7 @@ function AdminAccess() {
   }
 
   return (
-    <section className={`admin-entry ${(isLegacyReady && !isRoomHighlighted && !isIntroVisible && !isSearchPage) ? "admin-entry--visible" : "admin-entry--hidden"}`}>
+    <section className={`admin-entry ${(isLegacyReady && isIntroFinished && !isRoomHighlighted && !isIntroVisible && !isSearchPage) ? "admin-entry--visible" : "admin-entry--hidden"}`}>
       <button
         className="admin-entry__trigger"
         type="button"
