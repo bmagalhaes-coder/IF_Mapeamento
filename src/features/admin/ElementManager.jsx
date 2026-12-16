@@ -92,7 +92,7 @@ function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null,
       .mapa-wrapper.rotacionar { transform:none!important; transform-origin:center!important; }
       .ponto-mapa { pointer-events:none!important; }
       .tela-logo, .pesquisa, .andar-botoes, #modo-escuro-slot { display:none!important; }
-      .ifm-corredor-em-edicao { background:#25b84a!important; outline:1px solid #176b30!important; z-index:20!important; }
+      .ifm-corredor-em-edicao { background:#25b84a!important; outline:1px solid #176b30!important; z-index:20!important; }\n      .ifm-parede-em-edicao { border-top-color:#16a34a!important; border-left-color:#16a34a!important; }
     `;
     if (!elementoSelecionado || elementoSelecionado.popup || !tipoElemento) return;
     const n = (v) => Number.isFinite(parseFloat(v)) ? parseFloat(v) : 0;
@@ -285,7 +285,7 @@ function ElementManager({ type, mode }) {
                   tabIndex={-1}
                   aria-hidden="true"
                 />
-                {(!selected || isCorridor) && <i className={isCorridor ? 'ifm-element-highlight-corredor' : 'ifm-element-highlight-parede'} style={{
+                {(!selected || selected.popup) && <i className={isCorridor ? 'ifm-element-highlight-corredor' : 'ifm-element-highlight-parede'} style={{
                   left: `${Number(model.x) || 0}%`, top: `${Number(model.y) || 0}%`,
                   width: model.direcao === 'h'
                     ? `${Math.max(.25, Number(model.comprimento) || 1)}%`
