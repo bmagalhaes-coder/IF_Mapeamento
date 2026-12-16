@@ -858,8 +858,8 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
 
 
 /* Centralização dos símbolos dentro dos botões do cabeçalho. */
-#ifm-admin-panel header.ifm-topo .ifm-voltar,
-#ifm-admin-panel header.ifm-topo .ifm-fechar {
+#ifm-admin-panel header.ifm-topo button.ifm-x.ifm-voltar,
+#ifm-admin-panel header.ifm-topo button.ifm-x.ifm-fechar {
   display: inline-flex;
   flex: 0 0 38px;
   width: 38px;
@@ -872,19 +872,20 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
   text-align: center;
   transform: none;
 }
-#ifm-admin-panel header.ifm-topo .ifm-voltar {
+#ifm-admin-panel header.ifm-topo button.ifm-x.ifm-voltar,
+#ifm-admin-panel header.ifm-topo button.ifm-x.ifm-fechar {
   font-size: 20px;
-}
-#ifm-admin-panel header.ifm-topo .ifm-fechar {
-  font-size: 20px;
+  transform: none;
 }
 #ifm-admin-panel header.ifm-topo .ifm-voltar-glyph {
   display: block;
+  font-size: 20px;
   line-height: 1;
   transform: translateY(-1px);
 }
 #ifm-admin-panel header.ifm-topo .ifm-fechar-glyph {
   display: block;
+  font-size: 20px;
   line-height: 1;
   transform: translateY(-1px);
 }
