@@ -44,6 +44,10 @@ function AdminDashboard({ role, onClose }) {
   const [roomBackSignal, setRoomBackSignal] = useState(0);
   const [roomDirty, setRoomDirty] = useState(false);
   const [popupDirty, setPopupDirty] = useState(false);
+  const [popupDetailOpen, setPopupDetailOpen] = useState(false);
+  const [popupBackSignal, setPopupBackSignal] = useState(0);
+  const [elementDetailOpen, setElementDetailOpen] = useState(false);
+  const [elementBackSignal, setElementBackSignal] = useState(0);
 
   async function loadUsers() {
     setLoadingUsers(true);
@@ -68,14 +72,19 @@ function AdminDashboard({ role, onClose }) {
   }, []);
 
   function voltarTela() {
+    if (screen === 'popup-edit' && popupDetailOpen) {
+      if (popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Voltar agora descartará essas alterações. Deseja continuar?')) return;
+      setPopupBackSignal((valor) => valor + 1); return;
+    }
+    if (['corridors-edit', 'walls-edit'].includes(screen) && elementDetailOpen) {
+      setElementBackSignal((valor) => valor + 1); return;
+    }
     if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Voltar agora descartará essas alterações. Deseja continuar?')) return;
     if ((screen === 'rooms' || screen === 'room-create') && roomDetailOpen) {
-      setRoomBackSignal((valor) => valor + 1);
-      return;
+      setRoomBackSignal((valor) => valor + 1); return;
     }
-    setRoomDetailOpen(false);
-    setScreen('menu');
-    setPendingFeature('');
+    setRoomDetailOpen(false); setPopupDetailOpen(false); setElementDetailOpen(false);
+    setScreen('menu'); setPendingFeature('');
   }
 
   const handleRoomDetailChange = useCallback((aberto) => {
@@ -404,15 +413,18 @@ function AdminDashboard({ role, onClose }) {
           )}
 
           {screen === 'popup-edit' && (
-            <PopupManager role={role} onDirtyChange={setPopupDirty} />
+            <PopupManager role={role} onDirtyChange={setPopupDirty}
+              onDetailChange={setPopupDetailOpen} backSignal={popupBackSignal} />
           )}
 
           {(screen === 'corridors-edit' || screen === 'corridors-create') && (
-            <ElementManager type="corredor" mode={screen === 'corridors-create' ? 'create' : 'edit'} />
+            <ElementManager type="corredor" mode={screen === 'corridors-create' ? 'create' : 'edit'}
+              onDetailChange={setElementDetailOpen} backSignal={elementBackSignal} />
           )}
 
           {(screen === 'walls-edit' || screen === 'walls-create') && (
-            <ElementManager type="parede" mode={screen === 'walls-create' ? 'create' : 'edit'} />
+            <ElementManager type="parede" mode={screen === 'walls-create' ? 'create' : 'edit'}
+              onDetailChange={setElementDetailOpen} backSignal={elementBackSignal} />
           )}
 
           {screen === 'factory-reset' && role === 'admin' && (
