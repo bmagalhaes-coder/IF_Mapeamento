@@ -227,10 +227,8 @@ function ElementManager({ type, mode }) {
       next._editedLocal = true;
       next.indiceOriginal = selected.indiceOriginal;
       next.fonte = selected.fonte;
-      if (selected.andar !== next.andar || (selected.popup || '') !== (next.popup || '')) {
+      if (selected._movedLocal || selected.andar !== next.andar || (selected.popup || '') !== (next.popup || '')) {
         next._movedLocal = true;
-      } else {
-        delete next._movedLocal;
       }
     }
     const index = all[type].findIndex((item) => item.id === next.id);
