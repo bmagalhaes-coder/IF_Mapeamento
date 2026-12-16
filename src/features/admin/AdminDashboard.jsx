@@ -67,6 +67,62 @@ function AdminDashboard({ role, onClose }) {
     });
   }, []);
 
+  function voltarTela() {
+    if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Voltar agora descartará essas alterações. Deseja continuar?')) return;
+    if ((screen === 'rooms' || screen === 'room-create') && roomDetailOpen) {
+      setRoomBackSignal((valor) => valor + 1);
+      return;
+    }
+    setRoomDetailOpen(false);
+    setScreen('menu');
+    setPendingFeature('');
+  }
+
+  useEffect(() => {
+    function handleEscape(event) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      voltarTela();
+    }
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [screen, popupDirty, roomDetailOpen]);
+
+  // O modo escuro é controlado pela página legada dentro do iframe.
+  // Espelha a classe no documento React para que o painel administrativo
+  // acompanhe a troca de tema sem precisar recarregar a página.
+  useEffect(() => {
+    const iframe = document.getElementById('legacy-site-frame');
+    let observer;
+    const syncTheme = () => {
+      try {
+        const dark = iframe?.contentDocument?.body?.classList.contains('modo-escuro')
+          ?? localStorage.getItem('modoEscuro') === 'ativo';
+        document.body.classList.toggle('modo-escuro', Boolean(dark));
+      } catch {
+        document.body.classList.toggle('modo-escuro', localStorage.getItem('modoEscuro') === 'ativo');
+      }
+    };
+    const observeTheme = () => {
+      observer?.disconnect();
+      syncTheme();
+      try {
+        const body = iframe?.contentDocument?.body;
+        if (!body) return;
+        observer = new MutationObserver(syncTheme);
+        observer.observe(body, { attributes: true, attributeFilter: ['class'] });
+      } catch { /* O tema salvo ainda é sincronizado pelo localStorage. */ }
+    };
+    iframe?.addEventListener('load', observeTheme);
+    observeTheme();
+    window.addEventListener('storage', syncTheme);
+    return () => {
+      iframe?.removeEventListener('load', observeTheme);
+      window.removeEventListener('storage', syncTheme);
+      observer?.disconnect();
+    };
+  }, []);
+
   useEffect(() => {
     if (screen === 'users' && role === 'admin') {
       loadUsers();
@@ -203,17 +259,7 @@ function AdminDashboard({ role, onClose }) {
               type="button"
               className="ifm-x ifm-voltar"
               aria-label="Voltar"
-              onClick={() => {
-                if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Voltar agora descartará essas alterações. Deseja continuar?')) return;
-                if ((screen === 'rooms' || screen === 'room-create') && roomDetailOpen) {
-                  setRoomBackSignal((valor) => valor + 1);
-                  return;
-                }
-
-                setRoomDetailOpen(false);
-                setScreen('menu');
-                setPendingFeature('');
-              }}
+              onClick={voltarTela}
             >
               <span className="ifm-voltar-glyph">‹</span>
             </button>
