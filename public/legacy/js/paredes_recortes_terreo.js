@@ -94,6 +94,7 @@ function desenharParedesDoPopup(imagemSrc) {
           const edit = (saved.parede || []).find(it => it.id === id);
           if (edit && (edit._deleted || edit._movedLocal)) return;
           if (edit && edit._editedLocal) parede = { ...parede, x:edit.x, y:edit.y, comprimento:edit.comprimento, direcao:edit.direcao };
+          if (imagemSrc === 'imagens/cantina.png' && indiceOriginal === 1 && Number(parede.y) >= 100) parede = { ...parede, y: 99.8 };
         } catch (_) { /* dados locais inválidos não devem interromper o mapa */ }
 
         camada.appendChild(criarDivParedePopup(parede));
