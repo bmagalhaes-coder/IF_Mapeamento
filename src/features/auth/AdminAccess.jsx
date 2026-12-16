@@ -50,9 +50,11 @@ function AdminAccess() {
 
           const intro = doc.querySelector('.tela-logo');
           const isSearch = doc.defaultView.location.pathname.endsWith('/pesquisa.html');
+          // A página do 1º andar não possui tela de abertura/logo.
+          // Ausência do elemento significa que não há introdução visível.
           const introVisible = intro
             ? doc.defaultView.getComputedStyle(intro).display !== 'none'
-            : !isSearch;
+            : false;
 
           setIsRoomHighlighted(highlighted);
           setIsIntroVisible(introVisible);
