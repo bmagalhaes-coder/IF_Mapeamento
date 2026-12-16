@@ -1332,3 +1332,23 @@ body.modo-escuro #ifm-admin-panel .ifm-reset-agreement {
 #ifm-admin-panel section[aria-label="Restaurar configurações de fábrica"] > .ifm-rodape-botoes .ifm-btn {
   margin-inline: auto;
 }
+
+
+/* Mantém o mini mapa do quadradinho geral do térreo dentro da célula.
+   A largura fixa de 230px usada em outros previews não pode comprimir
+   uma miniatura cujo tamanho real pode chegar a 280px. */
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square {
+  flex-wrap: wrap;
+}
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square > .ifm-prev-caixa {
+  width: auto;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square > .ifm-prev-caixa .ifm-mm {
+  max-width: 100%;
+}
+#ifm-admin-panel .ifm-geo-corpo--terreo-main-square > .ifm-geo-campos {
+  flex: 1 1 240px;
+  min-width: 0;
+}
