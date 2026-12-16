@@ -104,7 +104,9 @@ function PopupManager({ role, onDirtyChange }) {
     const scale = scales[id] || {};
     const iframe = document.getElementById('legacy-site-frame');
     const source = iframe?.contentWindow?.IFMAdminSource || {};
-    const base = (source.botoesPopup || []).find((item) => item?.imagem === id) || {};
+    // Os botões originais que abrem os recortes ficam em botoesparaverpopup.
+    // botoesDosPopups contém os botões internos, não o botão de abertura.
+    const base = (source.botoesparaverpopup || []).find((item) => item?.imagem === id) || {};
     const proporcao = String(source.proporcaoRecortes?.[id] || '1 / 1').split('/').map((part) => Number(part.trim()));
     const larguraPadrao = Number(scale.widthPx) || Number(custom?.largura) || 420;
     const alturaPadrao = Number(scale.heightPx) || Number(custom?.altura) || Math.round(larguraPadrao * ((proporcao[1] || 1) / (proporcao[0] || 1)));
@@ -264,7 +266,6 @@ function PopupManager({ role, onDirtyChange }) {
     <section aria-label="Editar pop-ups">
       {!model ? (
         <>
-          <p className="ifm-dica">Pesquise e filtre por andar para escolher o pop-up que deseja editar. As alterações e exclusões serão salvas somente neste dispositivo.</p>
           <div className="ifm-busca-linha">
             <input type="search" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Pesquisar pop-up..." aria-label="Pesquisar pop-up" />
             <div className="ifm-filtros">
