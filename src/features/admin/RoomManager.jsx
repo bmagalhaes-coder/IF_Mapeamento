@@ -1051,7 +1051,6 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       }
       const atualizado = { ...salaSelecionada, _new: false, nome: chaveNova, dados: overrides[chaveNova] };
       setSalaSelecionada(atualizado);
-      setModeloOriginal(structuredClone(modelo));
       setCriandoNova(false);
       setModeloOriginal(structuredClone(modelo));
       setMensagemAcao(criandoNova ? 'Nova sala cadastrada neste dispositivo. Adicione os quadradinhos e botões na posição do mapa e salve novamente para posicioná-la.' : 'Alterações salvas neste dispositivo e aplicadas ao mapa. Elas não foram enviadas ao Supabase.');
