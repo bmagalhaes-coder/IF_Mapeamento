@@ -123,6 +123,7 @@ function PopupManager({ role, onDirtyChange }) {
       window.alert('Confira os campos: X/Y (0–100%), botão (0,1–100%), janela (160–1200 × 140–1200 px) e escalas (20–300%).');
       return;
     }
+    if (!window.confirm('Salvar aplicará as alterações da janela e do botão invisível somente neste dispositivo. Nenhuma informação será enviada ao Supabase. Deseja continuar?')) return;
 
     try {
       if (model.original) {
