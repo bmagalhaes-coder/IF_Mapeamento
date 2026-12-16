@@ -257,8 +257,21 @@ function ElementManager({ type, mode }) {
                 />
                 <i className={isCorridor ? 'ifm-element-highlight-corredor' : 'ifm-element-highlight-parede'} style={{
                   left: `${Number(model.x) || 0}%`, top: `${Number(model.y) || 0}%`,
-                  width: model.direcao === 'h' ? `${Math.max(.25, Number(model.comprimento) || 1)}%` : (isCorridor ? `${Math.max(.25, Number(model.espessura) || 1)}%` : '0.55%'),
-                  height: model.direcao === 'h' ? (isCorridor ? `${Math.max(.25, Number(model.espessura) || 1)}%` : '0.55%') : `${Math.max(.25, Number(model.comprimento) || 1)}%`,
+                  width: model.direcao === 'h'
+                    ? `${Math.max(.25, Number(model.comprimento) || 1)}%`
+                    : (isCorridor ? `${Math.max(.25, Number(model.espessura) || 1)}%` : '0'),
+                  height: model.direcao === 'h'
+                    ? (isCorridor ? `${Math.max(.25, Number(model.espessura) || 1)}%` : '0')
+                    : `${Math.max(.25, Number(model.comprimento) || 1)}%`,
+                  ...(isCorridor ? {} : {
+                    background: 'transparent',
+                    border: 0,
+                    borderTop: model.direcao === 'h' ? '1px solid #1f7a3a' : 0,
+                    borderLeft: model.direcao === 'v' ? '1px solid #1f7a3a' : 0,
+                    minWidth: 0,
+                    minHeight: 0,
+                    transform: 'none',
+                  }),
                 }} />
                 <span className="ifm-element-preview-label">{model.popup ? `Pop-up: ${popupLabel(model.popup)}` : model.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span>
               </div>
