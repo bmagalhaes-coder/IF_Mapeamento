@@ -185,7 +185,7 @@ function AdminDashboard({ role, onClose }) {
           {screen !== 'menu' && (
             <button
               type="button"
-              className="ifm-x"
+              className="ifm-x ifm-voltar"
               aria-label="Voltar"
               onClick={() => {
                 if (screen === 'popup-edit' && popupDirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas neste dispositivo. Voltar agora descartará essas alterações. Deseja continuar?')) return;
@@ -220,7 +220,7 @@ function AdminDashboard({ role, onClose }) {
 
           <button
             type="button"
-            className="ifm-x"
+            className="ifm-x ifm-fechar"
             aria-label="Fechar painel"
             onClick={() => {
               if (screen === 'rooms' && roomDirty && !window.confirm('Você fez alterações na sala que ainda não foram salvas neste dispositivo. Fechar agora descartará essas alterações. Deseja continuar?')) return;
