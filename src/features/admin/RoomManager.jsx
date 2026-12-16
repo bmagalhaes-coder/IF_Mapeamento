@@ -231,6 +231,7 @@ function montarSalas(source) {
   Object.entries(overrides || {}).forEach(([nome, dados]) => {
     const sala = obter(nome);
     if (!sala || !dados) return;
+    if (dados._deleted) { sala._deleted = true; return; }
 
     sala.dados = { ...sala.dados, ...dados };
 
@@ -249,6 +250,7 @@ function montarSalas(source) {
   ].filter(Boolean).map((item) => chaveSala(item.pesquisa || item.nome)));
 
   return [...mapa.values()]
+    .filter((sala) => !sala._deleted)
     .map((sala) => ({
       ...sala,
       andares: [
