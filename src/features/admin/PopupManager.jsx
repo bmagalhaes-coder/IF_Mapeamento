@@ -30,6 +30,14 @@ function labelFor(id) {
   return names[key] || key.replace(/[-_]/g, ' ');
 }
 
+function normalize(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 function validNumber(value, min, max) {
   const n = Number(value);
   return Number.isFinite(n) && n >= min && n <= max;
@@ -37,6 +45,8 @@ function validNumber(value, min, max) {
 
 function PopupManager({ role, onDirtyChange }) {
   const [options, setOptions] = useState([]);
+  const [search, setSearch] = useState('');
+  const [floorFilter, setFloorFilter] = useState('all');
   const [selectedId, setSelectedId] = useState('');
   const [model, setModel] = useState(null);
   const [initial, setInitial] = useState(null);
@@ -52,18 +62,42 @@ function PopupManager({ role, onDirtyChange }) {
       ...Object.keys(source.botoesDosPopups || {}),
       ...Object.keys(source.proporcaoRecortes || {}),
     ]);
+    const triggers = read(TRIGGER_KEY);
     const custom = (Array.isArray(saved.popup) ? saved.popup : [])
       .filter((item) => item?.id && !item._deleted);
     const list = [
       ...[...originals].filter((id) => !deleted[id]).map((id) => ({
-        id, nome: read(TRIGGER_KEY)[id]?.nome || labelFor(id), original: true,
+        id,
+        nome: triggers[id]?.nome || labelFor(id),
+        andar: triggers[id]?.andar || 'terreo',
+        original: true,
       })),
-      ...custom.map((item) => ({ id: item.id, nome: item.nome || 'Pop-up', original: false })),
+      ...custom.map((item) => ({
+        id: item.id,
+        nome: item.nome || 'Pop-up',
+        andar: item.andar || 'terreo',
+        original: false,
+      })),
     ];
     setOptions(list.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
   }, []);
 
   const dirty = Boolean(model && initial && JSON.stringify(model) !== JSON.stringify(initial));
+
+  const filteredOptions = useMemo(() => {
+    const term = normalize(search);
+    return options.filter((item) => {
+      const matchesSearch = !term || normalize(item.nome).includes(term);
+      const matchesFloor = floorFilter === 'all' || item.andar === floorFilter;
+      return matchesSearch && matchesFloor;
+    });
+  }, [options, search, floorFilter]);
+
+  const floorCounts = useMemo(() => ({
+    all: options.length,
+    terreo: options.filter((item) => item.andar === 'terreo').length,
+    primeiro: options.filter((item) => item.andar === 'primeiro').length,
+  }), [options]);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -169,7 +203,7 @@ function PopupManager({ role, onDirtyChange }) {
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       setInitial(structuredClone(model));
-      setOptions((current) => current.map((item) => item.id === model.id ? { ...item, nome: model.nome.trim() } : item));
+      setOptions((current) => current.map((item) => item.id === model.id ? { ...item, nome: model.nome.trim(), andar: model.andar } : item));
       setMessage('Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
       window.alert('Pop-up atualizado neste dispositivo. Nenhum dado foi enviado ao Supabase.');
     } catch (error) {
@@ -242,19 +276,47 @@ function PopupManager({ role, onDirtyChange }) {
     <section aria-label="Editar pop-ups">
       {!model ? (
         <>
-          <p className="ifm-dica">Escolha o pop-up que deseja editar. As alterações e exclusões serão salvas somente neste dispositivo.</p>
-          {options.length ? (
+          <div className="ifm-busca-linha">
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Pesquisar pop-up..."
+              aria-label="Pesquisar pop-up"
+            />
+            <div className="ifm-filtros">
+              {[
+                ['all', `Todos (${floorCounts.all})`],
+                ['terreo', `Térreo (${floorCounts.terreo})`],
+                ['primeiro', `1º andar (${floorCounts.primeiro})`],
+              ].map(([value, label]) => (
+                <button
+                  type="button"
+                  key={value}
+                  className={`ifm-chip ${value === 'terreo' ? 'ifm-chip-terreo' : ''} ${value === 'primeiro' ? 'ifm-chip-primeiro' : ''}`}
+                  aria-pressed={floorFilter === value}
+                  onClick={() => setFloorFilter(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {filteredOptions.length ? (
             <ul className="ifm-lista">
-              {options.map((item) => (
+              {filteredOptions.map((item) => (
                 <li key={item.id}>
                   <button type="button" className="ifm-sala" onClick={() => abrir(item.id)}>
                     <span className="ifm-sala-nome">{item.nome}</span>
+                    <span className={`ifm-tag ${item.andar === 'primeiro' ? 'ifm-tag-primeiro' : 'ifm-tag-terreo'}`}>
+                      {item.andar === 'primeiro' ? '1º andar' : 'Térreo'}
+                    </span>
                     <span className="ifm-tag ifm-tag-popup">{item.original ? 'Original' : 'Personalizado'}</span>
                   </button>
                 </li>
               ))}
             </ul>
-          ) : <p className="ifm-vazio">Nenhum pop-up disponível neste dispositivo.</p>}
+          ) : <p className="ifm-vazio">Nenhum pop-up corresponde à pesquisa ou ao andar selecionado.</p>}
           {message && <div className="ifm-tela-aviso" role="status">{message}</div>}
         </>
       ) : (
