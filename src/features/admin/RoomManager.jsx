@@ -204,12 +204,14 @@ function montarSalas(source) {
   adicionar(source.salasPrimeiroAndar, 'primSq');
   adicionar(source.botoesPrimeiroAndar, 'primBtn');
 
+  const popupsExcluidos = lerArmazenamento('ifm-admin-popup-deleted', {});
+
   Object.entries(source.quadradinhosDosPopups || {}).forEach(([popup, lista]) => {
-    adicionar(lista, 'popupSq', popup);
+    if (!popupsExcluidos[popup]) adicionar(lista, 'popupSq', popup);
   });
 
   Object.entries(source.botoesDosPopups || {}).forEach(([popup, lista]) => {
-    adicionar(lista, 'popupBtn', popup);
+    if (!popupsExcluidos[popup]) adicionar(lista, 'popupBtn', popup);
   });
 
   // Mantém as posições salvas nos dados das salas.
@@ -1121,8 +1123,9 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange }) {
     const iframe = document.getElementById('legacy-site-frame');
     const source = iframe?.contentWindow?.IFMAdminSource;
 
-    Object.keys(source?.quadradinhosDosPopups || {}).forEach((id) => ids.add(id));
-    Object.keys(source?.botoesDosPopups || {}).forEach((id) => ids.add(id));
+    const excluidos = lerArmazenamento('ifm-admin-popup-deleted', {});
+    Object.keys(source?.quadradinhosDosPopups || {}).forEach((id) => { if (!excluidos[id]) ids.add(id); });
+    Object.keys(source?.botoesDosPopups || {}).forEach((id) => { if (!excluidos[id]) ids.add(id); });
 
     (lerArmazenamento('ifm-admin-map-elements', {}).popup || []).forEach((item) => {
       if (item?.id && !item._deleted) ids.add(item.id);
