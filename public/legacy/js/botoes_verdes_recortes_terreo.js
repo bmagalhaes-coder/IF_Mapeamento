@@ -198,10 +198,11 @@ const botoesDosPopups = {
             pesquisa: "Laboratório de Meio Ambiente",
             x:77.9, y:72.5, w:22.5, h:5, fs:9
         },
-        //{
-          //  nome:"Sala 2 sem dados",
-            //x:85.2, y:94.8, w:20.2, h:5.2, fs:9
-       // },
+        {
+            nome:"Sala sem dados",
+            pesquisa:"Sala sem dados",
+            x:75, y:92.2, w:20, h:5.2, fs:9
+        },
     ],
 
     "imagens/refeitorio.png": [
