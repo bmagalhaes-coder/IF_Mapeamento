@@ -165,10 +165,12 @@ function ElementManager({ type, mode }) {
       ...Object.keys(source.paredesDosPopups || {}),
     ]);
     const savedPopups = (readSaved().popup || []).filter((item) => item?.id && !item._deleted);
+    const savedById = new Map(savedPopups.map((item) => [item.id, item]));
+    let triggers = {};
+    try { triggers = JSON.parse(localStorage.getItem('ifm-admin-popup-triggers') || '{}') || {}; } catch { /* usa o andar padrão */ }
     savedPopups.forEach((item) => ids.add(item.id));
     return [...ids].filter((id) => {
-      const saved = savedPopups.find((item) => item.id === id);
-      const floor = saved?.andar || 'terreo';
+      const floor = triggers[id]?.andar || savedById.get(id)?.andar || 'terreo';
       return floor === (model?.andar || 'terreo');
     }).sort((a, b) => popupLabel(a).localeCompare(popupLabel(b), 'pt-BR'));
   }, [source, model?.andar]);
