@@ -1463,7 +1463,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
                   </>
                 ) : (
                   <>
-                    <div className="ifm-geo-corpo">
+                    <div className={`ifm-geo-corpo ${categoria === 'terreoSq' ? 'ifm-geo-corpo--terreo-main-square' : ''}`}>
                       <MiniMap
                         source={fonteMapa}
                         categoria={categoria}
