@@ -76,6 +76,25 @@ function sourceElements(type, source) {
   return [...byId.values()].filter((item) => !item._deleted);
 }
 
+
+function prepararMiniMapa(iframe) {
+  try {
+    const doc = iframe.contentDocument;
+    if (!doc?.head) return;
+    let style = doc.getElementById('ifm-element-mini-map-style');
+    if (!style) { style = doc.createElement('style'); style.id = 'ifm-element-mini-map-style'; doc.head.appendChild(style); }
+    style.textContent = `
+      html, body { width:100%!important; height:100%!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow:hidden!important; background:transparent!important; }
+      :root { --altura-barra-pesquisa:0px!important; }
+      body > :not(.mapa-container) { display:none!important; }
+      .mapa-container { position:absolute!important; inset:0!important; display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; height:100%!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow:hidden!important; background:transparent!important; }
+      .mapa-wrapper.rotacionar { transform:none!important; transform-origin:center!important; }
+      .ponto-mapa { pointer-events:none!important; }
+      .tela-logo, .pesquisa, .andar-botoes, #modo-escuro-slot { display:none!important; }
+    `;
+  } catch (error) { console.warn('Não foi possível preparar o mini mapa:', error); }
+}
+
 function ElementManager({ type, mode }) {
   const isCorridor = type === 'corredor';
   const noun = isCorridor ? 'corredor' : 'parede';
@@ -87,6 +106,7 @@ function ElementManager({ type, mode }) {
   const [filter, setFilter] = useState('todos');
   const [popupFilter, setPopupFilter] = useState('');
   const [message, setMessage] = useState('');
+  const [previewLoaded, setPreviewLoaded] = useState(false);
   const [model, setModel] = useState(() => mode === 'create' ? {
     nome: '', andar: 'terreo', popup: '', x: '10', y: '10',
     comprimento: '5', espessura: '1.2', direcao: 'h',
@@ -195,21 +215,27 @@ function ElementManager({ type, mode }) {
   }
 
   if (model) {
-    const floor = model.popup ? 'Térreo' : model.andar === 'primeiro' ? '1º andar' : 'Térreo';
     return (
       <section aria-label={`Formulário de ${noun}`}>
         <form onSubmit={save}>
-          <p className="ifm-dica">As medidas são porcentagens do mapa. X e Y indicam o canto superior esquerdo. A alteração fica salva apenas neste dispositivo.</p>
           <div className="ifm-geo-corpo">
             <div className="ifm-prev-caixa">
-              <div className="ifm-element-preview" style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? '3375 / 6000' : '2047 / 2400' }}>
-                <span className="ifm-element-preview-label">{model.popup ? `Pop-up: ${popupLabel(model.popup)}` : `Mapa do ${floor.toLowerCase()}`}</span>
-                <i style={{
+              <div className="ifm-element-map-preview" style={{ aspectRatio: model.andar === 'primeiro' ? '3375 / 6000' : '2047 / 2400' }}>
+                <iframe
+                  key={model.andar}
+                  title={`Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
+                  src={model.andar === 'primeiro' ? '/legacy/primeiro_andar.html' : '/legacy/index.html'}
+                  onLoad={(event) => { prepararMiniMapa(event.currentTarget); setPreviewLoaded(true); }}
+                  style={{ visibility: previewLoaded ? 'visible' : 'hidden' }}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+                <i className={isCorridor ? 'ifm-element-highlight-corredor' : 'ifm-element-highlight-parede'} style={{
                   left: `${Number(model.x) || 0}%`, top: `${Number(model.y) || 0}%`,
-                  width: `${Math.max(.2, Number(model.comprimento) || 1)}%`,
-                  height: isCorridor ? `${Math.max(.2, Number(model.espessura) || 1)}%` : '2px',
-                  transform: model.direcao === 'v' ? 'rotate(90deg)' : 'none',
+                  width: model.direcao === 'h' ? `${Math.max(.25, Number(model.comprimento) || 1)}%` : (isCorridor ? `${Math.max(.25, Number(model.espessura) || 1)}%` : '0.55%'),
+                  height: model.direcao === 'h' ? (isCorridor ? `${Math.max(.25, Number(model.espessura) || 1)}%` : '0.55%') : `${Math.max(.25, Number(model.comprimento) || 1)}%`,
                 }} />
+                <span className="ifm-element-preview-label">{model.popup ? `Pop-up: ${popupLabel(model.popup)}` : model.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span>
               </div>
             </div>
             <div className="ifm-geo-campos">
@@ -217,13 +243,13 @@ function ElementManager({ type, mode }) {
                 <legend>Identificação e posição</legend>
                 <label className="ifm-campo"><span>Nome</span><input value={model.nome} onChange={(e) => setModel({ ...model, nome: e.target.value })} required /></label>
                 <div className="ifm-grade largo">
-                  <label className="ifm-campo"><span>Andar</span><select value={model.andar} onChange={(e) => setModel({ ...model, andar: e.target.value, popup: '' })}><option value="terreo">Térreo</option><option value="primeiro">1º andar</option></select></label>
+                  <label className="ifm-campo"><span>Andar</span><select value={model.andar} onChange={(e) => { setPreviewLoaded(false); setModel({ ...model, andar: e.target.value, popup: '' }); }}><option value="terreo">Térreo</option><option value="primeiro">1º andar</option></select></label>
                   <label className="ifm-campo"><span>X (%)</span><input type="number" step="any" value={model.x} onChange={(e) => setModel({ ...model, x: e.target.value })} required /></label>
                   <label className="ifm-campo"><span>Y (%)</span><input type="number" step="any" value={model.y} onChange={(e) => setModel({ ...model, y: e.target.value })} required /></label>
                   <label className="ifm-campo"><span>Comprimento (%)</span><input type="number" min="0.1" step="any" value={model.comprimento} onChange={(e) => setModel({ ...model, comprimento: e.target.value })} required /></label>
                   {isCorridor && <label className="ifm-campo"><span>Espessura (%)</span><input type="number" min="0.1" step="any" value={model.espessura} onChange={(e) => setModel({ ...model, espessura: e.target.value })} required /></label>}
                   <label className="ifm-campo"><span>Direção do comprimento</span><select value={model.direcao} onChange={(e) => setModel({ ...model, direcao: e.target.value })}><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
-                  <label className="ifm-campo"><span>Pop-up (opcional)</span><select value={model.popup} onChange={(e) => setModel({ ...model, popup: e.target.value })}><option value="">Mapa geral / andar</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>
+                  <label className="ifm-campo"><span>Pop-up (opcional)</span><select value={model.popup} onChange={(e) => { setPreviewLoaded(false); setModel({ ...model, popup: e.target.value }); }}><option value="">Mapa geral / andar</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>
                 </div>
               </fieldset>
             </div>
@@ -232,7 +258,7 @@ function ElementManager({ type, mode }) {
           <div className="ifm-rodape-botoes" style={{ marginTop: 14 }}>
             <button className="ifm-btn ifm-verde" type="submit">Salvar</button>
             {selected && <button className="ifm-btn ifm-perigo" type="button" onClick={remove}>Deletar {noun}</button>}
-            <button className="ifm-btn ifm-neutro" type="button" onClick={() => setModel(null)}>Voltar</button>
+            <button className="ifm-btn ifm-neutro" type="button" onClick={() => { setModel(selected ? { ...selected, popup: selected.popup || '', x: String(selected.x ?? 0), y: String(selected.y ?? 0), comprimento: String(selected.comprimento ?? 1), espessura: String(selected.espessura ?? 1.2) } : { nome: '', andar: 'terreo', popup: '', x: '10', y: '10', comprimento: '5', espessura: '1.2', direcao: 'h' }); setMessage(''); setPreviewLoaded(false); }}>Redefinir</button>
           </div>
         </form>
       </section>
