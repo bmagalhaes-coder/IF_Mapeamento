@@ -36,7 +36,7 @@ function sourceElements(type, source) {
         direcao: horizontal ? 'h' : 'v', origem: 'original',
         indiceOriginal: index, fonte: prefix,
       });
-    };
+    });
     add(source.salasTerreo, 'terreo', 'terreo');
     add(source.salasPrimeiroAndar, 'primeiro', 'primeiro');
     Object.entries(source.quadradinhosDosPopups || {}).forEach(([popup, items]) => {
