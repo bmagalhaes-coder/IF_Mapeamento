@@ -24,6 +24,25 @@
     box-shadow: none !important;
 }
 
+/* Os gatilhos de pop-up também pertencem ao mapa. No 1º andar,
+   o wrapper inteiro gira -90° em telas largas; o gatilho deve manter
+   exatamente essa orientação, inclusive durante o hover. O seletor
+   abaixo vem depois das regras de hover para impedir que elas removam
+   a rotação e desloquem a área clicável. */
+@media (min-width: 780px) {
+    .mapa-wrapper.rotacionar .ponto-mapa-terreo,
+    .mapa-wrapper.rotacionar .ponto-mapa-terreo:hover {
+        transform: translate(-50%, -50%) rotate(-90deg) !important;
+    }
+}
+
+@media (max-width: 779px) {
+    .mapa-wrapper.rotacionar .ponto-mapa-terreo,
+    .mapa-wrapper.rotacionar .ponto-mapa-terreo:hover {
+        transform: translate(-50%, -50%) !important;
+    }
+}
+
 /* "Lupa" ao passar o mouse: só em PC/notebook (dispositivos com mouse
    de verdade — @media hover:hover não ativa em toque no celular).
    Fica verde bem claro/transparente com o emoji 🔎 centralizado,
