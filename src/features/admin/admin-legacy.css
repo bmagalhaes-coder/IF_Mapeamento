@@ -1965,3 +1965,10 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disab
 #ifm-admin-panel .ifm-historico-item{padding:9px 12px;gap:4px}
 #ifm-admin-panel .ifm-history-details>summary{padding:3px 0}
 #ifm-admin-panel .ifm-historico-controles{gap:6px}
+
+
+/* E-mail e ação de restauração na mesma linha. */
+#ifm-admin-panel .ifm-historico-email-linha{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#ifm-admin-panel .ifm-historico-email-linha .ifm-historico-email{min-width:0;flex:1 1 auto}
+#ifm-admin-panel .ifm-historico-email-linha .ifm-historico-reverter{margin-left:auto;justify-content:flex-end}
+#ifm-admin-panel .ifm-historico-email-linha .ifm-historico-reverter .ifm-btn{white-space:nowrap}
