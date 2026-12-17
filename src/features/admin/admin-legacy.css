@@ -1986,3 +1986,5 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disab
 #ifm-admin-panel .ifm-historico-item{gap:2px}
 #ifm-admin-panel .ifm-historico-item>.ifm-history-details{margin-top:0}
 #ifm-admin-panel .ifm-historico-item>.ifm-history-details>summary{padding:2px 0}
+
+#ifm-admin-panel .ifm-historico-acao.is-room-deletion{color:#218447}
