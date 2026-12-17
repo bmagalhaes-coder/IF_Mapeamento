@@ -178,7 +178,7 @@ function HistoryManager() {
                 </div>
 
                 <div className="ifm-historico-email">
-                  **Responsável:** {item.actor_email || 'E-mail não registrado neste histórico'}
+                  <strong>Responsável:</strong> {item.actor_email || 'E-mail não registrado neste histórico'}
                 </div>
                 <div className="ifm-historico-email">
                   {rotuloAcao(item.action)} · revisão {item.revision ?? 'não informada'} · registro #{item.id}
