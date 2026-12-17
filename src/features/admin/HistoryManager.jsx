@@ -292,16 +292,21 @@ function HistoryManager() {
             const isFactoryReset = item.action === 'factory_reset' || /restauração das configurações de fábrica|restauração de fábrica/i.test(descricao);
             const isPopupDeletion = popups.length > 0 || /pop-up.*excluíd|exclusão.*pop-up/i.test(descricao);
             const isRoomDeletion = salas.length > 0 || /sala.*excluíd|exclusão.*sala/i.test(descricao);
+            const descricaoBase = isRoomDeletion
+              ? descricao.replace(/ e de seus elementos (?:nos mapas|do site)/i, '')
+              : isPopupDeletion
+                ? descricao.replace(/ e de seus elementos internos(?: do site)?/i, '')
+                : descricao;
             const sufixoExclusao = isRoomDeletion
-              ? ' e de seus elementos nos mapas'
-              : isPopupDeletion ? ' e de seus elementos internos' : '';
-            const descricaoExibida = sufixoExclusao && !/e de seus elementos (internos|nos mapas)/i.test(descricao)
-              ? `${descricao}${sufixoExclusao}`
+              ? ' e de seus elementos do site'
+              : isPopupDeletion ? ' e de seus elementos internos do site' : '';
+            const descricaoExibida = sufixoExclusao
+              ? `${descricaoBase}${sufixoExclusao}`
               : descricao;
             return (
               <li key={item.id} className="ifm-historico-item">
                 <div className="ifm-historico-topo">
-                  <span className={`ifm-historico-acao ${isFactoryReset ? 'is-factory-reset' : ''} ${isPopupDeletion ? 'is-popup-deletion' : ''}`}>
+                  <span className={`ifm-historico-acao ${isFactoryReset ? 'is-factory-reset' : ''} ${isPopupDeletion ? 'is-popup-deletion' : ''} ${isRoomDeletion ? 'is-room-deletion' : ''}`}>
                     {limparCaminhoExibido(descricaoExibida || 'Dados do mapa atualizados')}
                   </span>
                   <time className="ifm-historico-data" dateTime={item.created_at || undefined}>
