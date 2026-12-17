@@ -274,6 +274,11 @@
     const beforeRooms = before['ifm-admin-room-overrides'] || {};
     const afterRooms = after['ifm-admin-room-overrides'] || {};
     const rooms = Object.assign({}, state['ifm-admin-room-overrides'] || {});
+    Object.keys(history.recoverable_rooms || {}).forEach((roomKey) => {
+      const previousRoom = beforeRooms[roomKey];
+      if (previousRoom && !previousRoom._deleted) rooms[roomKey] = previousRoom;
+      else delete rooms[roomKey];
+    });
     Object.entries(beforeRooms).forEach(([key, previousRoom]) => {
       if (!previousRoom || previousRoom._deleted || !rooms[key] || rooms[key]._deleted) return;
       const room = JSON.parse(JSON.stringify(rooms[key]));
