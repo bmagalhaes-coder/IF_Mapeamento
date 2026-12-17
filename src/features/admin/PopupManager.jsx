@@ -70,7 +70,7 @@ function labelFor(id) {
     blockoced: 'Bloco C e D',
   };
   const key = normalizarIdPopup(id);
-  return names[key] || String(id || '').replace(/^.*\//, '').replace(/\\.(?:png|jpe?g|webp|svg)$/i, '').replace(/[-_]/g, ' ');
+  return names[key] || String(id || '').replace(/^.*\//, '').replace(/\.(?:png|jpe?g|webp|svg)$/i, '').replace(/[-_]/g, ' ');
 }
 
 function validNumber(value, min, max) {
