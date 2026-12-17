@@ -341,6 +341,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
         STORAGE_KEY,
         JSON.stringify(estado),
       );
+      await saveCurrentMapState(`Criação do pop-up ${nomeFinal}`);
 
       let mapaAtualizado = false;
 
@@ -361,8 +362,8 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
 
       mostrarMensagem(
         mapaAtualizado
-          ? 'Pop-up criado neste dispositivo e enviado ao mapa. A sincronização entre dispositivos ainda não está disponível.'
-          : 'Pop-up salvo neste dispositivo. Recarregue o mapa para visualizar o novo botão.',
+          ? 'Pop-up criado e salvo no Supabase. Ele já está disponível para todos os visitantes.'
+          : 'Pop-up salvo no Supabase. Recarregue o mapa para visualizar o novo botão.',
       );
     } catch (error) {
       mostrarMensagem(
@@ -377,7 +378,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   return (
     <section>
       <p className="ifm-dica">
-        {onSave ? 'Edite a área clicável, as dimensões da janela e a escala dos elementos internos. As alterações ficam salvas somente neste dispositivo.' : 'Escolha o andar e posicione no mapa a área clicável invisível. Depois, defina o formato e as dimensões da janela que será aberta ao clicar nessa área.'}
+        {onSave ? 'Edite a área clicável, as dimensões da janela e a escala dos elementos internos. As alterações são compartilhadas com todos os visitantes após o salvamento no Supabase.' : 'Escolha o andar e posicione no mapa a área clicável invisível. Depois, defina o formato e as dimensões da janela que será aberta ao clicar nessa área.'}
       </p>
 
       <form onSubmit={handleSubmit}>
