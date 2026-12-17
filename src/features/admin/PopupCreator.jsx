@@ -319,7 +319,6 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
               );
             })()}
           </div>
-          <p className="ifm-dica">X e Y indicam o centro da área clicável. A área verde é invisível para quem visita o mapa; ela serve apenas como botão de abertura.</p>
 
           <div className="ifm-grade largo">
             <label className="ifm-campo">
