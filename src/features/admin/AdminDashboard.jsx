@@ -562,31 +562,33 @@ function AdminDashboard({ role, onClose }) {
                             {user.email}
                           </span>
 
-                          {user.email.toLowerCase() === currentEmail && (
-                            <span className="ifm-dica">Sua conta</span>
-                          )}
+                          <div className="ifm-acesso-meta">
+                            {user.email.toLowerCase() === currentEmail && (
+                              <span className="ifm-dica">Sua conta</span>
+                            )}
 
-                          <span
-                            className={`ifm-tag ${
-                              user.role === 'admin'
-                                ? 'ifm-tag-terreo'
-                                : 'ifm-tag-primeiro'
-                            }`}
-                          >
-                            {user.role === 'admin'
-                              ? 'Administrador'
-                              : 'Editor'}
-                          </span>
-
-                          {user.email.toLowerCase() !== currentEmail && role === 'admin' && (
-                            <button
-                              type="button"
-                              className="ifm-btn ifm-neutro ifm-mini"
-                              onClick={() => handleRemoveUser(user.email)}
+                            <span
+                              className={`ifm-tag ${
+                                user.role === 'admin'
+                                  ? 'ifm-tag-terreo'
+                                  : 'ifm-tag-primeiro'
+                              }`}
                             >
-                              Revogar
-                            </button>
-                          )}
+                              {user.role === 'admin'
+                                ? 'Administrador'
+                                : 'Editor'}
+                            </span>
+
+                            {user.email.toLowerCase() !== currentEmail && role === 'admin' && (
+                              <button
+                                type="button"
+                                className="ifm-btn ifm-neutro ifm-mini"
+                                onClick={() => handleRemoveUser(user.email)}
+                              >
+                                Revogar
+                              </button>
+                            )}
+                          </div>
                         </li>
                       ))
                     )}
