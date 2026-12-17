@@ -1210,7 +1210,7 @@
       await window.IFM_syncNow();
       const client = window.IFM_SUPABASE_CLIENT;
       if (!client) throw new Error('O cliente do Supabase não está conectado.');
-      const { data, error } = await client.from('site_state').select('state').eq('id', 1).maybeSingle();
+      const { data, error } = await client.from('map_state').select('state').eq('id', 1).maybeSingle();
       if (error) throw error;
       const remoto = data && data.state && data.state[ELEMENTOS_CHAVE] && data.state[ELEMENTOS_CHAVE].popup;
       if (!Array.isArray(remoto) || !remoto.some(item => item && item.id === id)) {
