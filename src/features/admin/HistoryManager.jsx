@@ -291,11 +291,15 @@ function HistoryManager() {
             const descricao = String(item.description || '');
             const isFactoryReset = item.action === 'factory_reset' || /restauração das configurações de fábrica|restauração de fábrica/i.test(descricao);
             const isPopupDeletion = popups.length > 0 || /pop-up.*excluíd|exclusão.*pop-up/i.test(descricao);
+            const isRoomDeletion = salas.length > 0 || /sala.*excluíd|exclusão.*sala/i.test(descricao);
+            const descricaoExibida = (isPopupDeletion || isRoomDeletion) && !/e de seus elementos internos/i.test(descricao)
+              ? `${descricao} e de seus elementos internos`
+              : descricao;
             return (
               <li key={item.id} className="ifm-historico-item">
                 <div className="ifm-historico-topo">
                   <span className={`ifm-historico-acao ${isFactoryReset ? 'is-factory-reset' : ''} ${isPopupDeletion ? 'is-popup-deletion' : ''}`}>
-                    {limparCaminhoExibido(item.description || 'Dados do mapa atualizados')}
+                    {limparCaminhoExibido(descricaoExibida || 'Dados do mapa atualizados')}
                   </span>
                   <time className="ifm-historico-data" dateTime={item.created_at || undefined}>
                     {formatarData(item.created_at)}
