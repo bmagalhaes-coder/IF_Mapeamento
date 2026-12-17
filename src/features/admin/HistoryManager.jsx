@@ -28,8 +28,25 @@ const ROTULOS_SECOES = {
   walls: 'Paredes', wall: 'Parede', popups: 'Pop-ups', popup: 'Pop-up',
 };
 
+const NOMES_POPUPS_LEGADOS = {
+  biblioteca: 'Biblioteca',
+  quadra: 'Quadra e piscina',
+  cineteatro: 'Cine Teatro',
+  hall: 'Hall',
+  cantina: 'Cantina',
+  refeitorio: 'Refeitório',
+  blockoaeb: 'Bloco A e B',
+  blockoced: 'Bloco C e D',
+};
+
 function limparCaminhoExibido(value) {
-  return String(value ?? '').replace(/imagens\//gi, '').trim();
+  const texto = String(value ?? '').trim();
+  const arquivo = texto.match(/(?:^|\\/)\\s*([^/]+)\\.(?:png|jpe?g|webp|svg)$/i);
+  if (arquivo) {
+    const chave = arquivo[1].replace(/[-_]/g, '').toLowerCase();
+    return NOMES_POPUPS_LEGADOS[chave] || '';
+  }
+  return texto.replace(/imagens\\//gi, '').trim();
 }
 
 function rotuloSecao(value) {
