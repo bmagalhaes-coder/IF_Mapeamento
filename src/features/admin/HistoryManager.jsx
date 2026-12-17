@@ -350,7 +350,7 @@ function HistoryManager() {
   return (
     <section id="ifm-history-screen" aria-label="Histórico de atualizações">
       <p className="ifm-dica">
-        Veja quem salvou, quando e o que mudou. Salas excluídas podem ser recuperadas enquanto o registro estiver entre as 100 atualizações mais recentes.
+        Veja quem alterou algo no site, quando e o que mudou. Salas e pop-ups excluídos podem ser recuperados enquanto o registro estiver entre as 100 últimas atualizações.
       </p>
 
       {message && (
