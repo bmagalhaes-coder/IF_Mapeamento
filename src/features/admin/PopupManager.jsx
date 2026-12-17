@@ -7,6 +7,7 @@ const ROOM_KEY = 'ifm-admin-room-overrides';
 const SCALE_KEY = 'ifm-admin-popup-scales';
 const TRIGGER_KEY = 'ifm-admin-popup-triggers';
 const DELETED_KEY = 'ifm-admin-popup-deleted';
+const SESSION_KEY = 'ifm-popup-editor-session';
 const ROOM_POSITION_CATEGORIES = [
   'terreoSq', 'popupSq', 'popupBtn', 'primSq', 'primBtn',
   'popupPrimeiroSq', 'popupPrimeiroBtn',
@@ -35,6 +36,20 @@ function read(key, fallback = {}) {
   }
 }
 
+function readEditorSession() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    if (!saved || typeof saved !== 'object' || !saved.model || !saved.initial) return null;
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+function clearEditorSession() {
+  try { sessionStorage.removeItem(SESSION_KEY); } catch { /* Sessão indisponível. */ }
+}
+
 function labelFor(id) {
   const names = {
     biblioteca: 'Biblioteca',
@@ -57,12 +72,13 @@ function validNumber(value, min, max) {
 
 function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
   const [options, setOptions] = useState([]);
-  const [selectedId, setSelectedId] = useState('');
-  const [busca, setBusca] = useState('');
-  const [filtro, setFiltro] = useState('todas');
-  const [model, setModel] = useState(null);
-  const [initial, setInitial] = useState(null);
-  const [message, setMessage] = useState('');
+  const [restoredSession] = useState(() => readEditorSession());
+  const [selectedId, setSelectedId] = useState(() => restoredSession?.selectedId || '');
+  const [busca, setBusca] = useState(() => restoredSession?.busca || '');
+  const [filtro, setFiltro] = useState(() => restoredSession?.filtro || 'todas');
+  const [model, setModel] = useState(() => restoredSession?.model || null);
+  const [initial, setInitial] = useState(() => restoredSession?.initial || null);
+  const [message, setMessage] = useState(() => restoredSession?.message || '');
   const [resetSignal, setResetSignal] = useState(0);
 
   useEffect(() => {
@@ -108,6 +124,25 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
 
   const dirty = Boolean(model && initial && JSON.stringify(model) !== JSON.stringify(initial));
 
+  // Mantém o formulário e os campos da edição se o navegador descartar
+  // a página ao alternar entre abas e depois recriá-la.
+  useEffect(() => {
+    try {
+      if (!model || !initial) {
+        sessionStorage.removeItem(SESSION_KEY);
+        return;
+      }
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        selectedId,
+        model,
+        initial,
+        busca,
+        filtro,
+        message,
+      }));
+    } catch { /* O editor continua funcionando se o armazenamento estiver indisponível. */ }
+  }, [selectedId, model, initial, busca, filtro, message]);
+
   // Escape dentro do formulário de um pop-up retorna à lista de pop-ups.
   // Se houver alterações pendentes, pede confirmação antes de descartá-las.
   useEffect(() => {
@@ -120,6 +155,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       setModel(null);
       setInitial(null);
       setSelectedId('');
+      clearEditorSession();
       onDirtyChange?.(false);
     }
     window.addEventListener('keydown', handleEscape, true);
@@ -136,7 +172,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
     previousBackSignal.current = backSignal;
     if (!model) return;
     if (dirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas. Voltar para a listagem descartará essas alterações. Deseja continuar?')) return;
-    setModel(null); setInitial(null); setSelectedId(''); onDirtyChange?.(false);
+    setModel(null); setInitial(null); setSelectedId(''); clearEditorSession(); onDirtyChange?.(false);
   }, [backSignal, model, dirty, onDirtyChange]);
 
   function abrir(id) {
@@ -392,6 +428,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       setSelectedId('');
       setModel(null);
       setInitial(null);
+      clearEditorSession();
       onDirtyChange?.(false);
       setMessage(`O pop-up “${nome}” e todos os seus elementos internos foram excluídos e a alteração foi salva no Supabase.`);
       window.alert(`O pop-up “${nome}”, seu botão invisível e todos os elementos internos foram removidos e a exclusão foi salva no Supabase.`);
