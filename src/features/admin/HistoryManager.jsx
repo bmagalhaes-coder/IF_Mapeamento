@@ -135,7 +135,6 @@ function rotuloCaminho(path) {
 
 function coletarDiferencas(before, after) {
   const changes = [];
-  const seen = new WeakSet();
   const walk = (oldValue, newValue, path) => {
     if (JSON.stringify(oldValue) === JSON.stringify(newValue)) return;
     if (oldValue && newValue && typeof oldValue === 'object' && typeof newValue === 'object' &&
