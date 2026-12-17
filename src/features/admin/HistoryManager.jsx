@@ -63,14 +63,14 @@ function HistoryManager() {
     }
   }
 
-  async function recuperarPopup(item, id) {
+  async function recuperarPopup(item, id, nomePopup = id) {
     const chave = `${item.id}:popup:${id}`;
-    if (!window.confirm(`Restaurar o pop-up “${id}” e todas as salinhas, paredes, corredores e botões internos?`)) return;
+    if (!window.confirm(`Restaurar o pop-up “${nomePopup}” e todas as salinhas, paredes, corredores e botões internos?`)) return;
     setBusy(chave);
     setMessage('');
     try {
       await restoreDeletedPopup(item.id, id);
-      setMessage(`Pop-up “${id}” e seus elementos internos restaurados.`);
+      setMessage(`Pop-up “${nomePopup}” e seus elementos internos restaurados.`);
       await carregar();
     } catch (err) {
       setMessage(`Não foi possível restaurar o pop-up: ${err.message || String(err)}`);
@@ -144,9 +144,9 @@ function HistoryManager() {
                         type="button"
                         className="ifm-btn ifm-neutro"
                         disabled={Boolean(busy)}
-                        onClick={() => recuperarPopup(item, id)}
+                        onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}
                       >
-                        {busy === `${item.id}:popup:${id}` ? 'Restaurando…' : `Restaurar pop-up: ${id}`}
+                        {busy === `${item.id}:popup:${id}` ? 'Restaurando…' : `Restaurar pop-up: ${item.recoverable_popups?.[id]?.popup?.nome || id}`}
                       </button>
                     ))}
                   </div>
