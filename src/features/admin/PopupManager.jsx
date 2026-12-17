@@ -50,6 +50,14 @@ function clearEditorSession() {
   try { sessionStorage.removeItem(SESSION_KEY); } catch { /* Sessão indisponível. */ }
 }
 
+function normalizarIdPopup(value) {
+  return String(value || '')
+    .replace(/^.*\\//, '')
+    .replace(/\\.(?:png|jpe?g|webp|svg)$/i, '')
+    .replace(/[-_]/g, '')
+    .toLocaleLowerCase('pt-BR');
+}
+
 function labelFor(id) {
   const names = {
     biblioteca: 'Biblioteca',
@@ -58,11 +66,11 @@ function labelFor(id) {
     hall: 'Hall',
     cantina: 'Cantina',
     refeitorio: 'Refeitório',
-    blocoAeB: 'Bloco A e B',
-    blocoCeD: 'Bloco C e D',
+    blockoaeb: 'Bloco A e B',
+    blockoced: 'Bloco C e D',
   };
-  const key = String(id || '').replace(/^.*\//, '').replace(/\.png$/i, '');
-  return names[key] || key.replace(/[-_]/g, ' ');
+  const key = normalizarIdPopup(id);
+  return names[key] || String(id || '').replace(/^.*\\//, '').replace(/\\.(?:png|jpe?g|webp|svg)$/i, '').replace(/[-_]/g, ' ');
 }
 
 function validNumber(value, min, max) {
@@ -188,7 +196,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
     const source = iframe?.contentWindow?.IFMAdminSource || {};
     // Os botões originais que abrem os recortes ficam em botoesparaverpopup.
     // botoesDosPopups contém os botões internos, não o botão de abertura.
-    const base = (source.botoesparaverpopup || []).find((item) => item?.imagem === id) || {};
+    const base = (source.botoesparaverpopup || []).find((item) => [item?.popup, item?.id, item?.imagem].some((value) => value != null && normalizarIdPopup(value) === normalizarIdPopup(id))) || {};
     const proporcao = String(source.proporcaoRecortes?.[id] || '1 / 1').split('/').map((part) => Number(part.trim()));
     const larguraPadrao = Number(scale.widthPx) || Number(custom?.largura) || 420;
     const alturaPadrao = Number(scale.heightPx) || Number(custom?.altura) || Math.round(larguraPadrao * ((proporcao[1] || 1) / (proporcao[0] || 1)));
