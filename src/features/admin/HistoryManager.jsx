@@ -239,7 +239,7 @@ function montarResumoExclusao(item, snapshots) {
     // anterior à exclusão, inclusive para pop-ups originais sem cadastro próprio.
     const trigger = before['ifm-admin-popup-triggers']?.[popupId] || {};
     const escala = before['ifm-admin-popup-scales']?.[popupId] || {};
-    const dadosBotao = popup || trigger;
+    const dadosBotao = { ...trigger, ...(popup || {}) };
     const botaoCampos = [
       ['X', valorCampo(dadosBotao, 'x')],
       ['Y', valorCampo(dadosBotao, 'y')],
