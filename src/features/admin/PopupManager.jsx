@@ -7,6 +7,24 @@ const ROOM_KEY = 'ifm-admin-room-overrides';
 const SCALE_KEY = 'ifm-admin-popup-scales';
 const TRIGGER_KEY = 'ifm-admin-popup-triggers';
 const DELETED_KEY = 'ifm-admin-popup-deleted';
+const ROOM_POSITION_CATEGORIES = [
+  'terreoSq', 'popupSq', 'popupBtn', 'primSq', 'primBtn',
+  'popupPrimeiroSq', 'popupPrimeiroBtn',
+];
+
+function normalizarSala(valor) {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/\\blab\\.\\s*/gi, 'laboratorio ')
+    .toLowerCase()
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
+
+function nomeDoItem(item) {
+  return normalizarSala(item?.pesquisa || item?.nome);
+}
 
 function read(key, fallback = {}) {
   try {
@@ -261,13 +279,103 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       localStorage.setItem(ELEMENTS_KEY, JSON.stringify(elements));
 
       const rooms = read(ROOM_KEY);
-      Object.values(rooms).forEach((room) => {
-        Object.keys(room?.posicoes || {}).forEach((category) => {
-          if (Array.isArray(room.posicoes[category])) {
-            room.posicoes[category] = room.posicoes[category].filter((item) => item?.popup !== model.id);
+      const source = iframe?.contentWindow?.IFMAdminSource || {};
+      const popupsExcluidos = read(DELETED_KEY);
+      const nomesForaDoPopup = new Set();
+      const adicionarNomes = (lista) => {
+        (lista || []).forEach((item) => {
+          if (item && item.cor !== 'escura') {
+            const nome = nomeDoItem(item);
+            if (nome) nomesForaDoPopup.add(nome);
           }
         });
+      };
+
+      adicionarNomes(source.salasTerreo);
+      adicionarNomes(source.salasPrimeiroAndar);
+      adicionarNomes(source.botoesPrimeiroAndar);
+      Object.entries(source.quadradinhosDosPopups || {}).forEach(([id, lista]) => {
+        if (id !== model.id && !popupsExcluidos[id]) adicionarNomes(lista);
       });
+      Object.entries(source.botoesDosPopups || {}).forEach(([id, lista]) => {
+        if (id !== model.id && !popupsExcluidos[id]) adicionarNomes(lista);
+      });
+
+      const posicoesVazias = Object.fromEntries(
+        ROOM_POSITION_CATEGORIES.map((category) => [category, []]),
+      );
+
+      Object.entries(rooms).forEach(([roomKey, room]) => {
+        if (!room || room._deleted) return;
+        const posicoes = { ...(room.posicoes || {}) };
+        let tinhaPosicaoNestePopup = false;
+
+        ROOM_POSITION_CATEGORIES.forEach((category) => {
+          const lista = Array.isArray(posicoes[category]) ? posicoes[category] : [];
+          const restantes = lista.filter((item) => item?.popup !== model.id);
+          if (restantes.length !== lista.length) tinhaPosicaoNestePopup = true;
+          posicoes[category] = restantes;
+        });
+
+        if (!tinhaPosicaoNestePopup) return;
+        const temOutraPosicao = Object.values(posicoes).some(
+          (lista) => Array.isArray(lista) && lista.length > 0,
+        );
+        const apareceEmOutroMapaOuPopup = nomesForaDoPopup.has(
+          normalizarSala(room.nome || roomKey),
+        );
+
+        if (!temOutraPosicao && !apareceEmOutroMapaOuPopup) {
+          rooms[roomKey] = {
+            nome: room.nome || roomKey,
+            _deleted: true,
+            ...(room._renamedFrom ? { _renamedFrom: room._renamedFrom } : {}),
+            posicoes: structuredClone(posicoesVazias),
+          };
+        } else {
+          rooms[roomKey] = { ...room, posicoes };
+        }
+      });
+
+      // Salinhas originais que existiam exclusivamente dentro deste pop-up
+      // também recebem um marcador mínimo, para saírem da pesquisa e de todos
+      // os mapas. O histórico mantém os dados completos para restauração.
+      const itensDestePopup = [
+        ...(source.quadradinhosDosPopups?.[model.id] || []),
+        ...(source.botoesDosPopups?.[model.id] || []),
+      ];
+      const nomesDestePopup = new Map();
+      itensDestePopup.forEach((item) => {
+        const nome = item?.pesquisa || item?.nome;
+        const chave = normalizarSala(nome);
+        if (chave && !nomesDestePopup.has(chave)) nomesDestePopup.set(chave, nome);
+      });
+
+      nomesDestePopup.forEach((nomeOriginal, chave) => {
+        if (nomesForaDoPopup.has(chave)) return;
+        const chaveExistente = Object.keys(rooms).find(
+          (key) => normalizarSala(key) === chave,
+        );
+        const nomeOficial = (source.listaPesquisa || []).find(
+          (nome) => normalizarSala(nome) === chave,
+        ) || Object.keys(source.dadosSalas || {}).find(
+          (nome) => normalizarSala(nome) === chave,
+        ) || nomeOriginal;
+        const roomKey = chaveExistente || nomeOficial;
+        const room = rooms[roomKey] || {};
+        if (room._deleted) return;
+        const temOutraPosicao = Object.values(room.posicoes || {}).some(
+          (lista) => Array.isArray(lista) && lista.length > 0,
+        );
+        if (temOutraPosicao) return;
+        rooms[roomKey] = {
+          nome: room.nome || roomKey,
+          _deleted: true,
+          ...(room._renamedFrom ? { _renamedFrom: room._renamedFrom } : {}),
+          posicoes: structuredClone(posicoesVazias),
+        };
+      });
+
       localStorage.setItem(ROOM_KEY, JSON.stringify(rooms));
 
       const scales = read(SCALE_KEY);
