@@ -2318,3 +2318,276 @@ body.modo-escuro #ifm-admin-panel .ifm-historico-recuperacao {
   #ifm-admin-panel .ifm-historico-expansivel > summary,
   #ifm-admin-panel .ifm-historico-tela > .ifm-rodape-botoes .ifm-btn { transition: none; }
 }
+
+
+/* Histórico — aproximação fiel à apresentação do repositório experimental.
+   Mantém os novos dados e recursos, mas recupera a linguagem visual simples
+   dos cartões, avisos e detalhes expansíveis do painel antigo. */
+#ifm-admin-panel .ifm-historico-tela {
+  gap: 12px;
+  padding: 0;
+}
+#ifm-admin-panel .ifm-historico-intro {
+  min-height: 0;
+  padding: 0 0 11px;
+  border: 0;
+  border-bottom: 1px solid var(--linha);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#ifm-admin-panel .ifm-historico-intro::after { display: none; }
+#ifm-admin-panel .ifm-historico-intro h3 {
+  margin: 0 0 4px;
+  color: var(--texto);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+#ifm-admin-panel .ifm-historico-intro p {
+  max-width: none;
+  color: var(--suave);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+#ifm-admin-panel .ifm-historico-contagem {
+  padding: 5px 9px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  background: var(--superficie);
+  color: var(--suave);
+  font-size: 11px;
+  font-weight: 650;
+  backdrop-filter: none;
+}
+#ifm-admin-panel .ifm-historico-aviso {
+  display: block;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--superficie);
+  color: var(--suave);
+  font-size: 12px;
+}
+#ifm-admin-panel .ifm-historico-aviso::before { display: none; }
+#ifm-admin-panel .ifm-historico-tela > .ifm-rodape-botoes {
+  justify-content: center;
+  margin: 0 0 2px !important;
+}
+#ifm-admin-panel .ifm-historico-tela > .ifm-rodape-botoes .ifm-btn {
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 12px;
+  font-weight: 650;
+  box-shadow: none;
+}
+#ifm-admin-panel .ifm-historico-tela > .ifm-rodape-botoes .ifm-btn::before { display: none; }
+#ifm-admin-panel .ifm-historico-tela > .ifm-rodape-botoes .ifm-btn:hover:not(:disabled) {
+  transform: none;
+  border-color: var(--verde);
+  background: var(--verde-claro);
+  box-shadow: none;
+}
+#ifm-admin-panel .ifm-historico-lista {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+}
+#ifm-admin-panel .ifm-historico-lista::before { display: none; }
+#ifm-admin-panel .ifm-historico-item {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  background: var(--papel);
+  box-shadow: none;
+  transform: none;
+  transition: border-color .12s ease, background .12s ease;
+}
+#ifm-admin-panel .ifm-historico-item::before { display: none; }
+#ifm-admin-panel .ifm-historico-item:hover {
+  transform: none;
+  border-color: var(--verde);
+  box-shadow: none;
+}
+#ifm-admin-panel .ifm-historico-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+#ifm-admin-panel .ifm-historico-acao {
+  flex: 1 1 220px;
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+#ifm-admin-panel .ifm-historico-data {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--suave);
+  font-size: 12px;
+  font-weight: 400;
+}
+#ifm-admin-panel .ifm-historico-data::before { display: none; }
+#ifm-admin-panel .ifm-historico-identificacao {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 0;
+  border: 0;
+}
+#ifm-admin-panel .ifm-historico-responsavel {
+  display: inline-flex;
+  flex: 1 1 230px;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  color: var(--suave);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+#ifm-admin-panel .ifm-historico-responsavel > span:last-child {
+  display: inline;
+}
+#ifm-admin-panel .ifm-historico-responsavel strong {
+  display: inline;
+  margin-right: 5px;
+  color: var(--suave);
+  font-size: inherit;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#ifm-admin-panel .ifm-historico-icone {
+  display: none;
+}
+#ifm-admin-panel .ifm-historico-tipo,
+#ifm-admin-panel .ifm-historico-revisao {
+  padding: 3px 7px;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  background: var(--superficie);
+  color: var(--suave);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+#ifm-admin-panel .ifm-historico-expansivel {
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 0;
+}
+#ifm-admin-panel .ifm-historico-expansivel > summary {
+  display: inline-block;
+  width: auto;
+  min-height: 0;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--foco);
+  font-size: 12.5px;
+  font-weight: 700;
+  list-style: disclosure-closed;
+}
+#ifm-admin-panel .ifm-historico-expansivel[open] > summary {
+  list-style: disclosure-open;
+}
+#ifm-admin-panel .ifm-historico-expansivel > summary::after { display: none; }
+#ifm-admin-panel .ifm-historico-expansivel > summary:hover {
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+}
+#ifm-admin-panel .ifm-historico-detalhes {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding: 9px 12px 9px 28px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+#ifm-admin-panel .ifm-historico-detalhes > div {
+  padding: 0;
+  border: 0;
+}
+#ifm-admin-panel .ifm-historico-detalhes strong {
+  display: inline;
+  margin: 0;
+  font-size: 12.5px;
+}
+#ifm-admin-panel .ifm-historico-detalhes ul {
+  display: block;
+  margin: 4px 0 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+#ifm-admin-panel .ifm-historico-detalhes li {
+  margin: 2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#ifm-admin-panel .ifm-historico-recuperacao {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--superficie);
+}
+#ifm-admin-panel .ifm-historico-recuperacao > strong {
+  flex: 1 0 100%;
+  color: var(--texto);
+  font-size: 12px;
+}
+#ifm-admin-panel .ifm-historico-recuperacao .ifm-btn {
+  min-height: 30px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+}
+#ifm-admin-panel .ifm-historico-tela > .ifm-dica {
+  padding: 20px 14px;
+  border: 1px solid var(--linha);
+  border-radius: 9px;
+  background: var(--superficie);
+  color: var(--suave);
+  text-align: center;
+  font-size: 12.5px;
+}
+body.modo-escuro #ifm-admin-panel .ifm-historico-intro {
+  background: transparent;
+  box-shadow: none;
+}
+body.modo-escuro #ifm-admin-panel .ifm-historico-item,
+body.modo-escuro #ifm-admin-panel .ifm-historico-item:hover {
+  box-shadow: none;
+}
+@media(max-width:520px) {
+  #ifm-admin-panel .ifm-historico-topo { align-items: flex-start; }
+  #ifm-admin-panel .ifm-historico-identificacao { align-items: center; }
+  #ifm-admin-panel .ifm-historico-responsavel { flex-basis: 100%; }
+  #ifm-admin-panel .ifm-historico-tela > .ifm-rodape-botoes { justify-content: center; }
+  #ifm-admin-panel .ifm-historico-tela > .ifm-rodape-botoes .ifm-btn { width: auto; }
+}
