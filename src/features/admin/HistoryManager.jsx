@@ -113,9 +113,18 @@ function montarResumoExclusao(item, snapshots) {
   const popupIds = Object.keys(item.recoverable_popups || {});
   const roomIds = Object.keys(item.recoverable_rooms || {});
 
-  const foiRemovido = (tipo, antigo) => {
-    const atual = (afterElements[tipo] || []).find((entry) => entry?.id === antigo?.id);
-    return !atual || atual._deleted === true;
+  const nomeElemento = (entry, fallback) =>
+    entry?.nome || entry?.name || entry?.titulo || entry?.label || entry?.id || fallback;
+
+  const descreverPosicao = (position, categoria, indice) => {
+    const popup = position?.popup ? nomeLegivel(position.popup) : 'mapa sem pop-up identificado';
+    const identificador = position?.id || position?.elementId || position?.quadradinho || position?.botao;
+    const coordenadas = [
+      position?.x != null ? `x: ${position.x}` : '',
+      position?.y != null ? `y: ${position.y}` : '',
+      position?.andar ? `andar: ${nomeLegivel(position.andar)}` : '',
+    ].filter(Boolean);
+    return `${nomeLegivel(categoria)} — ${popup}${identificador ? ` — elemento: ${identificador}` : ''}${coordenadas.length ? ` — ${coordenadas.join(', ')}` : ''} (posição ${indice + 1})`;
   };
 
   popupIds.forEach((popupId) => {
@@ -124,48 +133,55 @@ function montarResumoExclusao(item, snapshots) {
     const nome = nomeLegivel(popup?.nome || popup?.name || popupId);
     linhas.push('Pop-up excluído: ' + nome + '.');
 
-    const corredores = (beforeElements.corredor || []).filter((entry) => entry?.popup === popupId && foiRemovido('corredor', entry));
-    const paredes = (beforeElements.parede || []).filter((entry) => entry?.popup === popupId && foiRemovido('parede', entry));
+    const removidos = (tipo) => (beforeElements[tipo] || []).filter((entry) =>
+      entry?.popup === popupId &&
+      !(afterElements[tipo] || []).some((candidate) => candidate?.id === entry?.id)
+    );
+    const corredores = removidos('corredor');
+    const paredes = removidos('parede');
+    if (corredores.length) {
+      linhas.push('Corredores excluídos (' + corredores.length + '): ' +
+        corredores.map((entry, index) => nomeElemento(entry, `Corredor ${index + 1}`)).join('; ') + '.');
+    }
+    if (paredes.length) {
+      linhas.push('Paredes excluídas (' + paredes.length + '): ' +
+        paredes.map((entry, index) => nomeElemento(entry, `Parede ${index + 1}`)).join('; ') + '.');
+    }
+
     const posicoesSalas = [];
     Object.entries(beforeRooms).forEach(([roomKey, room]) => {
       if (!room || room._deleted) return;
       Object.entries(room.posicoes || {}).forEach(([categoria, positions]) => {
-        const removidas = (positions || []).filter((position) =>
-          position?.popup === popupId &&
-          !(afterRooms[roomKey]?.posicoes?.[categoria] || []).some((candidate) => JSON.stringify(candidate) === JSON.stringify(position))
-        );
-        if (removidas.length) {
-          const nomeSala = room.nome || room.name || room.titulo || roomKey;
-          posicoesSalas.push(nomeSala + ' (' + removidas.length + ')');
-        }
+        (positions || []).forEach((position, index) => {
+          if (position?.popup !== popupId) return;
+          const aindaExiste = (afterRooms[roomKey]?.posicoes?.[categoria] || [])
+            .some((candidate) => JSON.stringify(candidate) === JSON.stringify(position));
+          if (!aindaExiste) {
+            posicoesSalas.push(`${room.nome || room.name || room.titulo || roomKey}: ${descreverPosicao(position, categoria, index)}`);
+          }
+        });
       });
     });
+    if (posicoesSalas.length) {
+      linhas.push('Posições de salas removidas (' + posicoesSalas.length + '): ' + posicoesSalas.join('; ') + '.');
+    }
 
-    const partes = [];
-    if (corredores.length) partes.push(corredores.length + (corredores.length === 1 ? ' corredor' : ' corredores'));
-    if (paredes.length) partes.push(paredes.length + (paredes.length === 1 ? ' parede' : ' paredes'));
-    const totalPosicoes = posicoesSalas.reduce((total, sala) => total + Number(sala.match(/\((\d+)\)$/)?.[1] || 0), 0);
-    if (totalPosicoes) partes.push(totalPosicoes + (totalPosicoes === 1 ? ' posição de sala' : ' posições de salas'));
-    if (before['ifm-admin-popup-triggers']?.[popupId]) partes.push('botão de abertura');
-    if (before['ifm-admin-popup-scales']?.[popupId]) partes.push('configuração de tamanho da janela');
-    if (partes.length) linhas.push('Também foram excluídos ou removidos: ' + partes.join(', ') + '.');
-    if (posicoesSalas.length) linhas.push('Salas que perderam posições neste pop-up: ' + posicoesSalas.join('; ') + '.');
+    if (before['ifm-admin-popup-triggers']?.[popupId]) linhas.push('Também foi excluído o botão de abertura do pop-up.');
+    if (before['ifm-admin-popup-scales']?.[popupId]) linhas.push('Também foi removida a configuração de tamanho da janela.');
   });
 
   roomIds.forEach((roomKey) => {
     const room = beforeRooms[roomKey] || item.recoverable_rooms?.[roomKey]?.before || {};
     const nome = room.nome || room.name || room.titulo || roomKey;
-    const categorias = Object.entries(room.posicoes || {});
-    const total = categorias.reduce((sum, [, positions]) => sum + (Array.isArray(positions) ? positions.length : 0), 0);
-    const contextos = [...new Set(categorias.flatMap(([, positions]) => (positions || []).map((position) => nomeLegivel(position?.popup)).filter(Boolean)))];
     linhas.push('Sala excluída: ' + nome + '.');
-    if (total) linhas.push('Também foram removidas ' + total + (total === 1 ? ' posição da sala nos mapas.' : ' posições da sala nos mapas.'));
-    if (categorias.length) {
-      linhas.push('Distribuição das posições removidas: ' + categorias.map(([categoria, positions]) =>
-        nomeLegivel(categoria) + ': ' + (positions || []).length
-      ).join('; ') + '.');
+    const posicoes = Object.entries(room.posicoes || {}).flatMap(([categoria, positions]) =>
+      (positions || []).map((position, index) => descreverPosicao(position, categoria, index))
+    );
+    if (posicoes.length) {
+      linhas.push('Todos os elementos/posicionamentos da sala removidos dos mapas (' + posicoes.length + '): ' + posicoes.join('; ') + '.');
+    } else {
+      linhas.push('O registro anterior não contém posições de mapa detalhadas para esta sala.');
     }
-    if (contextos.length) linhas.push('A sala estava posicionada nos pop-ups: ' + contextos.join(', ') + '.');
   });
 
   if (linhas.length) return linhas;
