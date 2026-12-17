@@ -137,8 +137,6 @@ function AdminAccess() {
 
           setIsRoomHighlighted(highlighted);
           setIsIntroVisible(introVisible);
-          // No térreo, só libera depois que a própria tela de abertura foi
-          // removida do layout. No primeiro andar não existe essa tela.
           // No primeiro andar não há tela de abertura. No térreo, a
           // simples ausência visual do elemento não basta: a liberação
           // antecipada só é permitida quando o HTML confirma que a logo já
