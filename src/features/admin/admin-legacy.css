@@ -1805,3 +1805,94 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
 #ifm-admin-panel .ifm-popup-content-preview .ifm-prev-caixa {
   zoom: 1;
 }
+
+
+/* CORREÇÃO DEFINITIVA: os mini mapas de pop-ups usam os mesmos limites
+   dos mini mapas equivalentes em Editar salas. O limite antigo de 280px
+   para pop-ups do térreo estava impedindo a ampliação. */
+#ifm-admin-panel .ifm-geo--popupSq .ifm-geo-corpo,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-geo-corpo {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-prev-caixa {
+  box-sizing: border-box !important;
+  display: flex !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-mm,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-mm {
+  box-sizing: border-box !important;
+  width: min(100%, 700px) !important;
+  max-width: 700px !important;
+  max-height: none !important;
+  height: auto !important;
+  flex: 0 1 auto !important;
+}
+#ifm-admin-panel .ifm-geo--popupSq .ifm-geo-campos,
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-geo-campos {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
+}
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-geo-corpo,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-geo-corpo {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-prev-caixa {
+  box-sizing: border-box !important;
+  display: flex !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
+}
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-mm,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-mm {
+  box-sizing: border-box !important;
+  width: min(100%, 350px) !important;
+  max-width: 350px !important;
+  max-height: none !important;
+  height: auto !important;
+  flex: 0 1 auto !important;
+}
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-geo-campos,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-geo-campos {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-geo--popupSq .ifm-mm,
+  #ifm-admin-panel .ifm-geo--popupBtn .ifm-mm {
+    width: min(100%, 600px) !important;
+    max-width: 600px !important;
+  }
+  #ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-mm,
+  #ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-mm {
+    width: min(100%, 320px) !important;
+    max-width: 320px !important;
+  }
+}
+
+/* A prévia da janela em Criar pop-up não recebe nenhuma destas regras. */
