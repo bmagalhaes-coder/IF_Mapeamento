@@ -38,7 +38,7 @@ const ROTULOS_SECOES = {
 };
 
 function limparCaminhoExibido(value) {
-  return String(value ?? '').replace(/(?:^|\\/)imagens\\//gi, '').trim();
+  return String(value ?? '').replace(/imagens\//gi, '').trim();
 }
 
 function rotuloSecao(value) {
