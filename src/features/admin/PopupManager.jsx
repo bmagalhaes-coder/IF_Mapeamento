@@ -15,10 +15,10 @@ const ROOM_POSITION_CATEGORIES = [
 function normalizarSala(valor) {
   return String(valor || '')
     .normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g, '')
-    .replace(/\\blab\\.\\s*/gi, 'laboratorio ')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\blab\.\s*/gi, 'laboratorio ')
     .toLowerCase()
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -279,7 +279,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       localStorage.setItem(ELEMENTS_KEY, JSON.stringify(elements));
 
       const rooms = read(ROOM_KEY);
-      const source = iframe?.contentWindow?.IFMAdminSource || {};
+      const source = document.getElementById('legacy-site-frame')?.contentWindow?.IFMAdminSource || {};
       const popupsExcluidos = read(DELETED_KEY);
       const nomesForaDoPopup = new Set();
       const adicionarNomes = (lista) => {
