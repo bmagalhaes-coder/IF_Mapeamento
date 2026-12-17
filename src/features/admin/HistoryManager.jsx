@@ -322,11 +322,6 @@ function HistoryManager() {
         </ul>
       )}
 
-      <div className="ifm-popup-acoes ifm-history-actions">
-        <button type="button" className="ifm-btn ifm-neutro" onClick={carregar} disabled={loading || Boolean(busy)}>
-          Atualizar histórico
-        </button>
-      </div>
     </section>
   );
 }
