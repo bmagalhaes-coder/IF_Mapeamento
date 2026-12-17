@@ -128,7 +128,13 @@ function montarSalas(source) {
   // Unifica diferenças de acentuação, maiúsculas e espaços,
   // inclusive quebras de linha presentes nos quadradinhos.
   function chaveSala(valor) {
-    return normalizar(valor).replace(/\s+/g, ' ');
+    const chave = normalizar(valor)
+      .replace(/\s*\/\s*/g, '/')
+      .replace(/\s+/g, ' ');
+    // O quadradinho original é identificado como AEE/NAPNE, mas
+    // usuários e cadastros podem se referir ao mesmo setor apenas como NAPNE.
+    if (chave === 'napne' || chave === 'aee napne') return 'aee/napne';
+    return chave;
   }
 
   function obter(nome) {
@@ -377,7 +383,11 @@ const PROPORCOES_POPUPS_ORIGINAIS = {
 };
 
 function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
-  const config = CATEGORIAS[categoria];
+  const config = CATEGORIAS[categoria] || {
+    aba: item.andar || 'terreo',
+    popup: Boolean(item.popup),
+    botao: false,
+  };
   const popup = config.popup ? item.popup : '';
   const andar = config.aba;
   const dados = source || {};
@@ -634,7 +644,7 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
   }
 
   const [larguraOriginal, alturaOriginal] = proporcao;
-  const limiteAmpliado = categoria === 'terreoSq';
+  const limiteAmpliado = categoria === 'terreoSq' || categoria === 'elementCorridor' || categoria === 'elementWall';
   const limitePrimeiroAndar = andar === 'primeiro';
   const maxLargura = Math.min(
     limiteAmpliado ? 700 : limitePrimeiroAndar ? 350 : 280,
@@ -719,9 +729,22 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
           desenhar('ifm-mm-alvo2', objeto, objeto.centro, `alvo-secundario-${i}`)
         )}
 
-        {alvos.filter((objeto) => objeto.principal).map((objeto, i) =>
-          desenhar('ifm-mm-alvo', objeto, objeto.centro, `alvo-principal-${i}`)
-        )}
+        {alvos.filter((objeto) => objeto.principal).map((objeto, i) => {
+          if (categoria === 'elementWall') {
+            return desenhar(
+              `ifm-mm-alvo-parede-${objeto.direcao || 'h'}`,
+              objeto,
+              false,
+              `alvo-principal-${i}`,
+            );
+          }
+          return desenhar(
+            categoria === 'elementCorridor' ? 'ifm-mm-alvo-corredor' : 'ifm-mm-alvo',
+            objeto,
+            objeto.centro,
+            `alvo-principal-${i}`,
+          );
+        })}
       </div>
 
     </div>
@@ -1690,3 +1713,5 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
 }
 
 export default RoomManager;
+
+export { MiniMap };
