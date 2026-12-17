@@ -102,6 +102,91 @@ function nomeLegivel(value) {
   return NOMES_POPUPS_LEGADOS[chave] || texto.replace(/[_-]+/g, ' ');
 }
 
+const ROTULOS_CAMPOS = {
+  'ifm-admin-room-overrides': 'Cadastro e posições das salas',
+  'ifm-admin-map-elements': 'Elementos dos mapas',
+  'ifm-admin-popup-scales': 'Tamanho das janelas',
+  'ifm-admin-popup-triggers': 'Botões de abertura',
+  'ifm-admin-popup-deleted': 'Pop-ups desativados',
+  nome: 'nome', name: 'nome', titulo: 'título', title: 'título',
+  x: 'posição horizontal (X)', y: 'posição vertical (Y)',
+  width: 'largura', height: 'altura', rotation: 'rotação',
+  popup: 'pop-up', andar: 'andar', floor: 'andar',
+  posicoes: 'posições', corredor: 'corredor', parede: 'parede',
+  rooms: 'salas', popupId: 'identificador do pop-up',
+  color: 'cor', texto: 'texto', label: 'rótulo',
+};
+
+function valorLegivel(value) {
+  if (value === null) return 'vazio';
+  if (typeof value === 'boolean') return value ? 'sim' : 'não';
+  if (typeof value === 'object') {
+    try { return JSON.stringify(value); } catch { return '[dados]'; }
+  }
+  return String(value);
+}
+
+function rotuloCaminho(path) {
+  return path.map((part) => {
+    const raw = String(part);
+    return ROTULOS_CAMPOS[raw] || raw.replace(/[_-]+/g, ' ');
+  }).join(' › ');
+}
+
+function coletarDiferencas(before, after) {
+  const changes = [];
+  const seen = new WeakSet();
+  const walk = (oldValue, newValue, path) => {
+    if (JSON.stringify(oldValue) === JSON.stringify(newValue)) return;
+    if (oldValue && newValue && typeof oldValue === 'object' && typeof newValue === 'object' &&
+        !Array.isArray(oldValue) && !Array.isArray(newValue)) {
+      const keys = new Set([...Object.keys(oldValue), ...Object.keys(newValue)]);
+      keys.forEach((key) => {
+        if (key === '_deleted') return;
+        const nextPath = [...path, key];
+        if (!(key in oldValue)) {
+          changes.push('Adicionado: ' + rotuloCaminho(nextPath) + ' — ' + valorLegivel(newValue[key]) + '.');
+        } else if (!(key in newValue)) {
+          changes.push('Removido: ' + rotuloCaminho(nextPath) + ' — ' + valorLegivel(oldValue[key]) + '.');
+        } else {
+          walk(oldValue[key], newValue[key], nextPath);
+        }
+      });
+      return;
+    }
+    if (Array.isArray(oldValue) && Array.isArray(newValue)) {
+      const identity = (entry, index) => entry && typeof entry === 'object'
+        ? (entry.id ?? entry.key ?? entry.nome ?? entry.name ?? `item ${index + 1}`)
+        : `item ${index + 1}`;
+      const oldMap = new Map(oldValue.map((entry, index) => [String(identity(entry, index)), entry]));
+      const newMap = new Map(newValue.map((entry, index) => [String(identity(entry, index)), entry]));
+      const sameIdentity = oldValue.every((entry, index) => identity(entry, index) !== `item ${index + 1}`) &&
+        newValue.every((entry, index) => identity(entry, index) !== `item ${index + 1}`);
+      if (!sameIdentity) {
+        const length = Math.max(oldValue.length, newValue.length);
+        for (let index = 0; index < length; index += 1) {
+          if (index >= oldValue.length) changes.push('Adicionado: ' + rotuloCaminho([...path, `item ${index + 1}`]) + ' — ' + valorLegivel(newValue[index]) + '.');
+          else if (index >= newValue.length) changes.push('Removido: ' + rotuloCaminho([...path, `item ${index + 1}`]) + ' — ' + valorLegivel(oldValue[index]) + '.');
+          else walk(oldValue[index], newValue[index], [...path, identity(newValue[index], index)]);
+        }
+        return;
+      }
+      newMap.forEach((value, key) => {
+        const nextPath = [...path, key];
+        if (!oldMap.has(key)) changes.push('Adicionado: ' + rotuloCaminho(nextPath) + '.');
+        else walk(oldMap.get(key), value, nextPath);
+      });
+      oldMap.forEach((value, key) => {
+        if (!newMap.has(key)) changes.push('Removido: ' + rotuloCaminho([...path, key]) + '.');
+      });
+      return;
+    }
+    changes.push('Alterado: ' + rotuloCaminho(path) + ' — antes: ' + valorLegivel(oldValue) + '; depois: ' + valorLegivel(newValue) + '.');
+  };
+  walk(before || {}, after || {}, []);
+  return changes;
+}
+
 function montarResumoExclusao(item, snapshots) {
   const before = snapshots?.before_state || {};
   const after = snapshots?.after_state || {};
@@ -182,7 +267,11 @@ function montarResumoExclusao(item, snapshots) {
     }
   });
 
-  if (linhas.length) return linhas;
+  const diferencas = coletarDiferencas(before, after);
+  if (linhas.length || diferencas.length) {
+    const especificos = linhas.length ? linhas : [];
+    return [...especificos, ...(diferencas.length ? ['Todas as alterações registradas nesta revisão:', ...diferencas] : [])];
+  }
   const secoes = listarSecoes(item.changed_sections);
   const detalhes = resumirDetalhes(item.details);
   if (secoes.length || detalhes.length) return ['Partes do mapa alteradas nesta revisão:', ...secoes, ...detalhes];
