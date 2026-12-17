@@ -354,13 +354,13 @@ function AdminDashboard({ role, onClose }) {
             <h2 id="ifm-admin-title">
               {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'room-create' ? 'Criar nova sala' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : screen === 'corridors-edit' ? 'Editar corredores' : screen === 'corridors-create' ? 'Criar corredor' : screen === 'walls-edit' ? 'Editar paredes' : screen === 'walls-create' ? 'Criar parede' : screen === 'factory-reset' ? 'Restaurar configurações de fábrica' : screen === 'history' ? 'Histórico de atualizações' : 'Área administrativa'}
             </h2>
-            {screen !== 'users' && screen !== 'popup-create' && !['corridors-edit', 'corridors-create', 'walls-edit', 'walls-create'].includes(screen) && (
+            {screen !== 'users' && screen !== 'history' && screen !== 'popup-create' && !['corridors-edit', 'corridors-create', 'walls-edit', 'walls-create'].includes(screen) && (
               <div id="ifm-admin-sub">
                 {screen === 'rooms'
                   ? 'Altere os dados de qualquer sala para manter o site fiel à realidade do campus.'
                   : screen === 'popup-edit'
                     ? 'Altere a janela e o botão invisível dos pop-ups.'
-                    : screen === 'history' ? '' : 'Ferramentas de administração do mapa'}
+                    : 'Ferramentas de administração do mapa'}
               </div>
             )}
           </div>
