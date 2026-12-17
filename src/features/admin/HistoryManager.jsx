@@ -280,39 +280,41 @@ function HistoryManager() {
                   {item.revision != null ? ` · Revisão ${item.revision}` : ''}
                 </span>
 
-                <details className="ifm-history-details" onToggle={(event) => {
-                  if (event.currentTarget.open) carregarDetalhes(item.id);
-                }}>
-                  <summary>Ver detalhes{Array.isArray(item.details) && item.details.length ? ` (${item.details.length})` : ''}</summary>
-                  {detailLoading[item.id] ? (
-                    <p className="ifm-vazio">Carregando detalhes da exclusão…</p>
-                  ) : detailData[item.id]?.error ? (
-                    <p className="ifm-vazio">{detailData[item.id].error}</p>
-                  ) : detailData[item.id] ? (
-                    <ul className="ifm-historico-detalhes">
-                      {montarResumoExclusao(item, detailData[item.id]).map((linha, index) => <li key={index}>{linha}</li>)}
-                    </ul>
-                  ) : (
-                    <p className="ifm-vazio">Abra para consultar os itens afetados por esta alteração.</p>
+                <div className="ifm-historico-controles">
+                  <details className="ifm-history-details" onToggle={(event) => {
+                    if (event.currentTarget.open) carregarDetalhes(item.id);
+                  }}>
+                    <summary>Ver detalhes{Array.isArray(item.details) && item.details.length ? ` (${item.details.length})` : ''}</summary>
+                    {detailLoading[item.id] ? (
+                      <p className="ifm-vazio">Carregando detalhes da exclusão…</p>
+                    ) : detailData[item.id]?.error ? (
+                      <p className="ifm-vazio">{detailData[item.id].error}</p>
+                    ) : detailData[item.id] ? (
+                      <ul className="ifm-historico-detalhes">
+                        {montarResumoExclusao(item, detailData[item.id]).map((linha, index) => <li key={index}>{linha}</li>)}
+                      </ul>
+                    ) : (
+                      <p className="ifm-vazio">Abra para consultar os itens afetados por esta alteração.</p>
+                    )}
+                  </details>
+                  {(salas.length > 0 || popups.length > 0) && (
+                    <div className="ifm-historico-reverter">
+                      {salas.map((nome) => (
+                        <button key={nome} type="button" className="ifm-btn ifm-neutro ifm-mini"
+                          disabled={Boolean(busy)} onClick={() => recuperarSala(item, nome)}>
+                          {busy === `${item.id}:sala:${nome}` ? 'Revertendo…' : 'Reverter exclusão'}
+                        </button>
+                      ))}
+                      {popups.map((id) => (
+                        <button key={id} type="button" className="ifm-btn ifm-neutro ifm-mini"
+                          disabled={Boolean(busy)}
+                          onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}>
+                          {busy === `${item.id}:popup:${id}` ? 'Revertendo…' : 'Reverter exclusão'}
+                        </button>
+                      ))}
+                    </div>
                   )}
-                </details>
-                {(salas.length > 0 || popups.length > 0) && (
-                  <div className="ifm-popup-acoes">
-                    {salas.map((nome) => (
-                      <button key={nome} type="button" className="ifm-btn ifm-neutro ifm-mini"
-                        disabled={Boolean(busy)} onClick={() => recuperarSala(item, nome)}>
-                        {busy === `${item.id}:sala:${nome}` ? 'Revertendo…' : 'Reverter exclusão'}
-                      </button>
-                    ))}
-                    {popups.map((id) => (
-                      <button key={id} type="button" className="ifm-btn ifm-neutro ifm-mini"
-                        disabled={Boolean(busy)}
-                        onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}>
-                        {busy === `${item.id}:popup:${id}` ? 'Revertendo…' : 'Reverter exclusão'}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                </div>
 
               </li>
             );
