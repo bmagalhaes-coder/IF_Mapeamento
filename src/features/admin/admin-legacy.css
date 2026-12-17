@@ -1683,3 +1683,37 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
     max-width: 320px;
   }
 }
+
+
+/* A prévia de posição dos pop-ups reutiliza o MiniMap de Editar salas.
+   Deixa o componente controlar a proporção e a largura conforme o andar. */
+#ifm-admin-panel .ifm-popup-create-map {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  max-width: 740px;
+  height: auto;
+  min-height: 0;
+  margin-inline: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+}
+#ifm-admin-panel .ifm-popup-create-map > .ifm-prev-caixa {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+#ifm-admin-panel .ifm-popup-create-map .ifm-mm {
+  max-width: 100%;
+}
+#ifm-admin-panel .ifm-popup-create-map .ifm-mm > i {
+  box-shadow: none;
+}
