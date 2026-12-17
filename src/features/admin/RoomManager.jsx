@@ -587,6 +587,7 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
       w: objeto.w,
       h: objeto.h,
       centro: config.botao,
+      direcao: objeto.direcao,
       principal: objeto === item || (
         lista.indexOf(objeto) === indice &&
         (!config.popup || objeto.popup === item.popup)
