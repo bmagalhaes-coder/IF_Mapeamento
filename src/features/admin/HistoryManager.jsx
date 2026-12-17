@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   listMapHistory,
+  getMapHistoryDetails,
   restoreDeletedPopup,
   restoreDeletedRoom,
 } from '../../services/siteStateService';
@@ -95,12 +96,86 @@ function resumirDetalhes(value) {
     });
 }
 
+function nomeLegivel(value) {
+  const texto = String(value || '').trim();
+  const chave = texto.replace(/[-_]/g, '').toLowerCase();
+  return NOMES_POPUPS_LEGADOS[chave] || texto.replace(/[_-]+/g, ' ');
+}
+
+function montarResumoExclusao(item, snapshots) {
+  const before = snapshots?.before_state || {};
+  const after = snapshots?.after_state || {};
+  const beforeElements = before['ifm-admin-map-elements'] || {};
+  const afterElements = after['ifm-admin-map-elements'] || {};
+  const beforeRooms = before['ifm-admin-room-overrides'] || {};
+  const afterRooms = after['ifm-admin-room-overrides'] || {};
+  const linhas = [];
+  const popupIds = Object.keys(item.recoverable_popups || {});
+  const roomIds = Object.keys(item.recoverable_rooms || {});
+
+  const foiRemovido = (tipo, antigo) => {
+    const atual = (afterElements[tipo] || []).find((entry) => entry?.id === antigo?.id);
+    return !atual || atual._deleted === true;
+  };
+
+  popupIds.forEach((popupId) => {
+    const registro = item.recoverable_popups?.[popupId] || {};
+    const popup = registro.popup || (beforeElements.popup || []).find((entry) => entry?.id === popupId);
+    const nome = nomeLegivel(popup?.nome || popup?.name || popupId);
+    linhas.push('Pop-up excluído: ' + nome + '.');
+
+    const corredores = (beforeElements.corredor || []).filter((entry) => entry?.popup === popupId && foiRemovido('corredor', entry));
+    const paredes = (beforeElements.parede || []).filter((entry) => entry?.popup === popupId && foiRemovido('parede', entry));
+    const posicoesSalas = [];
+    Object.entries(beforeRooms).forEach(([roomKey, room]) => {
+      if (!room || room._deleted) return;
+      Object.entries(room.posicoes || {}).forEach(([categoria, positions]) => {
+        const removidas = (positions || []).filter((position) =>
+          position?.popup === popupId &&
+          !(afterRooms[roomKey]?.posicoes?.[categoria] || []).some((candidate) => JSON.stringify(candidate) === JSON.stringify(position))
+        );
+        if (removidas.length) {
+          const nomeSala = room.nome || room.name || room.titulo || roomKey;
+          posicoesSalas.push(nomeSala + ' (' + removidas.length + ')');
+        }
+      });
+    });
+
+    const partes = [];
+    if (corredores.length) partes.push(corredores.length + (corredores.length === 1 ? ' corredor' : ' corredores'));
+    if (paredes.length) partes.push(paredes.length + (paredes.length === 1 ? ' parede' : ' paredes'));
+    const totalPosicoes = posicoesSalas.reduce((total, sala) => total + Number(sala.match(/\((\d+)\)$/)?.[1] || 0), 0);
+    if (totalPosicoes) partes.push(totalPosicoes + (totalPosicoes === 1 ? ' posição de sala' : ' posições de salas'));
+    if (partes.length) linhas.push('Também foram excluídos: ' + partes.join(', ') + '.');
+    if (posicoesSalas.length) linhas.push('Salas que perderam posições neste pop-up: ' + posicoesSalas.join('; ') + '.');
+  });
+
+  roomIds.forEach((roomKey) => {
+    const room = beforeRooms[roomKey] || item.recoverable_rooms?.[roomKey]?.before || {};
+    const nome = room.nome || room.name || room.titulo || roomKey;
+    const categorias = Object.entries(room.posicoes || {});
+    const total = categorias.reduce((sum, [, positions]) => sum + (Array.isArray(positions) ? positions.length : 0), 0);
+    const contextos = [...new Set(categorias.flatMap(([, positions]) => (positions || []).map((position) => nomeLegivel(position?.popup)).filter(Boolean)))];
+    linhas.push('Sala excluída: ' + nome + '.');
+    if (total) linhas.push('Também foram removidas ' + total + (total === 1 ? ' posição da sala nos mapas.' : ' posições da sala nos mapas.'));
+    if (contextos.length) linhas.push('A sala estava posicionada nos pop-ups: ' + contextos.join(', ') + '.');
+  });
+
+  if (linhas.length) return linhas;
+  const secoes = listarSecoes(item.changed_sections);
+  const detalhes = resumirDetalhes(item.details);
+  if (secoes.length || detalhes.length) return ['Partes do mapa alteradas nesta revisão:', ...secoes, ...detalhes];
+  return ['Não há descrição detalhada disponível para esta alteração.'];
+}
+
 function HistoryManager() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
+  const [detailData, setDetailData] = useState({});
+  const [detailLoading, setDetailLoading] = useState({});
 
   async function carregar() {
     setLoading(true);
@@ -117,6 +192,20 @@ function HistoryManager() {
   }
 
   useEffect(() => { carregar(); }, []);
+
+  async function carregarDetalhes(id) {
+    if (detailData[id] || detailLoading[id]) return;
+    setDetailLoading((current) => ({ ...current, [id]: true }));
+    try {
+      const data = await getMapHistoryDetails(id);
+      setDetailData((current) => ({ ...current, [id]: data }));
+    } catch (err) {
+      setDetailData((current) => ({ ...current, [id]: { error: err.message || String(err) } }));
+    } finally {
+      setDetailLoading((current) => ({ ...current, [id]: false }));
+    }
+  }
+
 
   async function recuperarSala(item, nome) {
     const chave = `${item.id}:sala:${nome}`;
@@ -177,47 +266,52 @@ function HistoryManager() {
                   <span className="ifm-historico-acao">
                     {limparCaminhoExibido(item.description || rotuloAcao(item.action))}
                   </span>
-                  <time className="ifm-historico-data" dateTime={item.created_at || undefined}>
-                    {formatarData(item.created_at)}
-                  </time>
+                  <div className="ifm-historico-data-acoes">
+                    <time className="ifm-historico-data" dateTime={item.created_at || undefined}>
+                      {formatarData(item.created_at)}
+                    </time>
+                    {(salas.length > 0 || popups.length > 0) && (
+                      <div className="ifm-popup-acoes ifm-history-recovery-actions">
+                        {salas.map((nome) => (
+                          <button key={nome} type="button" className="ifm-btn ifm-neutro ifm-mini"
+                            disabled={Boolean(busy)} onClick={() => recuperarSala(item, nome)}>
+                            {busy === `${item.id}:sala:${nome}` ? 'Revertendo…' : 'Reverter exclusão'}
+                          </button>
+                        ))}
+                        {popups.map((id) => (
+                          <button key={id} type="button" className="ifm-btn ifm-neutro ifm-mini"
+                            disabled={Boolean(busy)}
+                            onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}>
+                            {busy === `${item.id}:popup:${id}` ? 'Revertendo…' : 'Reverter exclusão'}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div className="ifm-historico-meta">
                   <span className="ifm-historico-email">
                     {item.actor_email || 'E-mail não registrado neste histórico'}
                     {item.revision != null ? ` · Revisão ${item.revision}` : ''}
                   </span>
-                  {salas.length > 0 && (
-                    <div className="ifm-popup-acoes ifm-history-recovery-actions">
-                      {salas.map((nome) => (
-                        <button key={nome} type="button" className="ifm-btn ifm-neutro ifm-mini"
-                          disabled={Boolean(busy)} onClick={() => recuperarSala(item, nome)}>
-                          {busy === `${item.id}:sala:${nome}` ? 'Revertendo…' : 'Reverter exclusão'}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {popups.length > 0 && (
-                    <div className="ifm-popup-acoes ifm-history-recovery-actions">
-                      {popups.map((id) => (
-                        <button key={id} type="button" className="ifm-btn ifm-neutro ifm-mini"
-                          disabled={Boolean(busy)}
-                          onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}>
-                          {busy === `${item.id}:popup:${id}` ? 'Revertendo…' : 'Reverter exclusão'}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
-                {(secoes.length > 0 || detalhes.length > 0) && (
-                  <details className="ifm-history-details">
-                    <summary>Ver detalhes ({secoes.length + detalhes.length})</summary>
+                <details className="ifm-history-details" onToggle={(event) => {
+                  if (event.currentTarget.open) carregarDetalhes(item.id);
+                }}>
+                  <summary>Mais detalhes</summary>
+                  {detailLoading[item.id] ? (
+                    <p className="ifm-vazio">Carregando detalhes da exclusão…</p>
+                  ) : detailData[item.id]?.error ? (
+                    <p className="ifm-vazio">{detailData[item.id].error}</p>
+                  ) : detailData[item.id] ? (
                     <ul className="ifm-historico-detalhes">
-                      {secoes.map((secao, index) => <li key={`secao-${index}`}>{secao}</li>)}
-                      {detalhes.map((detalhe, index) => <li key={`detalhe-${index}`}>{detalhe}</li>)}
+                      {montarResumoExclusao(item, detailData[item.id]).map((linha, index) => <li key={index}>{linha}</li>)}
                     </ul>
-                  </details>
-                )}
+                  ) : (
+                    <p className="ifm-vazio">Abra para consultar os itens afetados por esta alteração.</p>
+                  )}
+                </details>
 
               </li>
             );
