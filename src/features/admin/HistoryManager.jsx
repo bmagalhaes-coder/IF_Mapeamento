@@ -275,13 +275,31 @@ function HistoryManager() {
                     {formatarData(item.created_at)}
                   </time>
                 </div>
-                <span className="ifm-historico-email">
-                  {item.actor_email || 'Conta não identificada'}
-                  {item.revision != null ? ` · Revisão ${item.revision}` : ''}
-                </span>
+                <div className="ifm-historico-email-linha">
+                  <span className="ifm-historico-email">
+                    {item.actor_email || 'Conta não identificada'}
+                    {item.revision != null ? ` · Revisão ${item.revision}` : ''}
+                  </span>
+                  {(salas.length > 0 || popups.length > 0) && (
+                                      <div className="ifm-historico-reverter">
+                                        {salas.map((nome) => (
+                                          <button key={nome} type="button" className="ifm-btn ifm-neutro ifm-mini"
+                                            disabled={Boolean(busy)} onClick={() => recuperarSala(item, nome)}>
+                                            {busy === `${item.id}:sala:${nome}` ? 'Revertendo…' : 'Restaurar'}
+                                          </button>
+                                        ))}
+                                        {popups.map((id) => (
+                                          <button key={id} type="button" className="ifm-btn ifm-neutro ifm-mini"
+                                            disabled={Boolean(busy)}
+                                            onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}>
+                                            {busy === `${item.id}:popup:${id}` ? 'Revertendo…' : 'Restaurar'}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                </div>
 
-                <div className="ifm-historico-controles">
-                  <details className="ifm-history-details" onToggle={(event) => {
+                <details className="ifm-history-details" onToggle={(event) => {
                     if (event.currentTarget.open) carregarDetalhes(item.id);
                   }}>
                     <summary>Ver detalhes{Array.isArray(item.details) && item.details.length ? ` (${item.details.length})` : ''}</summary>
@@ -314,7 +332,6 @@ function HistoryManager() {
                       ))}
                     </div>
                   )}
-                </div>
 
               </li>
             );
