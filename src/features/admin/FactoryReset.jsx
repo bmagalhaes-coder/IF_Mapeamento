@@ -2,14 +2,6 @@ import { useState } from 'react';
 import { restoreFactoryState } from '../../services/siteStateService';
 
 const PHRASE = 'eu estou ciente dos riscos e falei com os outros administradores, por fim concordamos em restaurar o site às configurações de fábrica, o que significa fazer ele voltar a ser o que era em 2026';
-const KEYS = [
-  'ifm-admin-room-overrides',
-  'ifm-admin-map-elements',
-  'ifm-admin-popup-scales',
-  'ifm-admin-popup-triggers',
-  'ifm-admin-popup-deleted',
-];
-
 function FactoryReset({ role }) {
   const [phrase, setPhrase] = useState('');
   const [message, setMessage] = useState('');
