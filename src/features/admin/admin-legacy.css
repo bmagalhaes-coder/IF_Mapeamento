@@ -1951,27 +1951,37 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disab
   color: #edc3bf !important;
 }
 
-/* Botões de recuperação compactos, posicionados ao fim de cada registro. */
+/* Email, revisão e ação de reversão compartilham a mesma linha. */
+#ifm-admin-panel #ifm-history-screen .ifm-historico-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex-wrap: wrap;
+}
 #ifm-admin-panel #ifm-history-screen .ifm-history-recovery-actions {
+  display: flex;
   justify-content: flex-end;
   gap: 5px;
-  margin: 4px 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
 #ifm-admin-panel #ifm-history-screen .ifm-history-recovery-actions .ifm-btn {
   flex: 0 1 auto;
   min-width: 0;
-  min-height: 28px;
-  padding: 4px 9px;
+  min-height: 32px;
+  padding: 6px 11px;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.2;
-  white-space: normal;
+  white-space: nowrap;
 }
 @media(max-width:520px) {
+  #ifm-admin-panel #ifm-history-screen .ifm-historico-meta {
+    align-items: flex-start;
+  }
   #ifm-admin-panel #ifm-history-screen .ifm-history-recovery-actions {
-    display: flex;
     justify-content: flex-start;
   }
   #ifm-admin-panel #ifm-history-screen .ifm-history-recovery-actions .ifm-btn {
