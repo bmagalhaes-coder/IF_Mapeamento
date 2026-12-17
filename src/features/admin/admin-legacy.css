@@ -1717,3 +1717,49 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
 #ifm-admin-panel .ifm-popup-create-map .ifm-mm > i {
   box-shadow: none;
 }
+
+
+/* A prévia interna de Editar pop-ups usa o mesmo MiniMap de Editar salas.
+   O mapa ocupa a área proporcional da janela e a escala atua sobre o mapa inteiro. */
+#ifm-admin-panel .ifm-popup-content-preview {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 440px);
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid #c9d4ca;
+  border-radius: 4px;
+  background: #fff !important;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-content-map-scaled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-prev-caixa {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 100%;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-mm {
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100%;
+  height: auto;
+  flex: 0 1 auto;
+  border: 0;
+  border-radius: 0;
+}
