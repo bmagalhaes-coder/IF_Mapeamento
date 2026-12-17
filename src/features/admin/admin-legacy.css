@@ -1980,3 +1980,9 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disab
 #ifm-admin-panel .ifm-history-search{margin:10px 0 12px}
 #ifm-admin-panel .ifm-history-search input{display:block;width:100%;min-height:38px;padding:8px 12px;border:1px solid var(--linha);border-radius:8px;background:var(--papel);color:var(--texto);font:inherit;font-size:13px;box-sizing:border-box}
 #ifm-admin-panel .ifm-history-search input:focus{outline:2px solid var(--foco);outline-offset:1px}
+
+
+/* Aproxima a linha de detalhes do e-mail e reduz o espaço vertical da célula. */
+#ifm-admin-panel .ifm-historico-item{gap:2px}
+#ifm-admin-panel .ifm-historico-item>.ifm-history-details{margin-top:0}
+#ifm-admin-panel .ifm-historico-item>.ifm-history-details>summary{padding:2px 0}
