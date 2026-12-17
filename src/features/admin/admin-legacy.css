@@ -1637,3 +1637,23 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
   background: #203453;
   border-color: #3e6192;
 }
+
+
+/* No mapa do 1º andar, as prévias gerais usam exatamente a mesma
+   largura dos mini mapas equivalentes dentro dos pop-ups desse andar. */
+#ifm-admin-panel .ifm-geo--primSq .ifm-mm,
+#ifm-admin-panel .ifm-geo--primBtn .ifm-mm {
+  box-sizing: border-box;
+  width: min(100%, 280px) !important;
+  max-width: 100%;
+  max-height: none;
+  height: auto;
+  flex: 0 1 auto;
+}
+#ifm-admin-panel .ifm-geo--primSq .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--primBtn .ifm-prev-caixa {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 280px;
+}
