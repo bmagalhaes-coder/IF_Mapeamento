@@ -18,7 +18,19 @@ function formatarData(value) {
 function rotuloAcao(action) {
   if (action === 'factory_reset') return 'Restauração de fábrica';
   if (action === 'restore') return 'Restauração pelo histórico';
-  return 'Alteração do mapa';
+  return 'Edição do mapa';
+}
+
+const NOMES_SECOES = {
+  'ifm-admin-room-overrides': 'Dados e posições das salas',
+  'ifm-admin-map-elements': 'Corredores, paredes e pop-ups',
+  'ifm-admin-popup-scales': 'Dimensões das janelas dos pop-ups',
+  'ifm-admin-popup-triggers': 'Posições dos botões dos pop-ups',
+  'ifm-admin-popup-deleted': 'Pop-ups removidos',
+};
+
+function nomeSecao(chave) {
+  return NOMES_SECOES[chave] || String(chave || '').replace(/^ifm-admin-/, '').replace(/-/g, ' ');
 }
 
 function HistoryManager() {
@@ -83,7 +95,7 @@ function HistoryManager() {
   return (
     <section aria-label="Histórico de atualizações">
       <p className="ifm-dica">
-        O histórico mantém as 100 alterações mais recentes. Exclusões de salas e pop-ups podem ser restauradas enquanto seus registros permanecerem nessa lista. Ao ultrapassar o limite, os registros mais antigos deixam de ser recuperáveis.
+        Cada registro representa uma gravação realizada no mapa. O histórico identifica a conta responsável, a data, a revisão e as áreas alteradas. São mantidas as 100 gravações mais recentes.
       </p>
 
       {message && (
@@ -107,16 +119,35 @@ function HistoryManager() {
           {items.map((item) => {
             const popups = Object.keys(item.recoverable_popups || {});
             const salas = popups.length ? [] : Object.keys(item.recoverable_rooms || {});
+            const secoes = Array.isArray(item.changed_sections) ? item.changed_sections : [];
+            const email = String(item.actor_email || '').trim();
+
             return (
-              <li key={item.id} className="ifm-bloco" style={{ marginBottom: 12 }}>
+              <li key={item.id} className="ifm-bloco ifm-historico-registro" style={{ marginBottom: 12 }}>
                 <div className="ifm-historico-cabecalho">
                   <strong>{item.description || rotuloAcao(item.action)}</strong>
                   <span>{formatarData(item.created_at)}</span>
                 </div>
-                <p className="ifm-dica">
-                  {rotuloAcao(item.action)} · revisão {item.revision}
-                  {item.actor_email ? ` · ${item.actor_email}` : ''}
-                </p>
+
+                <div className="ifm-historico-responsavel">
+                  <span className="ifm-historico-responsavel-rotulo">Edição realizada por</span>
+                  <strong>{email || 'E-mail não registrado neste registro antigo'}</strong>
+                </div>
+
+                <div className="ifm-historico-metadados">
+                  <span>{rotuloAcao(item.action)}</span>
+                  <span>Revisão {item.revision}</span>
+                  <span>Registro #{item.id}</span>
+                </div>
+
+                {secoes.length > 0 && (
+                  <details className="ifm-historico-detalhes">
+                    <summary>Áreas modificadas ({secoes.length})</summary>
+                    <ul>
+                      {secoes.map((secao) => <li key={secao}>{nomeSecao(secao)}</li>)}
+                    </ul>
+                  </details>
+                )}
 
                 {salas.length > 0 && (
                   <div className="ifm-historico-recuperacao">
