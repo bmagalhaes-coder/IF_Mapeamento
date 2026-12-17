@@ -120,8 +120,14 @@ const ROTULOS_CAMPOS = {
 function valorLegivel(value) {
   if (value === null) return 'vazio';
   if (typeof value === 'boolean') return value ? 'sim' : 'não';
+  if (typeof value === 'string') return limparCaminhoExibido(value) || value;
   if (typeof value === 'object') {
-    try { return JSON.stringify(value); } catch { return '[dados]'; }
+    try {
+      return JSON.stringify(value, (_key, nestedValue) => {
+        if (typeof nestedValue !== 'string') return nestedValue;
+        return limparCaminhoExibido(nestedValue) || nestedValue;
+      });
+    } catch { return '[dados]'; }
   }
   return String(value);
 }
