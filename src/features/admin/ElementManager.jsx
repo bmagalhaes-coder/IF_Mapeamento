@@ -97,7 +97,7 @@ function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null,
       html, body { width:100%!important; height:100%!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow:hidden!important; background:transparent!important; }
       :root { --altura-barra-pesquisa:0px!important; }
       body > :not(.mapa-container):not(.ifm-dynamic-popup-overlay):not(.popup-mapa) { display:none!important; }
-      .popup-mapa, .ifm-dynamic-popup-overlay { position:fixed!important; z-index:99999!important; display:flex!important; opacity:1!important; visibility:visible!important; }
+      .popup-mapa.ativo, .ifm-dynamic-popup-overlay.aberto { position:fixed!important; z-index:99999!important; display:flex!important; opacity:1!important; visibility:visible!important; }
       .mapa-container { position:absolute!important; inset:0!important; display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; height:100%!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow:hidden!important; background:transparent!important; }
       .ifm-dynamic-popup-overlay { position:fixed!important; z-index:99999!important; display:flex!important; opacity:1!important; visibility:visible!important; }
       .mapa-wrapper.rotacionar { transform:${mapaPrimeiroAndarDeitado ? 'rotate(-90deg)' : 'none'}!important; transform-origin:center!important; }
