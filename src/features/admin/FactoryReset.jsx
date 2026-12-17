@@ -17,7 +17,7 @@ function FactoryReset({ role }) {
       return;
     }
     const confirmed = window.confirm(
-      'Última confirmação: todas as alterações administrativas salvas neste dispositivo serão descartadas. O mapa voltará à configuração-base do IFMA 2026. As contas autorizadas e os arquivos originais serão preservados. Deseja continuar?',
+      'Última confirmação: todas as alterações administrativas compartilhadas serão descartadas em todos os dispositivos. O mapa voltará à configuração-base do IFMA 2026. O histórico, as contas autorizadas e os arquivos originais serão preservados. Deseja continuar?',
     );
     if (!confirmed) return;
 
