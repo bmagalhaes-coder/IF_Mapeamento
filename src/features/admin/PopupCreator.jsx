@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { saveCurrentMapState } from '../../services/siteStateService';
 
 const STORAGE_KEY = 'ifm-admin-map-elements';
 
