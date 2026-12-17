@@ -313,6 +313,8 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
                   lista={[alvo]}
                   indice={0}
                   nomeSala={nome || 'Botão do pop-up'}
+                  maxLarguraPersonalizada={andar === 'primeiro' ? 420 : 760}
+                  alturaMaximaPersonalizada={andar === 'primeiro' ? 740 : 900}
                 />
               );
             })()}
