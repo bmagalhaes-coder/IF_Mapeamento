@@ -382,7 +382,7 @@ const PROPORCOES_POPUPS_ORIGINAIS = {
   'imagens/blocoCeD.png': '435 / 915',
 };
 
-function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
+function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPersonalizada = null }) {
   const config = CATEGORIAS[categoria] || {
     aba: item.andar || 'terreo',
     popup: Boolean(item.popup),
@@ -597,7 +597,9 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
 
   let proporcao;
 
-  if (popup) {
+  if (popup && Array.isArray(proporcaoPersonalizada) && proporcaoPersonalizada.length === 2 && proporcaoPersonalizada.every((valor) => Number.isFinite(Number(valor)) && Number(valor) > 0)) {
+    proporcao = proporcaoPersonalizada.map(Number);
+  } else if (popup) {
     const registro = (elementosSalvos.popup || [])
       .find((objeto) => objeto?.id === popup);
 
