@@ -1806,3 +1806,13 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
   max-width: 100%;
   margin-inline: auto;
 }
+
+
+/* Os botões verdes internos do pop-up devem reproduzir o estilo público
+   de .botao-popup (verde vivo, sem borda), não o verde-claro de salas. */
+#ifm-admin-panel .ifm-popup-content-preview .ifm-mm-botao {
+  background: rgb(61, 221, 21) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
