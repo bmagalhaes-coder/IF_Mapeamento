@@ -91,7 +91,6 @@
   #ifm-admin-panel .ifm-popup-create-previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
   #ifm-admin-panel .ifm-popup-create-previews>div{min-width:0}
   #ifm-admin-panel .ifm-popup-create-map{position:relative;width:220px;height:140px;max-width:100%;border:2px solid var(--linha);border-radius:8px;background:linear-gradient(135deg,var(--superficie),var(--papel));display:flex;align-items:center;justify-content:center;color:var(--suave);font-size:12px}
-  #ifm-admin-panel .ifm-popup-create-map i{position:absolute;left:50%;top:50%;width:12px;height:12px;border:2px solid var(--papel);border-radius:50%;background:var(--perigo);box-shadow:0 1px 4px #0005;transform:translate(-50%,-50%)}
   #ifm-admin-panel .ifm-escolha-secundaria{border-color:var(--linha)!important;background:var(--superficie)}
   #ifm-admin-panel .ifm-escolha-secundaria:hover{border-color:var(--verde)!important;background:var(--verde-claro)}
   #ifm-admin-panel .ifm-escolha-secundaria b{color:var(--texto)}
@@ -418,13 +417,6 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
   z-index: 1;
 }
 
-#ifm-admin-panel .ifm-popup-create-map i {
-  position: absolute;
-  z-index: 3;
-  display: block;
-  box-shadow: 0 0 0 1px #fff9, 0 1px 5px #0005;
-  pointer-events: none;
-}
 
 #ifm-admin-panel .ifm-popup-create-map .ifm-popup-create-map-label {
   position: absolute;
@@ -1736,83 +1728,20 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
   border-radius: 4px;
   background: #fff !important;
 }
+/* A prévia interna centraliza o MiniMap sem alterar seu desenho, cores,
+   bordas, proporção ou dimensões próprias do componente compartilhado. */
 #ifm-admin-panel .ifm-popup-content-preview .ifm-popup-content-map-scaled {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 100%;
-  flex: 1 1 auto;
+  min-width: 0;
 }
 #ifm-admin-panel .ifm-popup-content-preview .ifm-prev-caixa {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  flex: 1 1 100%;
-}
-#ifm-admin-panel .ifm-popup-content-preview .ifm-mm {
-  box-sizing: border-box;
-  width: 100% !important;
-  max-width: 100%;
-  height: auto;
-  flex: 0 1 auto;
-  border: 0;
-  border-radius: 0;
-}
-
-
-/* No cartão do mini mapa do andar, o estilo antigo do ponto vermelho
-   não pode transformar todos os elementos internos do MiniMap em círculos. */
-#ifm-admin-panel .ifm-popup-create-map .ifm-mm i {
+  flex: 0 0 auto;
   width: auto;
-  height: auto;
-  border-radius: 0 !important;
-  box-shadow: none;
-}
-#ifm-admin-panel .ifm-popup-create-map .ifm-mm-sala,
-#ifm-admin-panel .ifm-popup-create-map .ifm-mm-corredor,
-#ifm-admin-panel .ifm-popup-create-map .ifm-mm-escada,
-#ifm-admin-panel .ifm-popup-create-map .ifm-mm-alvo,
-#ifm-admin-panel .ifm-popup-create-map .ifm-mm-alvo2 {
-  border-radius: 0 !important;
-}
-#ifm-admin-panel .ifm-popup-create-map .ifm-mm-botao {
-  border-radius: 0 !important;
-}
-
-/* Centraliza a miniatura interna da janela sem esticar o mapa para a esquerda. */
-#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-content-map-scaled {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: 0;
-  margin-inline: auto;
-}
-#ifm-admin-panel .ifm-popup-content-preview .ifm-prev-caixa {
-  width: auto !important;
   max-width: 100%;
-  flex: 0 0 auto !important;
   align-items: center;
   justify-content: center;
   margin-inline: auto;
-}
-#ifm-admin-panel .ifm-popup-content-preview .ifm-mm {
-  width: min(100%, 280px) !important;
-  max-width: 100%;
-  margin-inline: auto;
-}
-
-
-/* Os botões verdes internos do pop-up devem reproduzir o estilo público
-   de .botao-popup (verde vivo, sem borda), não o verde-claro de salas. */
-#ifm-admin-panel .ifm-popup-content-preview .ifm-mm-botao {
-  background: rgb(61, 221, 21) !important;
-  border: none !important;
-  border-radius: 8px !important;
-  box-shadow: none !important;
 }
