@@ -292,8 +292,11 @@ function HistoryManager() {
             const isFactoryReset = item.action === 'factory_reset' || /restauração das configurações de fábrica|restauração de fábrica/i.test(descricao);
             const isPopupDeletion = popups.length > 0 || /pop-up.*excluíd|exclusão.*pop-up/i.test(descricao);
             const isRoomDeletion = salas.length > 0 || /sala.*excluíd|exclusão.*sala/i.test(descricao);
-            const descricaoExibida = (isPopupDeletion || isRoomDeletion) && !/e de seus elementos internos/i.test(descricao)
-              ? `${descricao} e de seus elementos internos`
+            const sufixoExclusao = isRoomDeletion
+              ? ' e de seus elementos nos mapas'
+              : isPopupDeletion ? ' e de seus elementos internos' : '';
+            const descricaoExibida = sufixoExclusao && !/e de seus elementos (internos|nos mapas)/i.test(descricao)
+              ? `${descricao}${sufixoExclusao}`
               : descricao;
             return (
               <li key={item.id} className="ifm-historico-item">
