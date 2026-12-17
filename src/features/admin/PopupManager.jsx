@@ -158,7 +158,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
     setMessage('');
   }
 
-  function save(formValues = model) {
+  async function save(formValues = model) {
     if (!['admin', 'editor'].includes(role) || !formValues) return;
     if (!formValues.nome.trim() ||
       !validNumber(formValues.x, 0, 100) ||
@@ -172,7 +172,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       window.alert('Confira os campos do pop-up antes de salvar.');
       return;
     }
-    if (!window.confirm('Salvar aplicará as alterações da janela e do botão invisível somente neste dispositivo. Nenhuma informação será enviada ao Supabase. Deseja continuar?')) return;
+    if (!window.confirm('Salvar aplicará as alterações da janela e do botão invisível para todos os visitantes. A mudança será registrada no Supabase. Deseja continuar?')) return;
 
     try {
       if (formValues.original) {
@@ -216,14 +216,15 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
         heightPx: Number(formValues.altura),
       };
       localStorage.setItem(SCALE_KEY, JSON.stringify(scales));
+      await saveCurrentMapState(`Edição do pop-up ${formValues.nome.trim()}`);
       const updated = { ...formValues, nome: formValues.nome.trim() };
       setModel(updated);
       setInitial(structuredClone(updated));
       setOptions((current) => current.map((item) => item.id === formValues.id ? { ...item, nome: updated.nome, andar: updated.andar } : item));
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
-      setMessage('Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
-      window.alert('Pop-up atualizado neste dispositivo. Nenhum dado foi enviado ao Supabase.');
+      setMessage('Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
+      window.alert('Pop-up atualizado e salvo no Supabase.');
     } catch (error) {
       window.alert(`Não foi possível salvar o pop-up: ${error.message || String(error)}`);
     }
@@ -237,10 +238,10 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
     window.alert('Os campos do pop-up foram redefinidos para os últimos dados carregados.');
   }
 
-  function remove() {
+  async function remove() {
     if (!model) return;
     const nome = model.nome || labelFor(model.id);
-    if (!window.confirm(`Excluir o pop-up “${nome}” removerá seu botão, a janela e os elementos internos associados do mapa neste dispositivo. Essa ação não altera o Supabase. Deseja continuar?`)) return;
+    if (!window.confirm(`Excluir o pop-up “${nome}” removerá seu botão invisível, a janela e todas as salinhas, paredes, corredores e botões verdes internos em todos os mapas. A exclusão será registrada no histórico e poderá ser restaurada enquanto estiver entre os 100 registros mais recentes. Deseja continuar?`)) return;
     try {
       if (model.original) {
         const deleted = read(DELETED_KEY);
@@ -274,6 +275,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       delete triggers[model.id];
       localStorage.setItem(SCALE_KEY, JSON.stringify(scales));
       localStorage.setItem(TRIGGER_KEY, JSON.stringify(triggers));
+      await saveCurrentMapState(`Exclusão do pop-up ${nome}`);
 
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
@@ -282,8 +284,8 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       setModel(null);
       setInitial(null);
       onDirtyChange?.(false);
-      setMessage(`O pop-up “${nome}” foi excluído do mapa deste dispositivo. O Supabase não foi alterado.`);
-      window.alert(`O pop-up “${nome}” e seus elementos internos foram removidos do mapa neste dispositivo. Nenhum dado foi enviado ao Supabase.`);
+      setMessage(`O pop-up “${nome}” e todos os seus elementos internos foram excluídos e a alteração foi salva no Supabase.`);
+      window.alert(`O pop-up “${nome}”, seu botão invisível e todos os elementos internos foram removidos e a exclusão foi salva no Supabase.`);
     } catch (error) {
       window.alert(`Não foi possível excluir o pop-up: ${error.message || String(error)}`);
     }
