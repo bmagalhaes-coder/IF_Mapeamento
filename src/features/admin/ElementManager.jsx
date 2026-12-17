@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { saveCurrentMapState } from '../../services/siteStateService';
 
 const KEY = 'ifm-admin-map-elements';
 const EMPTY = { corredor: [], parede: [], popup: [] };
@@ -244,7 +245,7 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
     setMessage('');
   }
 
-  function save(event) {
+  async function save(event) {
     event.preventDefault();
     if (!model.nome.trim()) { setMessage('Informe um nome para o elemento.'); return; }
     const numbers = ['x', 'y', 'comprimento', ...(isCorridor ? ['espessura'] : [])];
@@ -274,9 +275,10 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
     else all[type].push(next);
     try {
       localStorage.setItem(KEY, JSON.stringify(all));
+      await saveCurrentMapState(`Salvamento de ${noun}: ${next.nome}`);
       const frame = document.getElementById('legacy-site-frame');
       frame?.contentWindow?.location.reload();
-      setMessage(`O ${noun} foi salvo neste dispositivo. O Supabase não foi alterado.`);
+      setMessage(`O ${noun} foi salvo no Supabase e já pode ser visto em todos os dispositivos.`);
       setModel(null);
       setSelected(null);
       try { sessionStorage.removeItem(`ifm-element-editor-${type}-${mode}`); } catch { /* ignora */ }
@@ -286,17 +288,23 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
     }
   }
 
-  function remove() {
+  async function remove() {
     if (!selected || !window.confirm(`Deseja realmente deletar este ${noun}?`)) return;
     const all = readSaved();
     all[type] = all[type].filter((item) => item.id !== selected.id);
     if (selected.origem === 'original') all[type].push({ ...selected, _deleted: true });
     localStorage.setItem(KEY, JSON.stringify(all));
+    try {
+      await saveCurrentMapState(`Exclusão de ${noun}: ${selected.nome}`);
+    } catch (error) {
+      setMessage(`Não foi possível salvar a exclusão no Supabase: ${error.message}`);
+      return;
+    }
     document.getElementById('legacy-site-frame')?.contentWindow?.location.reload();
     setModel(null);
     setSelected(null);
     try { sessionStorage.removeItem(`ifm-element-editor-${type}-${mode}`); } catch { /* ignora */ }
-    setMessage(`O ${noun} foi removido deste dispositivo.`);
+    setMessage(`O ${noun} foi removido e a alteração foi salva no Supabase.`);
     refresh();
   }
 
