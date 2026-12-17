@@ -72,16 +72,61 @@
     return data;
   }
 
+  function existemAlteracoesLocais(state) {
+    const rooms = state['ifm-admin-room-overrides'] || {};
+    const elements = state['ifm-admin-map-elements'] || {};
+    const scales = state['ifm-admin-popup-scales'] || {};
+    const triggers = state['ifm-admin-popup-triggers'] || {};
+    const deleted = state['ifm-admin-popup-deleted'] || {};
+    return Object.keys(rooms).length > 0
+      || ['corredor', 'parede', 'popup'].some((key) => Array.isArray(elements[key]) && elements[key].length > 0)
+      || Object.keys(scales).length > 0
+      || Object.keys(triggers).length > 0
+      || Object.keys(deleted).length > 0;
+  }
+
   async function carregarEstadoInicial() {
     try {
       const data = await obterEstadoRemoto();
       let mudou = false;
       if (data && data.state) {
-        KEYS.forEach((key) => {
-          const remoto = JSON.stringify(data.state[key] ?? PADRAO[key]);
-          if (localStorage.getItem(key) !== remoto) mudou = true;
-        });
-        aplicarEstado(data.state);
+        const estadoLocal = lerEstadoLocal();
+        const haDadosLocais = existemAlteracoesLocais(estadoLocal);
+        const primeiraSincronizacao = Number(data.revision || 0) === 0;
+
+        // O banco novo começa com a configuração-base vazia. Se o navegador
+        // já tinha alterações anteriores, preserva-as e deixa o administrador
+        // fazer a primeira importação em vez de apagá-las silenciosamente.
+        if (primeiraSincronizacao && haDadosLocais) {
+          window.IFM_PENDING_LOCAL_STATE = estadoLocal;
+          if (window.IFM_AUTH_ROLE === 'admin' && window.IFM_AUTH_USER) {
+            await gravarEstado(
+              estadoLocal,
+              'Importação inicial das alterações locais para o Supabase',
+              'update'
+            );
+            const importado = await obterEstadoRemoto();
+            KEYS.forEach((key) => {
+              const remoto = JSON.stringify(importado.state[key] ?? PADRAO[key]);
+              if (localStorage.getItem(key) !== remoto) mudou = true;
+            });
+            aplicarEstado(importado.state);
+            window.IFM_PENDING_LOCAL_STATE = null;
+          } else {
+            window.IFM_SYNC_STATUS = 'pending-initial-import';
+            window.dispatchEvent(new CustomEvent('ifm:state-loaded'));
+            aviso('Há alterações antigas salvas neste navegador. Elas foram preservadas; entre com uma conta administradora para fazer a primeira importação ao Supabase.');
+            iniciarRealtime();
+            return;
+          }
+        } else {
+          KEYS.forEach((key) => {
+            const remoto = JSON.stringify(data.state[key] ?? PADRAO[key]);
+            if (localStorage.getItem(key) !== remoto) mudou = true;
+          });
+          aplicarEstado(data.state);
+          window.IFM_PENDING_LOCAL_STATE = null;
+        }
       }
       window.IFM_SYNC_STATUS = 'online';
       window.dispatchEvent(new CustomEvent('ifm:state-loaded'));
@@ -90,7 +135,7 @@
     } catch (error) {
       console.error('[IFM] Não foi possível carregar o estado compartilhado:', error);
       window.IFM_SYNC_STATUS = 'error';
-      aviso('Não foi possível carregar os dados compartilhados do Supabase. O mapa está usando os dados-base locais; evite editar até restabelecer a conexão.');
+      aviso('Não foi possível carregar os dados compartilhados do Supabase. O mapa está usando os dados locais; evite editar até restabelecer a conexão.');
     }
   }
 
