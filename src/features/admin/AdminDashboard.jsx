@@ -4,6 +4,7 @@ import PopupCreator from './PopupCreator';
 import PopupManager from './PopupManager';
 import ElementManager from './ElementManager';
 import FactoryReset from './FactoryReset';
+import HistoryManager from './HistoryManager';
 
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -29,7 +30,19 @@ const menuItems = [
 ];
 
 function AdminDashboard({ role, onClose }) {
-  const [screen, setScreen] = useState('menu');
+  const [screen, setScreen] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('ifm-admin-dashboard-screen');
+      const allowed = [
+        'menu', 'rooms', 'room-create', 'popup-create', 'popup-edit',
+        'corridors-edit', 'corridors-create', 'walls-edit', 'walls-create',
+        'factory-reset', 'users', 'history',
+      ];
+      return allowed.includes(saved) ? saved : 'menu';
+    } catch {
+      return 'menu';
+    }
+  });
   const [currentEmail, setCurrentEmail] = useState('');
   const [users, setUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -48,6 +61,14 @@ function AdminDashboard({ role, onClose }) {
   const [popupBackSignal, setPopupBackSignal] = useState(0);
   const [elementDetailOpen, setElementDetailOpen] = useState(false);
   const [elementBackSignal, setElementBackSignal] = useState(0);
+
+  // Mantém a tela administrativa atual durante uma suspensão/recriação
+  // da página pelo navegador ao alternar entre abas.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('ifm-admin-dashboard-screen', screen);
+    } catch { /* O painel funciona normalmente sem armazenamento de sessão. */ }
+  }, [screen]);
 
   async function loadUsers() {
     setLoadingUsers(true);
@@ -177,13 +198,12 @@ function AdminDashboard({ role, onClose }) {
   }, []);
 
   useEffect(() => {
-    if (screen === 'users' && role === 'admin') {
+    if (screen === 'users') {
       loadUsers();
     }
   }, [screen, role]);
 
   function openUsers() {
-    if (role !== 'admin') return;
     setEmail('');
     setUserRole('editor');
     setUserMessage('');
@@ -262,11 +282,20 @@ function AdminDashboard({ role, onClose }) {
       return;
     }
 
+    if (index === 8) { setPendingFeature(''); setScreen('history'); return; }
     if (index === 4) { setPendingFeature(''); setScreen('corridors-edit'); return; }
     if (index === 5) { setPendingFeature(''); setScreen('corridors-create'); return; }
     if (index === 6) { setPendingFeature(''); setScreen('walls-edit'); return; }
     if (index === 7) { setPendingFeature(''); setScreen('walls-create'); return; }
-    if (index === 10) { setPendingFeature(''); setScreen('factory-reset'); return; }
+    if (index === 10) {
+      if (role !== 'admin') {
+        window.alert('Somente administradores podem restaurar as configurações de fábrica.');
+        return;
+      }
+      setPendingFeature('');
+      setScreen('factory-reset');
+      return;
+    }
 
     if (index === 0) {
       setPendingFeature('');
@@ -323,9 +352,9 @@ function AdminDashboard({ role, onClose }) {
 
           <div className="ifm-topo-texto">
             <h2 id="ifm-admin-title">
-              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'room-create' ? 'Criar nova sala' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : screen === 'corridors-edit' ? 'Editar corredores' : screen === 'corridors-create' ? 'Criar corredor' : screen === 'walls-edit' ? 'Editar paredes' : screen === 'walls-create' ? 'Criar parede' : screen === 'factory-reset' ? 'Restaurar configurações de fábrica' : 'Área administrativa'}
+              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'room-create' ? 'Criar nova sala' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : screen === 'corridors-edit' ? 'Editar corredores' : screen === 'corridors-create' ? 'Criar corredor' : screen === 'walls-edit' ? 'Editar paredes' : screen === 'walls-create' ? 'Criar parede' : screen === 'factory-reset' ? 'Restaurar configurações de fábrica' : screen === 'history' ? 'Histórico de atualizações' : 'Área administrativa'}
             </h2>
-            {screen !== 'users' && screen !== 'popup-create' && !['corridors-edit', 'corridors-create', 'walls-edit', 'walls-create'].includes(screen) && (
+            {screen !== 'users' && screen !== 'history' && screen !== 'popup-create' && !['corridors-edit', 'corridors-create', 'walls-edit', 'walls-create'].includes(screen) && (
               <div id="ifm-admin-sub">
                 {screen === 'rooms'
                   ? 'Altere os dados de qualquer sala para manter o site fiel à realidade do campus.'
@@ -356,7 +385,7 @@ function AdminDashboard({ role, onClose }) {
               <div className="ifm-escolhas">
                 {menuItems.map(([title, description], index) => {
                   const restricted = index === 9 || index === 10;
-                  const unavailable = ![0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11].includes(index);
+                  const unavailable = ![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(index);
 
                   return (
                     <button
@@ -365,9 +394,7 @@ function AdminDashboard({ role, onClose }) {
                       className={`ifm-escolha ${
                         restricted || unavailable ? 'ifm-escolha-secundaria' : ''
                       } ${index === 10 ? 'ifm-escolha--restaurar' : ''}`}
-                      disabled={
-                        (restricted && role !== 'admin') || unavailable
-                      }
+                      disabled={unavailable}
                       onClick={() => handleMenuItem(index)}
                       title={
                         unavailable
@@ -426,6 +453,8 @@ function AdminDashboard({ role, onClose }) {
               onDetailChange={setElementDetailOpen} backSignal={elementBackSignal} />
           )}
 
+          {screen === 'history' && <HistoryManager />}
+
           {screen === 'factory-reset' && role === 'admin' && (
             <FactoryReset role={role} />
           )}
@@ -439,11 +468,12 @@ function AdminDashboard({ role, onClose }) {
             />
           )}
 
-          {screen === 'users' && role === 'admin' && (
+          {screen === 'users' && (
             <section id="ifm-users-screen">
               <p className="ifm-dica">
-                Autorize servidores a entrar na área administrativa usando
-                seus respectivos e-mails acadêmicos.
+                {role === 'admin'
+                  ? 'Autorize servidores a entrar na área administrativa usando seus respectivos e-mails acadêmicos.'
+                  : 'Consulte os e-mails autorizados e seus respectivos perfis. Somente administradores podem adicionar ou revogar acessos.'}
               </p>
 
               <div className="ifm-perfis-info">
@@ -459,6 +489,7 @@ function AdminDashboard({ role, onClose }) {
                 </div>
               </div>
 
+              {role === 'admin' && (
               <fieldset className="ifm-bloco">
                 <legend>Adicionar acesso</legend>
 
@@ -501,6 +532,7 @@ function AdminDashboard({ role, onClose }) {
                   </button>
                 </form>
               </fieldset>
+              )}
 
               {userMessage && (
                 <div
@@ -530,30 +562,33 @@ function AdminDashboard({ role, onClose }) {
                             {user.email}
                           </span>
 
-                          <span
-                            className={`ifm-tag ${
-                              user.role === 'admin'
-                                ? 'ifm-tag-terreo'
-                                : 'ifm-tag-primeiro'
-                            }`}
-                          >
-                            {user.role === 'admin'
-                              ? 'Administrador'
-                              : 'Editor'}
-                          </span>
+                          <div className="ifm-acesso-meta">
+                            {user.email.toLowerCase() === currentEmail && (
+                              <span className="ifm-dica">Sua conta</span>
+                            )}
 
-                          {user.email.toLowerCase() ===
-                          currentEmail ? (
-                            <span className="ifm-dica">Sua conta</span>
-                          ) : (
-                            <button
-                              type="button"
-                              className="ifm-btn ifm-neutro ifm-mini"
-                              onClick={() => handleRemoveUser(user.email)}
+                            <span
+                              className={`ifm-tag ${
+                                user.role === 'admin'
+                                  ? 'ifm-tag-terreo'
+                                  : 'ifm-tag-primeiro'
+                              }`}
                             >
-                              Revogar
-                            </button>
-                          )}
+                              {user.role === 'admin'
+                                ? 'Administrador'
+                                : 'Editor'}
+                            </span>
+
+                            {user.email.toLowerCase() !== currentEmail && role === 'admin' && (
+                              <button
+                                type="button"
+                                className="ifm-btn ifm-neutro ifm-mini"
+                                onClick={() => handleRemoveUser(user.email)}
+                              >
+                                Revogar
+                              </button>
+                            )}
+                          </div>
                         </li>
                       ))
                     )}

@@ -937,7 +937,7 @@
           acoes.appendChild(recuperar); li.appendChild(acoes);
         });
         const recuperaveis = item.recoverable_rooms && typeof item.recoverable_rooms === 'object' ? Object.keys(item.recoverable_rooms) : [];
-        recuperaveis.forEach(chaveSala => {
+        if (!recuperaveisPopups.length) recuperaveis.forEach(chaveSala => {
           const acoes = document.createElement('div'); acoes.className = 'ifm-popup-acoes';
           const recuperar = document.createElement('button'); recuperar.type = 'button'; recuperar.className = 'ifm-btn ifm-neutro ifm-mini'; recuperar.textContent = 'Recuperar sala';
           recuperar.addEventListener('click', async () => {
@@ -1210,7 +1210,7 @@
       await window.IFM_syncNow();
       const client = window.IFM_SUPABASE_CLIENT;
       if (!client) throw new Error('O cliente do Supabase não está conectado.');
-      const { data, error } = await client.from('site_state').select('state').eq('id', 1).maybeSingle();
+      const { data, error } = await client.from('map_state').select('state').eq('id', 1).maybeSingle();
       if (error) throw error;
       const remoto = data && data.state && data.state[ELEMENTOS_CHAVE] && data.state[ELEMENTOS_CHAVE].popup;
       if (!Array.isArray(remoto) || !remoto.some(item => item && item.id === id)) {
@@ -1235,9 +1235,7 @@
     }
     const p = popupEmEdicao, id = String(p.id || '');
     const nome = p.nome || id;
-    const confirmacao = p.original
-      ? 'Deletar o pop-up "' + nome + '"? Ele deixará de aparecer no mapa. Os elementos originais do arquivo-base serão preservados para que a restauração seja possível.'
-      : 'Deletar o pop-up "' + nome + '"? Os quadradinhos, paredes, corredores e botões associados serão retirados dos dados ativos. Você poderá recuperar tudo pelo histórico nas próximas 100 atualizações.';
+    const confirmacao = 'Deletar o pop-up "' + nome + '"? O botão invisível, as salinhas que existirem somente nele, paredes, corredores e botões verdes internos serão removidos de todos os mapas. Você poderá recuperar o pop-up e seus elementos pelo histórico enquanto estiver entre as 100 atualizações mais recentes.';
     if (!window.confirm(confirmacao)) return;
     const botao = $('ifm-edit-popup-delete');
     botao.disabled = true; botao.textContent = 'Deletando…';
@@ -1264,13 +1262,79 @@
       localStorage.setItem(ELEMENTOS_CHAVE, JSON.stringify(elementos));
       let salas = {};
       try { salas = JSON.parse(localStorage.getItem('ifm-admin-room-overrides') || '{}') || {}; } catch (_) {}
+      let popupsExcluidos = {};
+      try { popupsExcluidos = JSON.parse(localStorage.getItem(IFM_POPUP_DELETED_KEY) || '{}') || {}; } catch (_) {}
+      const nomesForaDoPopup = new Set();
+      const adicionarNomes = lista => (lista || []).forEach(item => {
+        if (!item || item.cor === 'escura') return;
+        const chave = norm(item.pesquisa || item.nome);
+        if (chave) nomesForaDoPopup.add(chave);
+      });
+      adicionarNomes(D.salasTerreo);
+      adicionarNomes(D.salasPrimeiroAndar);
+      adicionarNomes(D.botoesPrimeiroAndar);
+      Object.keys(D.quadradinhosDosPopups || {}).forEach(outro => {
+        if (outro !== id && !popupsExcluidos[outro]) adicionarNomes(D.quadradinhosDosPopups[outro]);
+      });
+      Object.keys(D.botoesDosPopups || {}).forEach(outro => {
+        if (outro !== id && !popupsExcluidos[outro]) adicionarNomes(D.botoesDosPopups[outro]);
+      });
+      const posicoesVazias = Object.fromEntries(ORDEM_CATS.map(cat => [cat, []]));
       Object.keys(salas).forEach(chave => {
         const sala = salas[chave];
-        if (!sala || !sala.posicoes) return;
-        Object.keys(sala.posicoes).forEach(tipo => {
-          if (!Array.isArray(sala.posicoes[tipo])) return;
-          sala.posicoes[tipo] = sala.posicoes[tipo].filter(posicao => !posicao || posicao.popup !== id);
+        if (!sala || sala._deleted) return;
+        const posicoes = Object.assign({}, sala.posicoes || {});
+        let tinhaNestePopup = false;
+        ORDEM_CATS.forEach(tipo => {
+          const lista = Array.isArray(posicoes[tipo]) ? posicoes[tipo] : [];
+          const restantes = lista.filter(posicao => !posicao || posicao.popup !== id);
+          if (restantes.length !== lista.length) tinhaNestePopup = true;
+          posicoes[tipo] = restantes;
         });
+        if (!tinhaNestePopup) return;
+        const temOutraPosicao = Object.values(posicoes).some(lista => Array.isArray(lista) && lista.length);
+        const apareceFora = nomesForaDoPopup.has(norm(sala.nome || chave));
+        if (!temOutraPosicao && !apareceFora) {
+          salas[chave] = {
+            nome: sala.nome || chave,
+            _deleted: true,
+            ...(sala._renamedFrom ? { _renamedFrom: sala._renamedFrom } : {}),
+            posicoes: JSON.parse(JSON.stringify(posicoesVazias)),
+          };
+        } else {
+          salas[chave] = Object.assign({}, sala, { posicoes });
+        }
+      });
+
+      // Também oculta da pesquisa as salas do arquivo-base que existiam
+      // exclusivamente neste pop-up. O histórico guarda o snapshot completo.
+      const itensDestePopup = [
+        ...(D.quadradinhosDosPopups && D.quadradinhosDosPopups[id] || []),
+        ...(D.botoesDosPopups && D.botoesDosPopups[id] || []),
+      ];
+      const nomesDestePopup = new Map();
+      itensDestePopup.forEach(item => {
+        const nomeSala = item && (item.pesquisa || item.nome);
+        const chave = norm(nomeSala);
+        if (chave && !nomesDestePopup.has(chave)) nomesDestePopup.set(chave, nomeSala);
+      });
+      nomesDestePopup.forEach((nomeSala, chave) => {
+        if (nomesForaDoPopup.has(chave)) return;
+        const chaveExistente = Object.keys(salas).find(key => norm(key) === chave);
+        const nomeOficial = (D.listaPesquisa || []).find(nomeItem => norm(nomeItem) === chave)
+          || Object.keys(D.dadosSalas || {}).find(nomeItem => norm(nomeItem) === chave)
+          || nomeSala;
+        const roomKey = chaveExistente || nomeOficial;
+        const sala = salas[roomKey] || {};
+        if (sala._deleted) return;
+        const temOutraPosicao = Object.values(sala.posicoes || {}).some(lista => Array.isArray(lista) && lista.length);
+        if (temOutraPosicao) return;
+        salas[roomKey] = {
+          nome: sala.nome || roomKey,
+          _deleted: true,
+          ...(sala._renamedFrom ? { _renamedFrom: sala._renamedFrom } : {}),
+          posicoes: JSON.parse(JSON.stringify(posicoesVazias)),
+        };
       });
       localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(salas));
       window.dispatchEvent(new CustomEvent('ifm:dynamic-popups-updated'));
@@ -2181,7 +2245,7 @@
     r.posicoes = {}; ORDEM_CATS.forEach(c => { r.posicoes[c] = m.geo[c]; });
     return r;
   }
-  $('ifm-admin-form').addEventListener('submit', e => {
+  $('ifm-admin-form').addEventListener('submit', async e => {
     e.preventDefault();
     const erros = validar();
     if (erros.length) { mensagem('<b>Corrija antes de salvar:</b><ul>' + erros.map(x => '<li>' + x + '</li>').join('') + '</ul>', 'erro'); const bad = $('ifm-admin-form').querySelector('[aria-invalid=true]'); if (bad) bad.focus(); return; }
@@ -2207,6 +2271,8 @@
       }
       saved[value.nome] = value;
       localStorage.setItem(key, JSON.stringify(saved));
+      if (typeof window.IFM_syncNow !== 'function') throw new Error('A sincronização do Supabase ainda não está disponível.');
+      await window.IFM_syncNow();
       D.dadosSalas = D.dadosSalas || {}; D.dadosSalas[value.nome] = value; montarIndice();
       // montarIndice() recria todos os objetos de `salas`; sem apontar `sala` para o novo,
       // o 2º clique em Salvar acusava "Já existe outra sala com o nome ..." para a própria sala.
@@ -2217,10 +2283,30 @@
       $('ifm-admin-sub').textContent = 'As alterações só valem depois de salvar.';
       $('ifm-delete').classList.remove('ifm-oculto');
       configurarVoltar('Voltar para a lista de salas');
-      mensagem('<b>Alterações salvas.</b> O Supabase sincroniza os dados autorizados entre os dispositivos. Recarregue a página para atualizar os elementos desenhados no mapa.<details><summary>Ver dados salvos</summary><pre>' + esc(JSON.stringify(value, null, 2)) + '</pre></details>', 'ok');
-    } catch (err) { mensagem('Não foi possível salvar neste dispositivo. Verifique o armazenamento do navegador.', 'erro'); }
+      mensagem('<b>Alterações salvas e sincronizadas no Supabase.</b> Recarregue a página para atualizar os elementos desenhados no mapa.<details><summary>Ver dados salvos</summary><pre>' + esc(JSON.stringify(value, null, 2)) + '</pre></details>', 'ok');
+    } catch (err) { mensagem('Não foi possível salvar no Supabase: ' + (err && err.message ? err.message : String(err)), 'erro'); }
   });
-  $('ifm-delete').addEventListener('click', () => {
-    if (window.confirm('Tem certeza de que deseja deletar esta sala? Ela não poderá ser recuperada, a menos que seja recriada manualmente ou que o sistema seja restaurado às configurações de fábrica.')) { try { const k='ifm-admin-room-overrides'; const saved=JSON.parse(localStorage.getItem(k)||'{}'); if (sala) delete saved[sala.nome]; localStorage.setItem(k,JSON.stringify(saved)); mensagem('Registro local removido. Para remover a sala dos arquivos do mapa, a edição dos arquivos-fonte ainda será necessária.', 'ok'); } catch (_) { mensagem('Não foi possível excluir neste dispositivo.', 'erro'); } }
+  $('ifm-delete').addEventListener('click', async () => {
+    if (!sala) return;
+    const nome = sala.nome;
+    if (!window.confirm('Deletar a sala "' + nome + '" removerá seu cadastro, quadradinhos e botões associados de todos os mapas e pop-ups. A exclusão ficará recuperável enquanto estiver entre as 100 atualizações mais recentes. Deseja continuar?')) return;
+    try {
+      const k = 'ifm-admin-room-overrides';
+      const saved = JSON.parse(localStorage.getItem(k) || '{}');
+      const anterior = saved[nome] || {};
+      saved[nome] = {
+        nome,
+        _deleted: true,
+        ...(anterior._renamedFrom ? { _renamedFrom: anterior._renamedFrom } : {}),
+        posicoes: Object.fromEntries(ORDEM_CATS.map(cat => [cat, []])),
+      };
+      localStorage.setItem(k, JSON.stringify(saved));
+      if (typeof window.IFM_syncNow !== 'function') throw new Error('A sincronização do Supabase ainda não está disponível.');
+      await window.IFM_syncNow();
+      montarIndice();
+      mensagem('Sala "' + nome + '" removida de todos os mapas e pop-ups e exclusão salva no Supabase. Ela poderá ser recuperada pelo histórico enquanto estiver entre as 100 atualizações mais recentes.', 'ok');
+    } catch (erro) {
+      mensagem('Não foi possível excluir e sincronizar a sala: ' + (erro && erro.message ? erro.message : String(erro)), 'erro');
+    }
   });
 })();

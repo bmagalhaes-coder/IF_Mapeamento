@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { saveCurrentMapState } from '../../services/siteStateService';
+import { MiniMap } from './RoomManager';
 
 const KEY = 'ifm-admin-map-elements';
 const EMPTY = { corredor: [], parede: [], popup: [] };
@@ -95,13 +97,15 @@ function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null,
     style.textContent = `
       html, body { width:100%!important; height:100%!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow:hidden!important; background:transparent!important; }
       :root { --altura-barra-pesquisa:0px!important; }
-      body > :not(.mapa-container) { display:none!important; }
+      body > :not(.mapa-container):not(.ifm-dynamic-popup-overlay):not(.popup-mapa) { display:none!important; }
+      .popup-mapa.ativo, .ifm-dynamic-popup-overlay.aberto { position:fixed!important; z-index:99999!important; display:flex!important; opacity:1!important; visibility:visible!important; }
       .mapa-container { position:absolute!important; inset:0!important; display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; height:100%!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow:hidden!important; background:transparent!important; }
+      .ifm-dynamic-popup-overlay { position:fixed!important; z-index:99999!important; display:flex!important; opacity:1!important; visibility:visible!important; }
       .mapa-wrapper.rotacionar { transform:${mapaPrimeiroAndarDeitado ? 'rotate(-90deg)' : 'none'}!important; transform-origin:center!important; }
       ${mapaPrimeiroAndarDeitado ? '.mapa-wrapper.rotacionar, .mapa-wrapper.rotacionar .mapa { --largura-max:100vh!important; --altura-max:100vw!important; }' : ''}
       .ponto-mapa { pointer-events:none!important; }
       .tela-logo, .pesquisa, .andar-botoes, #modo-escuro-slot { display:none!important; }
-      .ifm-corredor-em-edicao { background:rgba(37,184,74,.56)!important; outline:1px solid rgba(23,107,48,.72)!important; z-index:20!important; }\n      .ifm-parede-em-edicao { border-top-color:#16a34a!important; border-left-color:#16a34a!important; }
+      .ifm-corredor-em-edicao { background:rgba(50,205,50,.34)!important; outline:0!important; border:0!important; z-index:20!important; }\n      .ifm-parede-em-edicao { border-top-color:#16a34a!important; border-left-color:#16a34a!important; }
     `;
     if (!elementoSelecionado || elementoSelecionado.popup || !tipoElemento) return;
     const n = (v) => Number.isFinite(parseFloat(v)) ? parseFloat(v) : 0;
@@ -128,22 +132,32 @@ function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null,
   } catch (error) { console.warn('Não foi possível preparar o mini mapa:', error); }
 }
 
+function lerSessaoEdicaoElemento(type, mode) {
+  try {
+    const salvo = JSON.parse(sessionStorage.getItem(`ifm-element-editor-${type}-${mode}`) || 'null');
+    return salvo && typeof salvo === 'object' ? salvo : null;
+  } catch {
+    return null;
+  }
+}
+
 function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
+  const sessaoInicial = useRef(lerSessaoEdicaoElemento(type, mode)).current;
   const isCorridor = type === 'corredor';
   const noun = isCorridor ? 'corredor' : 'parede';
   const plural = isCorridor ? 'corredores' : 'paredes';
   const [items, setItems] = useState([]);
   const [source, setSource] = useState({});
-  const [selected, setSelected] = useState(null);
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('todos');
-  const [popupFilter, setPopupFilter] = useState('');
-  const [message, setMessage] = useState('');
+  const [selected, setSelected] = useState(() => sessaoInicial?.selected ?? null);
+  const [query, setQuery] = useState(() => sessaoInicial?.query || '');
+  const [filter, setFilter] = useState(() => sessaoInicial?.filter || 'todos');
+  const [popupFilter, setPopupFilter] = useState(() => sessaoInicial?.popupFilter || '');
+  const [message, setMessage] = useState(() => sessaoInicial?.message || '');
   const [previewLoaded, setPreviewLoaded] = useState(false);
-  const [model, setModel] = useState(() => mode === 'create' ? {
+  const [model, setModel] = useState(() => sessaoInicial?.model ?? (mode === 'create' ? {
     nome: '', andar: 'terreo', popup: '', x: '10', y: '10',
     comprimento: '5', espessura: '1.2', direcao: 'h',
-  } : null);
+  } : null));
 
   function refresh() {
     const frame = document.getElementById('legacy-site-frame');
@@ -158,6 +172,17 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
 
   useEffect(() => { refresh(); }, [type]);
   const previousBackSignal = useRef(backSignal);
+  useEffect(() => {
+    try {
+      const key = `ifm-element-editor-${type}-${mode}`;
+      if (!model) {
+        sessionStorage.removeItem(key);
+        return;
+      }
+      sessionStorage.setItem(key, JSON.stringify({ selected, model, query, filter, popupFilter, message }));
+    } catch { /* O formulário continua disponível sem sessionStorage. */ }
+  }, [type, mode, selected, model, query, filter, popupFilter, message]);
+
   useEffect(() => { onDetailChange?.(mode === 'edit' && Boolean(model)); }, [model, mode, onDetailChange]);
   useEffect(() => {
     if (previousBackSignal.current === backSignal) return;
@@ -165,6 +190,7 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
     if (!model || mode !== 'edit') return;
     if (!window.confirm(`Descartar as alterações deste ${noun} e voltar à listagem?`)) return;
     setModel(null); setSelected(null); setMessage(''); setPreviewLoaded(false);
+    try { sessionStorage.removeItem(`ifm-element-editor-${type}-${mode}`); } catch { /* ignora */ }
   }, [backSignal, model, mode, noun]);
   useEffect(() => {
     if (!model || !previewLoaded) return;
@@ -222,7 +248,7 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
     setMessage('');
   }
 
-  function save(event) {
+  async function save(event) {
     event.preventDefault();
     if (!model.nome.trim()) { setMessage('Informe um nome para o elemento.'); return; }
     const numbers = ['x', 'y', 'comprimento', ...(isCorridor ? ['espessura'] : [])];
@@ -252,27 +278,36 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
     else all[type].push(next);
     try {
       localStorage.setItem(KEY, JSON.stringify(all));
+      await saveCurrentMapState(`Salvamento de ${noun}: ${next.nome}`);
       const frame = document.getElementById('legacy-site-frame');
       frame?.contentWindow?.location.reload();
-      setMessage(`O ${noun} foi salvo neste dispositivo. O Supabase não foi alterado.`);
+      setMessage(`O ${noun} foi salvo no Supabase e já pode ser visto em todos os dispositivos.`);
       setModel(null);
       setSelected(null);
+      try { sessionStorage.removeItem(`ifm-element-editor-${type}-${mode}`); } catch { /* ignora */ }
       refresh();
     } catch (error) {
       setMessage(`Não foi possível salvar: ${error.message || String(error)}`);
     }
   }
 
-  function remove() {
+  async function remove() {
     if (!selected || !window.confirm(`Deseja realmente deletar este ${noun}?`)) return;
     const all = readSaved();
     all[type] = all[type].filter((item) => item.id !== selected.id);
     if (selected.origem === 'original') all[type].push({ ...selected, _deleted: true });
     localStorage.setItem(KEY, JSON.stringify(all));
+    try {
+      await saveCurrentMapState(`Exclusão de ${noun}: ${selected.nome}`);
+    } catch (error) {
+      setMessage(`Não foi possível salvar a exclusão no Supabase: ${error.message}`);
+      return;
+    }
     document.getElementById('legacy-site-frame')?.contentWindow?.location.reload();
     setModel(null);
     setSelected(null);
-    setMessage(`O ${noun} foi removido deste dispositivo.`);
+    try { sessionStorage.removeItem(`ifm-element-editor-${type}-${mode}`); } catch { /* ignora */ }
+    setMessage(`O ${noun} foi removido e a alteração foi salva no Supabase.`);
     refresh();
   }
 
@@ -294,6 +329,17 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
   }, [model, noun]);
 
   if (model) {
+    const previewItem = {
+      ...model,
+      x: Number(model.x) || 0,
+      y: Number(model.y) || 0,
+      w: model.direcao === 'h'
+        ? Number(model.comprimento) || 0
+        : (isCorridor ? Number(model.espessura) || 1.2 : 0),
+      h: model.direcao === 'v'
+        ? Number(model.comprimento) || 0
+        : (isCorridor ? Number(model.espessura) || 1.2 : 0),
+    };
     return (
       <section aria-label={`Formulário de ${noun}`}>
         <p className="ifm-dica ifm-element-editor-note">
@@ -302,41 +348,14 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
         </p>
         <form onSubmit={save}>
           <div className="ifm-geo-corpo">
-            <div className="ifm-prev-caixa">
-              <div className={`ifm-element-map-preview ${model.andar === 'terreo' && !model.popup ? 'ifm-element-map-preview--terreo' : ''}`} style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? (window.matchMedia('(min-width: 780px)').matches ? '6000 / 3375' : '3375 / 6000') : '2047 / 2400' }}>
-                {model.popup ? (
-                  <img src={`/legacy/${String(model.popup).replace(/^\/+/, '')}`}
-                    alt={`Mini mapa do pop-up ${popupLabel(model.popup)}`}
-                    style={{ display: 'block', width: '100%', height: '100%', objectFit: 'fill' }} />
-                ) : (
-                  <iframe key={model.andar}
-                    title={`Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
-                    src={model.andar === 'primeiro' ? '/legacy/primeiro_andar.html' : '/legacy/index.html'}
-                    onLoad={(event) => { prepararMiniMapa(event.currentTarget, type, selected, model); setPreviewLoaded(true); }}
-                    style={{ visibility: previewLoaded ? 'visible' : 'hidden' }}
-                    tabIndex={-1} aria-hidden="true" />
-                )}
-                {(!selected || selected.popup) && <i className={isCorridor ? 'ifm-element-highlight-corredor' : 'ifm-element-highlight-parede'} style={{
-                  left: `${Number(model.x) || 0}%`, top: `${Number(model.y) || 0}%`,
-                  width: model.direcao === 'h'
-                    ? `${Math.max(.25, Number(model.comprimento) || 1)}%`
-                    : (isCorridor ? `${Math.max(.25, Number(model.espessura) || 1)}%` : '0'),
-                  height: model.direcao === 'h'
-                    ? (isCorridor ? `${Math.max(.25, Number(model.espessura) || 1)}%` : '0')
-                    : `${Math.max(.25, Number(model.comprimento) || 1)}%`,
-                  ...(isCorridor ? {} : {
-                    background: 'transparent',
-                    border: 0,
-                    borderTop: model.direcao === 'h' ? '1px solid #1f7a3a' : 0,
-                    borderLeft: model.direcao === 'v' ? '1px solid #1f7a3a' : 0,
-                    minWidth: 0,
-                    minHeight: 0,
-                    transform: 'none',
-                  }),
-                }} />}
-                {(model.popup || model.andar === 'primeiro') && <span className="ifm-element-preview-label">{model.popup ? `Pop-up: ${popupLabel(model.popup)}` : '1º andar'}</span>}
-              </div>
-            </div>
+            <MiniMap
+              source={source}
+              categoria={isCorridor ? 'elementCorridor' : 'elementWall'}
+              item={previewItem}
+              lista={[previewItem]}
+              indice={0}
+              nomeSala={model.nome}
+            />
             <div className="ifm-geo-campos">
               <fieldset className="ifm-bloco">
                 <legend>Identificação e posição</legend>
@@ -381,14 +400,14 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
         <>
           <div className="ifm-busca-linha">
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Pesquisar ${noun} ou local...`} />
-          </div>
-          <div className="ifm-filtros">
+            <div className="ifm-filtros">
             {[
               ['todos', `Todos (${items.length})`],
               ['terreo', `Térreo (${items.filter((x) => !x.popup && x.andar === 'terreo').length})`],
               ['primeiro', `1º andar (${items.filter((x) => !x.popup && x.andar === 'primeiro').length})`],
               ['popup', `Pop-ups (${items.filter((x) => x.popup).length})`],
             ].map(([value, label]) => <button key={value} type="button" className="ifm-chip" aria-pressed={filter === value} onClick={() => { setFilter(value); if (value !== 'popup') setPopupFilter(''); }}>{label}</button>)}
+            </div>
           </div>
           {filter === 'popup' && <label className="ifm-campo" style={{ marginTop: 12 }}><span>Pop-up específico</span><select value={popupFilter} onChange={(e) => setPopupFilter(e.target.value)}><option value="">Todos os pop-ups</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>}
           {filtered.length ? <ul className="ifm-lista">{filtered.map((item) => <li key={item.id}><button className="ifm-sala" type="button" onClick={() => open(item)}><span className="ifm-sala-nome">{item.nome}</span><span className={`ifm-tag ifm-element-floor-tag ${item.popup ? 'ifm-element-floor-tag--popup' : item.andar === 'primeiro' ? 'ifm-element-floor-tag--primeiro' : 'ifm-element-floor-tag--terreo'}`}>{item.popup ? `Pop-up · ${popupLabel(item.popup)}` : item.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span></button></li>)}</ul> : <p className="ifm-vazio">Nenhum {noun} encontrado.</p>}

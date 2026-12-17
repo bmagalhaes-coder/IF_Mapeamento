@@ -4,7 +4,13 @@ import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import AdminDashboard from '../admin/AdminDashboard';
 
 function AdminAccess() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(() => {
+    try {
+      return sessionStorage.getItem('ifm-admin-panel-open') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [isRoomHighlighted, setIsRoomHighlighted] = useState(false);
   const [isIntroVisible, setIsIntroVisible] = useState(true);
   // Só libera o botão depois do aviso explícito de que a tela de abertura terminou.
@@ -15,6 +21,18 @@ function AdminAccess() {
   const [authStatus, setAuthStatus] = useState('loading');
   const [role, setRole] = useState(null);
   const [error, setError] = useState('');
+
+  // Preserva a abertura do painel se o navegador suspender ou recarregar
+  // a página ao alternar entre abas. O estado é limitado à sessão da aba.
+  useEffect(() => {
+    try {
+      if (isOpen) sessionStorage.setItem('ifm-admin-panel-open', 'true');
+      else {
+        sessionStorage.removeItem('ifm-admin-panel-open');
+        sessionStorage.removeItem('ifm-admin-dashboard-screen');
+      }
+    } catch { /* O painel continua funcionando sem armazenamento de sessão. */ }
+  }, [isOpen]);
 
   // Mantém o tema do painel de autenticação alinhado ao botão de modo escuro
   // que existe dentro do mapa legado.
@@ -72,6 +90,18 @@ function AdminAccess() {
       }
 
       if (event.data?.type === 'IFM_INTRO_FINISHED') {
+        // Não confia apenas na mensagem: confirma no documento atual que
+        // a cortina realmente saiu do layout. Isso evita liberar o botão
+        // durante uma transição ou por uma mensagem recebida fora de hora.
+        const iframe = document.getElementById('legacy-site-frame');
+        const doc = iframe?.contentDocument;
+        const intro = doc?.querySelector('.tela-logo');
+        const introActive = doc?.body?.classList.contains('tela-logo-ativa');
+        const introStillDisplayed = intro
+          && doc.defaultView.getComputedStyle(intro).display !== 'none';
+
+        if (introActive || introStillDisplayed) return;
+
         setIsIntroVisible(false);
         setIsIntroFinished(true);
         return;
@@ -125,10 +155,31 @@ function AdminAccess() {
 
           setIsRoomHighlighted(highlighted);
           setIsIntroVisible(introVisible);
-          // No térreo, só libera depois que a própria tela de abertura foi
-          // removida do layout. No primeiro andar não existe essa tela.
-          if (!intro || (!introActive && introStyle?.display === 'none')) {
+          // No primeiro andar não há tela de abertura. No térreo, a
+          // simples ausência visual do elemento não basta: a liberação
+          // antecipada só é permitida quando o HTML confirma que a logo já
+          // foi exibida nesta sessão. Na primeira visita, aguardamos a
+          // mensagem IFM_INTRO_FINISHED enviada ao fim da animação.
+          const introWasAlreadyShown =
+            doc.documentElement.classList.contains('logo-ja-mostrada');
+          if (introVisible) {
+            // Se a cortina estiver presente (inclusive durante o fade),
+            // o botão precisa continuar bloqueado mesmo após navegar entre páginas.
+            setIsIntroFinished(false);
+          } else if (
+            isSearch ||
+            doc.defaultView.location.pathname.endsWith('/primeiro_andar.html') ||
+            (intro && introStyle?.display === 'none' && introWasAlreadyShown)
+          ) {
+            // Só libera sem elemento de abertura nas páginas que realmente
+            // não possuem cortina (1º andar/pesquisa). No mapa inicial,
+            // exige a confirmação de que a logo já terminou nesta sessão.
             setIsIntroFinished(true);
+          } else {
+            // Se o mapa inicial ainda não confirmou o fim da cortina,
+            // mantém o botão oculto mesmo que o elemento esteja ausente
+            // temporariamente durante a montagem do documento.
+            setIsIntroFinished(false);
           }
           setIsSearchPage(isSearch);
           setIsLegacyReady(true);

@@ -1,11 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PopupCreator from './PopupCreator';
+import { saveCurrentMapState } from '../../services/siteStateService';
 
 const ELEMENTS_KEY = 'ifm-admin-map-elements';
 const ROOM_KEY = 'ifm-admin-room-overrides';
 const SCALE_KEY = 'ifm-admin-popup-scales';
 const TRIGGER_KEY = 'ifm-admin-popup-triggers';
 const DELETED_KEY = 'ifm-admin-popup-deleted';
+const SESSION_KEY = 'ifm-popup-editor-session';
+const ROOM_POSITION_CATEGORIES = [
+  'terreoSq', 'popupSq', 'popupBtn', 'primSq', 'primBtn',
+  'popupPrimeiroSq', 'popupPrimeiroBtn',
+];
+
+function normalizarSala(valor) {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\blab\.\s*/gi, 'laboratorio ')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function nomeDoItem(item) {
+  return normalizarSala(item?.pesquisa || item?.nome);
+}
 
 function read(key, fallback = {}) {
   try {
@@ -16,6 +36,24 @@ function read(key, fallback = {}) {
   }
 }
 
+function readEditorSession() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    if (!saved || typeof saved !== 'object' || !saved.model || !saved.initial) return null;
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+function clearEditorSession() {
+  try { sessionStorage.removeItem(SESSION_KEY); } catch { /* Sessão indisponível. */ }
+}
+
+function normalizarIdPopup(value) {
+  return String(value || '').trim().replace(/[-_]/g, '').toLocaleLowerCase('pt-BR');
+}
+
 function labelFor(id) {
   const names = {
     biblioteca: 'Biblioteca',
@@ -24,11 +62,11 @@ function labelFor(id) {
     hall: 'Hall',
     cantina: 'Cantina',
     refeitorio: 'Refeitório',
-    blocoAeB: 'Bloco A e B',
-    blocoCeD: 'Bloco C e D',
+    blockoaeb: 'Bloco A e B',
+    blockoced: 'Bloco C e D',
   };
-  const key = String(id || '').replace(/^.*\//, '').replace(/\.png$/i, '');
-  return names[key] || key.replace(/[-_]/g, ' ');
+  const key = normalizarIdPopup(id);
+  return names[key] || String(id || '').replace(/[-_]/g, ' ');
 }
 
 function validNumber(value, min, max) {
@@ -38,12 +76,13 @@ function validNumber(value, min, max) {
 
 function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
   const [options, setOptions] = useState([]);
-  const [selectedId, setSelectedId] = useState('');
-  const [busca, setBusca] = useState('');
-  const [filtro, setFiltro] = useState('todas');
-  const [model, setModel] = useState(null);
-  const [initial, setInitial] = useState(null);
-  const [message, setMessage] = useState('');
+  const [restoredSession] = useState(() => readEditorSession());
+  const [selectedId, setSelectedId] = useState(() => restoredSession?.selectedId || '');
+  const [busca, setBusca] = useState(() => restoredSession?.busca || '');
+  const [filtro, setFiltro] = useState(() => restoredSession?.filtro || 'todas');
+  const [model, setModel] = useState(() => restoredSession?.model || null);
+  const [initial, setInitial] = useState(() => restoredSession?.initial || null);
+  const [message, setMessage] = useState(() => restoredSession?.message || '');
   const [resetSignal, setResetSignal] = useState(0);
 
   useEffect(() => {
@@ -89,6 +128,25 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
 
   const dirty = Boolean(model && initial && JSON.stringify(model) !== JSON.stringify(initial));
 
+  // Mantém o formulário e os campos da edição se o navegador descartar
+  // a página ao alternar entre abas e depois recriá-la.
+  useEffect(() => {
+    try {
+      if (!model || !initial) {
+        sessionStorage.removeItem(SESSION_KEY);
+        return;
+      }
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        selectedId,
+        model,
+        initial,
+        busca,
+        filtro,
+        message,
+      }));
+    } catch { /* O editor continua funcionando se o armazenamento estiver indisponível. */ }
+  }, [selectedId, model, initial, busca, filtro, message]);
+
   // Escape dentro do formulário de um pop-up retorna à lista de pop-ups.
   // Se houver alterações pendentes, pede confirmação antes de descartá-las.
   useEffect(() => {
@@ -101,6 +159,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       setModel(null);
       setInitial(null);
       setSelectedId('');
+      clearEditorSession();
       onDirtyChange?.(false);
     }
     window.addEventListener('keydown', handleEscape, true);
@@ -117,7 +176,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
     previousBackSignal.current = backSignal;
     if (!model) return;
     if (dirty && !window.confirm('Você fez alterações no pop-up que ainda não foram salvas. Voltar para a listagem descartará essas alterações. Deseja continuar?')) return;
-    setModel(null); setInitial(null); setSelectedId(''); onDirtyChange?.(false);
+    setModel(null); setInitial(null); setSelectedId(''); clearEditorSession(); onDirtyChange?.(false);
   }, [backSignal, model, dirty, onDirtyChange]);
 
   function abrir(id) {
@@ -131,9 +190,9 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
     const scale = scales[id] || {};
     const iframe = document.getElementById('legacy-site-frame');
     const source = iframe?.contentWindow?.IFMAdminSource || {};
-    // Os botões originais que abrem os recortes ficam em botoesparaverpopup.
-    // botoesDosPopups contém os botões internos, não o botão de abertura.
-    const base = (source.botoesparaverpopup || []).find((item) => item?.imagem === id) || {};
+    // O vínculo do botão de abertura é feito pelo identificador do pop-up.
+    // Nenhum pop-up depende de arquivo de imagem para ser identificado ou editado.
+    const base = (source.botoesparaverpopup || []).find((item) => [item?.popup, item?.id].some((value) => value != null && normalizarIdPopup(value) === normalizarIdPopup(id))) || {};
     const proporcao = String(source.proporcaoRecortes?.[id] || '1 / 1').split('/').map((part) => Number(part.trim()));
     const larguraPadrao = Number(scale.widthPx) || Number(custom?.largura) || 420;
     const alturaPadrao = Number(scale.heightPx) || Number(custom?.altura) || Math.round(larguraPadrao * ((proporcao[1] || 1) / (proporcao[0] || 1)));
@@ -158,7 +217,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
     setMessage('');
   }
 
-  function save(formValues = model) {
+  async function save(formValues = model) {
     if (!['admin', 'editor'].includes(role) || !formValues) return;
     if (!formValues.nome.trim() ||
       !validNumber(formValues.x, 0, 100) ||
@@ -172,7 +231,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       window.alert('Confira os campos do pop-up antes de salvar.');
       return;
     }
-    if (!window.confirm('Salvar aplicará as alterações da janela e do botão invisível somente neste dispositivo. Nenhuma informação será enviada ao Supabase. Deseja continuar?')) return;
+    if (!window.confirm('Salvar aplicará as alterações da janela e do botão invisível para todos os visitantes. A mudança será registrada no Supabase. Deseja continuar?')) return;
 
     try {
       if (formValues.original) {
@@ -216,14 +275,15 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
         heightPx: Number(formValues.altura),
       };
       localStorage.setItem(SCALE_KEY, JSON.stringify(scales));
+      await saveCurrentMapState(`Edição do pop-up ${formValues.nome.trim()}`);
       const updated = { ...formValues, nome: formValues.nome.trim() };
       setModel(updated);
       setInitial(structuredClone(updated));
       setOptions((current) => current.map((item) => item.id === formValues.id ? { ...item, nome: updated.nome, andar: updated.andar } : item));
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
-      setMessage('Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
-      window.alert('Pop-up atualizado neste dispositivo. Nenhum dado foi enviado ao Supabase.');
+      setMessage('Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
+      window.alert('Pop-up atualizado e salvo no Supabase.');
     } catch (error) {
       window.alert(`Não foi possível salvar o pop-up: ${error.message || String(error)}`);
     }
@@ -237,10 +297,10 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
     window.alert('Os campos do pop-up foram redefinidos para os últimos dados carregados.');
   }
 
-  function remove() {
+  async function remove() {
     if (!model) return;
     const nome = model.nome || labelFor(model.id);
-    if (!window.confirm(`Excluir o pop-up “${nome}” removerá seu botão, a janela e os elementos internos associados do mapa neste dispositivo. Essa ação não altera o Supabase. Deseja continuar?`)) return;
+    if (!window.confirm(`Excluir o pop-up “${nome}” removerá seu botão invisível, a janela e todas as salinhas, paredes, corredores e botões verdes internos em todos os mapas. A exclusão será registrada no histórico e poderá ser restaurada enquanto estiver entre os 100 registros mais recentes. Deseja continuar?`)) return;
     try {
       if (model.original) {
         const deleted = read(DELETED_KEY);
@@ -259,13 +319,103 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       localStorage.setItem(ELEMENTS_KEY, JSON.stringify(elements));
 
       const rooms = read(ROOM_KEY);
-      Object.values(rooms).forEach((room) => {
-        Object.keys(room?.posicoes || {}).forEach((category) => {
-          if (Array.isArray(room.posicoes[category])) {
-            room.posicoes[category] = room.posicoes[category].filter((item) => item?.popup !== model.id);
+      const source = document.getElementById('legacy-site-frame')?.contentWindow?.IFMAdminSource || {};
+      const popupsExcluidos = read(DELETED_KEY);
+      const nomesForaDoPopup = new Set();
+      const adicionarNomes = (lista) => {
+        (lista || []).forEach((item) => {
+          if (item && item.cor !== 'escura') {
+            const nome = nomeDoItem(item);
+            if (nome) nomesForaDoPopup.add(nome);
           }
         });
+      };
+
+      adicionarNomes(source.salasTerreo);
+      adicionarNomes(source.salasPrimeiroAndar);
+      adicionarNomes(source.botoesPrimeiroAndar);
+      Object.entries(source.quadradinhosDosPopups || {}).forEach(([id, lista]) => {
+        if (id !== model.id && !popupsExcluidos[id]) adicionarNomes(lista);
       });
+      Object.entries(source.botoesDosPopups || {}).forEach(([id, lista]) => {
+        if (id !== model.id && !popupsExcluidos[id]) adicionarNomes(lista);
+      });
+
+      const posicoesVazias = Object.fromEntries(
+        ROOM_POSITION_CATEGORIES.map((category) => [category, []]),
+      );
+
+      Object.entries(rooms).forEach(([roomKey, room]) => {
+        if (!room || room._deleted) return;
+        const posicoes = { ...(room.posicoes || {}) };
+        let tinhaPosicaoNestePopup = false;
+
+        ROOM_POSITION_CATEGORIES.forEach((category) => {
+          const lista = Array.isArray(posicoes[category]) ? posicoes[category] : [];
+          const restantes = lista.filter((item) => item?.popup !== model.id);
+          if (restantes.length !== lista.length) tinhaPosicaoNestePopup = true;
+          posicoes[category] = restantes;
+        });
+
+        if (!tinhaPosicaoNestePopup) return;
+        const temOutraPosicao = Object.values(posicoes).some(
+          (lista) => Array.isArray(lista) && lista.length > 0,
+        );
+        const apareceEmOutroMapaOuPopup = nomesForaDoPopup.has(
+          normalizarSala(room.nome || roomKey),
+        );
+
+        if (!temOutraPosicao && !apareceEmOutroMapaOuPopup) {
+          rooms[roomKey] = {
+            nome: room.nome || roomKey,
+            _deleted: true,
+            ...(room._renamedFrom ? { _renamedFrom: room._renamedFrom } : {}),
+            posicoes: structuredClone(posicoesVazias),
+          };
+        } else {
+          rooms[roomKey] = { ...room, posicoes };
+        }
+      });
+
+      // Salinhas originais que existiam exclusivamente dentro deste pop-up
+      // também recebem um marcador mínimo, para saírem da pesquisa e de todos
+      // os mapas. O histórico mantém os dados completos para restauração.
+      const itensDestePopup = [
+        ...(source.quadradinhosDosPopups?.[model.id] || []),
+        ...(source.botoesDosPopups?.[model.id] || []),
+      ];
+      const nomesDestePopup = new Map();
+      itensDestePopup.forEach((item) => {
+        const nome = item?.pesquisa || item?.nome;
+        const chave = normalizarSala(nome);
+        if (chave && !nomesDestePopup.has(chave)) nomesDestePopup.set(chave, nome);
+      });
+
+      nomesDestePopup.forEach((nomeOriginal, chave) => {
+        if (nomesForaDoPopup.has(chave)) return;
+        const chaveExistente = Object.keys(rooms).find(
+          (key) => normalizarSala(key) === chave,
+        );
+        const nomeOficial = (source.listaPesquisa || []).find(
+          (nome) => normalizarSala(nome) === chave,
+        ) || Object.keys(source.dadosSalas || {}).find(
+          (nome) => normalizarSala(nome) === chave,
+        ) || nomeOriginal;
+        const roomKey = chaveExistente || nomeOficial;
+        const room = rooms[roomKey] || {};
+        if (room._deleted) return;
+        const temOutraPosicao = Object.values(room.posicoes || {}).some(
+          (lista) => Array.isArray(lista) && lista.length > 0,
+        );
+        if (temOutraPosicao) return;
+        rooms[roomKey] = {
+          nome: room.nome || roomKey,
+          _deleted: true,
+          ...(room._renamedFrom ? { _renamedFrom: room._renamedFrom } : {}),
+          posicoes: structuredClone(posicoesVazias),
+        };
+      });
+
       localStorage.setItem(ROOM_KEY, JSON.stringify(rooms));
 
       const scales = read(SCALE_KEY);
@@ -274,6 +424,7 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       delete triggers[model.id];
       localStorage.setItem(SCALE_KEY, JSON.stringify(scales));
       localStorage.setItem(TRIGGER_KEY, JSON.stringify(triggers));
+      await saveCurrentMapState(`Exclusão do pop-up ${nome}`);
 
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
@@ -281,9 +432,10 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
       setSelectedId('');
       setModel(null);
       setInitial(null);
+      clearEditorSession();
       onDirtyChange?.(false);
-      setMessage(`O pop-up “${nome}” foi excluído do mapa deste dispositivo. O Supabase não foi alterado.`);
-      window.alert(`O pop-up “${nome}” e seus elementos internos foram removidos do mapa neste dispositivo. Nenhum dado foi enviado ao Supabase.`);
+      setMessage(`O pop-up “${nome}” e todos os seus elementos internos foram excluídos e a alteração foi salva no Supabase.`);
+      window.alert(`O pop-up “${nome}”, seu botão invisível e todos os elementos internos foram removidos e a exclusão foi salva no Supabase.`);
     } catch (error) {
       window.alert(`Não foi possível excluir o pop-up: ${error.message || String(error)}`);
     }

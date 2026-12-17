@@ -91,7 +91,6 @@
   #ifm-admin-panel .ifm-popup-create-previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
   #ifm-admin-panel .ifm-popup-create-previews>div{min-width:0}
   #ifm-admin-panel .ifm-popup-create-map{position:relative;width:220px;height:140px;max-width:100%;border:2px solid var(--linha);border-radius:8px;background:linear-gradient(135deg,var(--superficie),var(--papel));display:flex;align-items:center;justify-content:center;color:var(--suave);font-size:12px}
-  #ifm-admin-panel .ifm-popup-create-map i{position:absolute;left:50%;top:50%;width:12px;height:12px;border:2px solid var(--papel);border-radius:50%;background:var(--perigo);box-shadow:0 1px 4px #0005;transform:translate(-50%,-50%)}
   #ifm-admin-panel .ifm-escolha-secundaria{border-color:var(--linha)!important;background:var(--superficie)}
   #ifm-admin-panel .ifm-escolha-secundaria:hover{border-color:var(--verde)!important;background:var(--verde-claro)}
   #ifm-admin-panel .ifm-escolha-secundaria b{color:var(--texto)}
@@ -202,6 +201,10 @@
   #ifm-admin-panel .ifm-mm-alvo,#ifm-admin-panel .ifm-mm-alvo2{min-width:5px;min-height:5px;z-index:5}
   #ifm-admin-panel .ifm-mm-alvo{background:rgba(0,235,80,.35);border:1.5px solid rgba(0,150,55,.62);border-radius:1px}   /* translúcido: o que está embaixo continua visível */
   #ifm-admin-panel .ifm-mm-alvo2{background:#32cd322e;border:1.5px dashed rgba(31,122,58,.58);border-radius:3px}
+  #ifm-admin-panel .ifm-mm-alvo-corredor{background:rgba(50,205,50,.36);border:0;border-radius:1px}
+  #ifm-admin-panel .ifm-mm-alvo-parede-h{height:0!important;background:transparent;border:0;border-top:2px solid #22a447}
+  #ifm-admin-panel .ifm-mm-alvo-parede-v{width:0!important;background:transparent;border:0;border-left:2px solid #22a447}
+
   #ifm-admin-panel .ifm-mm-legenda{max-width:280px;font-size:12px;line-height:1.35;text-align:center;color:var(--suave)}
   #ifm-admin-panel .ifm-geo-campos{flex:1;min-width:0}
   #ifm-admin-panel .ifm-geo-campos .ifm-grade{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
@@ -278,9 +281,13 @@
 
 #ifm-admin-panel .ifm-acesso-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 90px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
+}
+
+#ifm-admin-panel .ifm-acesso-item:has(.ifm-btn.ifm-mini) {
+  grid-template-columns: minmax(0, 1fr) auto 90px;
 }
 
 #ifm-admin-panel .ifm-acesso-item .ifm-btn.ifm-mini {
@@ -310,9 +317,13 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
   }
 
   #ifm-admin-panel .ifm-acesso-item {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px;
     padding: 9px 8px;
+  }
+
+  #ifm-admin-panel .ifm-acesso-item:has(.ifm-btn.ifm-mini) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
 
   #ifm-admin-panel .ifm-acesso-item .ifm-dica {
@@ -406,13 +417,6 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
   z-index: 1;
 }
 
-#ifm-admin-panel .ifm-popup-create-map i {
-  position: absolute;
-  z-index: 3;
-  display: block;
-  box-shadow: 0 0 0 1px #fff9, 0 1px 5px #0005;
-  pointer-events: none;
-}
 
 #ifm-admin-panel .ifm-popup-create-map .ifm-popup-create-map-label {
   position: absolute;
@@ -1089,7 +1093,8 @@ body.modo-escuro #ifm-admin-panel #ifm-users-list .ifm-tag-terreo {
 }
 #ifm-admin-panel .ifm-element-highlight-corredor {
   background: rgba(50, 205, 50, .34);
-  border: 1.5px solid rgba(31, 122, 58, .72);
+  border: 0;
+  outline: 0;
 }
 #ifm-admin-panel .ifm-element-highlight-parede {
   background: transparent;
@@ -1475,8 +1480,8 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
   justify-content: center;
 }
 #ifm-admin-panel .ifm-geo--terreoSq .ifm-mm {
-  width: min(100%, 700px) !important;
-  max-width: 700px;
+  width: min(100%, 630px) !important;
+  max-width: 630px;
   max-height: none;
   height: auto;
   flex: 0 1 auto;
@@ -1637,3 +1642,349 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
   background: #203453;
   border-color: #3e6192;
 }
+
+
+/* Os quatro mini mapas do 1º andar em Editar salas ficam moderadamente ampliados,
+   sem ultrapassar aproximadamente o dobro do tamanho anterior. */
+#ifm-admin-panel .ifm-geo--primSq .ifm-mm,
+#ifm-admin-panel .ifm-geo--primBtn .ifm-mm,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-mm,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-mm {
+  box-sizing: border-box;
+  width: min(100%, 350px) !important;
+  max-width: 350px;
+  max-height: none;
+  height: auto;
+  flex: 0 1 auto;
+}
+#ifm-admin-panel .ifm-geo--primSq .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--primBtn .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-prev-caixa,
+#ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-prev-caixa {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 350px;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-geo--primSq .ifm-mm,
+  #ifm-admin-panel .ifm-geo--primBtn .ifm-mm,
+  #ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-mm,
+  #ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-mm {
+    width: min(100%, 320px) !important;
+    max-width: 320px;
+  }
+}
+
+
+/* A prévia de posição dos pop-ups reutiliza o MiniMap de Editar salas.
+   Deixa o componente controlar a proporção e a largura conforme o andar. */
+#ifm-admin-panel .ifm-popup-create-map {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  max-width: 740px;
+  height: auto;
+  min-height: 0;
+  margin-inline: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+}
+#ifm-admin-panel .ifm-popup-create-map > .ifm-prev-caixa {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+#ifm-admin-panel .ifm-popup-create-map .ifm-mm {
+  max-width: 100%;
+}
+#ifm-admin-panel .ifm-popup-create-map .ifm-mm > i {
+  box-shadow: none;
+}
+
+
+/* A prévia interna de Editar pop-ups usa o mesmo MiniMap de Editar salas.
+   O mapa ocupa a área proporcional da janela e a escala atua sobre o mapa inteiro. */
+#ifm-admin-panel .ifm-popup-content-preview {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 440px);
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid #c9d4ca;
+  border-radius: 4px;
+  background: #fff !important;
+}
+/* A prévia interna centraliza o MiniMap sem alterar seu desenho, cores,
+   bordas, proporção ou dimensões próprias do componente compartilhado. */
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-content-map-scaled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-prev-caixa {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+}
+
+
+/* Mini mapas de Criar/Editar pop-ups: mesmas dimensões calculadas pelo
+   MiniMap usado em "Quadradinho no mapa geral" de cada andar. */
+#ifm-admin-panel .ifm-popup-create-map {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* A prévia interna também mantém o tamanho nativo do MiniMap:
+   térreo até 700px e 1º andar até 350px, conforme o componente compartilhado. */
+#ifm-admin-panel .ifm-popup-content-preview {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 740px;
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-popup-content-map-scaled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+#ifm-admin-panel .ifm-popup-content-preview .ifm-prev-caixa {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+}
+
+
+/* Mini mapa interno de Editar pop-up mantém a escala nativa do MiniMap,
+   igual à usada nas telas de Editar salas. */
+#ifm-admin-panel .ifm-popup-content-preview .ifm-prev-caixa {
+  zoom: 1;
+}
+
+
+/* Ajuste final: os mapas de posição em Criar/Editar pop-up
+   usam a mesma largura nativa do MiniMap de Editar salas:
+   até 700px no térreo e 350px no primeiro andar. */
+#ifm-admin-panel .ifm-popup-create-map {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  max-width: 740px;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin-inline: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+}
+#ifm-admin-panel .ifm-popup-create-map > .ifm-prev-caixa {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: fit-content !important;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 1 auto !important;
+  margin-inline: auto;
+}
+#ifm-admin-panel .ifm-popup-create-map > .ifm-prev-caixa > .ifm-mm {
+  box-sizing: border-box;
+  max-width: 100%;
+  height: auto;
+  flex: 0 0 auto;
+}
+@media(max-width:620px) {
+  #ifm-admin-panel .ifm-popup-create-map {
+    max-width: 100%;
+  }
+  #ifm-admin-panel .ifm-popup-create-map > .ifm-prev-caixa > .ifm-mm {
+    max-width: 100%;
+  }
+}
+
+
+/* Botão invisível do pop-up: a própria área clicável é exibida em verde translúcido. */
+#ifm-admin-panel .ifm-mm-popup-trigger {
+  box-sizing: border-box;
+  z-index: 6;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  background: rgba(35, 190, 85, 0.34) !important;
+  border: 1px solid rgba(20, 125, 55, 0.72) !important;
+  border-radius: 2px !important;
+}
+
+
+/* Lista de contas autorizadas: e-mail à esquerda e informações alinhadas à direita. */
+#ifm-admin-panel .ifm-acesso-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+#ifm-admin-panel .ifm-acesso-item .ifm-acesso-email {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+#ifm-admin-panel .ifm-acesso-meta {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#ifm-admin-panel .ifm-acesso-meta .ifm-dica {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+#ifm-admin-panel .ifm-acesso-meta .ifm-tag {
+  white-space: nowrap;
+}
+
+#ifm-admin-panel .ifm-acesso-meta .ifm-btn.ifm-mini {
+  margin: 0;
+  white-space: nowrap;
+}
+
+@media(max-width:520px) {
+  #ifm-admin-panel .ifm-acesso-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #ifm-admin-panel .ifm-acesso-item .ifm-acesso-email {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  #ifm-admin-panel .ifm-acesso-meta {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 7px;
+  }
+}
+
+
+/* Destaque permanente para a opção crítica de restauração de fábrica. */
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) {
+  border-color: #c65a54 !important;
+  background: #fff4f2 !important;
+}
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) b {
+  color: #a3211b !important;
+}
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) span {
+  color: #75413d !important;
+}
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(:disabled) {
+  border-color: #a3211b !important;
+  background: #fde5e2 !important;
+}
+body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) {
+  border-color: #a94d47 !important;
+  background: #342321 !important;
+}
+body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) b {
+  color: #ffd9d5 !important;
+}
+body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) span {
+  color: #edc3bf !important;
+}
+
+
+
+
+/* Controles do histórico: detalhes e reversão na mesma linha. */
+#ifm-admin-panel .ifm-historico-controles{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#ifm-admin-panel .ifm-historico-controles .ifm-history-details{flex:1 1 auto;min-width:100px;margin-top:0}
+#ifm-admin-panel .ifm-historico-reverter{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+#ifm-admin-panel .ifm-historico-reverter .ifm-btn{min-height:26px;padding:4px 9px;font-size:11px;line-height:1.2}
+
+
+/* Reduz discretamente a altura de cada célula do histórico. */
+#ifm-admin-panel .ifm-historico-item{padding:9px 12px;gap:4px}
+#ifm-admin-panel .ifm-history-details>summary{padding:3px 0}
+#ifm-admin-panel .ifm-historico-controles{gap:6px}
+
+
+/* E-mail e ação de restauração na mesma linha. */
+#ifm-admin-panel .ifm-historico-email-linha{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#ifm-admin-panel .ifm-historico-email-linha .ifm-historico-email{min-width:0;flex:1 1 auto}
+#ifm-admin-panel .ifm-historico-email-linha .ifm-historico-reverter{margin-left:auto;justify-content:flex-end}
+#ifm-admin-panel .ifm-historico-email-linha .ifm-historico-reverter .ifm-btn{white-space:nowrap}
+
+
+/* Destaques e pesquisa do histórico de alterações. */
+#ifm-admin-panel .ifm-historico-acao.is-factory-reset{color:#c62828}
+#ifm-admin-panel .ifm-historico-acao.is-popup-deletion{color:#218447}
+#ifm-admin-panel .ifm-history-search{margin:10px 0 12px}
+#ifm-admin-panel .ifm-history-search input{display:block;width:100%;min-height:38px;padding:8px 12px;border:1px solid var(--linha);border-radius:8px;background:var(--papel);color:var(--texto);font:inherit;font-size:13px;box-sizing:border-box}
+#ifm-admin-panel .ifm-history-search input:focus{outline:2px solid var(--foco);outline-offset:1px}
+
+
+/* Aproxima a linha de detalhes do e-mail e reduz o espaço vertical da célula. */
+#ifm-admin-panel .ifm-historico-item{gap:2px}
+#ifm-admin-panel .ifm-historico-item>.ifm-history-details{margin-top:0}
+#ifm-admin-panel .ifm-historico-item>.ifm-history-details>summary{padding:2px 0}
+
+#ifm-admin-panel .ifm-historico-acao.is-room-deletion{color:#218447}

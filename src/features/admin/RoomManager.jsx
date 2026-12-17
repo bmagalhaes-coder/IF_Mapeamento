@@ -1,6 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { saveCurrentMapState } from '../../services/siteStateService';
 
 const CATEGORIAS = {
+  popupTriggerTerreo: {
+    aba: 'terreo',
+    titulo: 'Botão invisível do pop-up no térreo',
+    popup: false,
+    botao: true,
+  },
+  popupTriggerPrimeiro: {
+    aba: 'primeiro',
+    titulo: 'Botão invisível do pop-up no 1º andar',
+    popup: false,
+    botao: true,
+  },
   terreoSq: {
     aba: 'terreo',
     titulo: 'Quadradinho no mapa geral do térreo',
@@ -127,7 +140,13 @@ function montarSalas(source) {
   // Unifica diferenças de acentuação, maiúsculas e espaços,
   // inclusive quebras de linha presentes nos quadradinhos.
   function chaveSala(valor) {
-    return normalizar(valor).replace(/\s+/g, ' ');
+    const chave = normalizar(valor)
+      .replace(/\s*\/\s*/g, '/')
+      .replace(/\s+/g, ' ');
+    // O quadradinho original é identificado como AEE/NAPNE, mas
+    // usuários e cadastros podem se referir ao mesmo setor apenas como NAPNE.
+    if (chave === 'napne' || chave === 'aee napne') return 'aee/napne';
+    return chave;
   }
 
   function obter(nome) {
@@ -375,8 +394,12 @@ const PROPORCOES_POPUPS_ORIGINAIS = {
   'imagens/blocoCeD.png': '435 / 915',
 };
 
-function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
-  const config = CATEGORIAS[categoria];
+function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPersonalizada = null, maxLarguraPersonalizada = null, alturaMaximaPersonalizada = null }) {
+  const config = CATEGORIAS[categoria] || {
+    aba: item.andar || 'terreo',
+    popup: Boolean(item.popup),
+    botao: false,
+  };
   const popup = config.popup ? item.popup : '';
   const andar = config.aba;
   const dados = source || {};
@@ -576,6 +599,7 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
       w: objeto.w,
       h: objeto.h,
       centro: config.botao,
+      direcao: objeto.direcao,
       principal: objeto === item || (
         lista.indexOf(objeto) === indice &&
         (!config.popup || objeto.popup === item.popup)
@@ -585,7 +609,9 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
 
   let proporcao;
 
-  if (popup) {
+  if (popup && Array.isArray(proporcaoPersonalizada) && proporcaoPersonalizada.length === 2 && proporcaoPersonalizada.every((valor) => Number.isFinite(Number(valor)) && Number(valor) > 0)) {
+    proporcao = proporcaoPersonalizada.map(Number);
+  } else if (popup) {
     const registro = (elementosSalvos.popup || [])
       .find((objeto) => objeto?.id === popup);
 
@@ -633,12 +659,16 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
   }
 
   const [larguraOriginal, alturaOriginal] = proporcao;
-  const limiteAmpliado = categoria === 'terreoSq';
+  const limiteQuadradinhoTerreo = categoria === 'terreoSq';
+  const limiteAmpliado = categoria === 'popupSq' || categoria === 'elementCorridor' || categoria === 'elementWall';
+  const limitePrimeiroAndar = andar === 'primeiro';
   const maxLargura = Math.min(
-    limiteAmpliado ? 700 : 280,
+    Number(maxLarguraPersonalizada) > 0 ? Number(maxLarguraPersonalizada) : limiteQuadradinhoTerreo ? 630 : limiteAmpliado ? 700 : limitePrimeiroAndar ? 350 : 280,
     Math.max(160, (typeof window !== 'undefined' ? window.innerWidth : 360) - 80),
   );
-  const alturaMaxima = limiteAmpliado ? 820 : 330;
+  const alturaMaxima = Number(alturaMaximaPersonalizada) > 0
+    ? Number(alturaMaximaPersonalizada)
+    : limiteQuadradinhoTerreo ? 738 : limiteAmpliado ? 820 : limitePrimeiroAndar ? 620 : 330;
   const fator = Math.min(maxLargura / larguraOriginal, alturaMaxima / alturaOriginal);
   const largura = Math.round(larguraOriginal * fator);
   const altura = Math.round(alturaOriginal * fator);
@@ -717,16 +747,41 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
           desenhar('ifm-mm-alvo2', objeto, objeto.centro, `alvo-secundario-${i}`)
         )}
 
-        {alvos.filter((objeto) => objeto.principal).map((objeto, i) =>
-          desenhar('ifm-mm-alvo', objeto, objeto.centro, `alvo-principal-${i}`)
-        )}
+        {alvos.filter((objeto) => objeto.principal).map((objeto, i) => {
+          if (categoria === 'elementWall') {
+            return desenhar(
+              `ifm-mm-alvo-parede-${objeto.direcao || 'h'}`,
+              objeto,
+              false,
+              `alvo-principal-${i}`,
+            );
+          }
+          return desenhar(
+            categoria === 'elementCorridor' ? 'ifm-mm-alvo-corredor' : 'ifm-mm-alvo',
+            objeto,
+            objeto.centro,
+            `alvo-principal-${i}`,
+          );
+        })}
       </div>
 
     </div>
   );
 }
 
+function lerSessaoEdicaoSala(mode) {
+  try {
+    const salvo = JSON.parse(sessionStorage.getItem(`ifm-room-editor-${mode}`) || 'null');
+    return salvo && typeof salvo === 'object' ? salvo : null;
+  } catch {
+    return null;
+  }
+}
+
 function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' }) {
+  // Recupera o formulário inteiro se o navegador descartar e recriar a página
+  // enquanto o usuário estiver em outra aba do navegador.
+  const sessaoInicial = useRef(lerSessaoEdicaoSala(mode)).current;
   // Ignora o valor que já existia quando a tela foi montada; somente um
   // incremento posterior representa um pedido real para voltar.
   const ultimoSinalVoltar = useRef(backSignal);
@@ -739,28 +794,41 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   // Na criação, o formulário nasce pronto no primeiro render. Assim a tela
   // não depende de um efeito posterior nem da leitura dos mapas para abrir.
   const [salaSelecionada, setSalaSelecionada] = useState(() => (
-    mode === 'create'
+    sessaoInicial?.salaSelecionada ?? (mode === 'create'
       ? { nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [], _new: true }
-      : null
+      : null)
   ));
   const [modelo, setModelo] = useState(() => (
-    mode === 'create'
+    sessaoInicial?.modelo ?? (mode === 'create'
       ? modeloDaSala({ nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] })
-      : null
+      : null)
   ));
-  const [aba, setAba] = useState('terreo');
-  const [indices, setIndices] = useState({});
+  const [aba, setAba] = useState(() => sessaoInicial?.aba || 'terreo');
+  const [indices, setIndices] = useState(() => sessaoInicial?.indices || {});
   const [modeloOriginal, setModeloOriginal] = useState(() => (
-    mode === 'create'
+    sessaoInicial?.modeloOriginal ?? (mode === 'create'
       ? structuredClone(modeloDaSala({ nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] }))
-      : null
+      : null)
   ));
-  const [mensagemAcao, setMensagemAcao] = useState('');
-  const [criandoNova, setCriandoNova] = useState(mode === 'create');
+  const [mensagemAcao, setMensagemAcao] = useState(() => sessaoInicial?.mensagemAcao || '');
+  const [criandoNova, setCriandoNova] = useState(() => sessaoInicial?.criandoNova ?? (mode === 'create'));
 
   const alteracoesPendentes = Boolean(
     modelo && modeloOriginal && JSON.stringify(modelo) !== JSON.stringify(modeloOriginal)
   );
+
+  useEffect(() => {
+    try {
+      const chave = `ifm-room-editor-${mode}`;
+      if (!modelo) {
+        sessionStorage.removeItem(chave);
+        return;
+      }
+      sessionStorage.setItem(chave, JSON.stringify({
+        salaSelecionada, modelo, modeloOriginal, aba, indices, mensagemAcao, criandoNova,
+      }));
+    } catch { /* A edição continua funcionando mesmo sem sessionStorage. */ }
+  }, [mode, salaSelecionada, modelo, modeloOriginal, aba, indices, mensagemAcao, criandoNova]);
 
   useEffect(() => {
     onDirtyChange?.(alteracoesPendentes);
@@ -775,6 +843,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
     setCriandoNova(false);
     setModelo(null);
     setModeloOriginal(null);
+    try { sessionStorage.removeItem(`ifm-room-editor-${mode}`); } catch { /* ignora */ }
     onDirtyChange?.(false);
     onDetailChange?.(false);
   }, [backSignal]);
@@ -920,8 +989,8 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   }, []);
 
   useEffect(() => {
-    if (mode === 'create') onDetailChange?.(true);
-  }, [mode, onDetailChange]);
+    if (modelo && (mode === 'create' || salaSelecionada)) onDetailChange?.(true);
+  }, [mode, modelo, salaSelecionada, onDetailChange]);
 
   const salasFiltradas = useMemo(() => {
     const termo = normalizar(busca);
@@ -1020,11 +1089,11 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
     window.alert(`O ${descricao} foi removido da edição. Para aplicar a remoção ao mapa, clique em Salvar alterações.`);
   }
 
-  function salvarSala() {
+  async function salvarSala() {
     if (!modelo || !salaSelecionada) return;
     const nomeNovo = String(modelo.nome || '').replace(/\s+/g, ' ').trim();
     if (!nomeNovo) { window.alert('Informe o nome da sala antes de salvar.'); return; }
-    if (!window.confirm('Salvar aplicará os dados, horários e posições desta sala ao mapa e à pesquisa pública somente neste dispositivo. Nenhuma informação será enviada ao Supabase. Deseja continuar?')) return;
+    if (!window.confirm('Salvar aplicará os dados, horários e posições desta sala ao mapa e à pesquisa pública para todos os visitantes. A alteração será registrada no Supabase e no histórico. Deseja continuar?')) return;
     const chaveOriginal = salaSelecionada.nome;
     const chaveNova = nomeNovo;
     if ((criandoNova || chaveNova !== chaveOriginal) && salas.some(s => normalizar(s.nome) === normalizar(chaveNova))) {
@@ -1054,6 +1123,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
         posicoes: structuredClone(modelo.geo),
       };
       localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(overrides));
+      await saveCurrentMapState(criandoNova ? `Criação da sala ${chaveNova}` : `Edição da sala ${chaveNova}`);
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) {
         const win = iframe.contentWindow;
@@ -1064,7 +1134,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       setSalaSelecionada(atualizado);
       setCriandoNova(false);
       setModeloOriginal(structuredClone(modelo));
-      setMensagemAcao(criandoNova ? 'Nova sala cadastrada neste dispositivo. Adicione os quadradinhos e botões na posição do mapa e salve novamente para posicioná-la.' : 'Alterações salvas neste dispositivo e aplicadas ao mapa. Elas não foram enviadas ao Supabase.');
+      setMensagemAcao(criandoNova ? 'Nova sala cadastrada e salva no Supabase. Adicione os quadradinhos e botões na posição do mapa e salve novamente para posicioná-la.' : 'Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
       setSalas((atuais) => {
         const atualizadas = atuais.map((s) => s.nome === chaveOriginal ? { ...s, nome: chaveNova, dados: overrides[chaveNova] } : s);
         if (criandoNova && !atualizadas.some((s) => normalizar(s.nome) === normalizar(chaveNova))) {
@@ -1074,9 +1144,9 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       });
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       onDirtyChange?.(false);
-      window.alert(criandoNova ? 'Sala cadastrada neste dispositivo. Para fazê-la aparecer no mapa, adicione seus quadradinhos ou botões na seção Posição no mapa e salve novamente.' : 'Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
+      window.alert(criandoNova ? 'Sala cadastrada e salva no Supabase. Para fazê-la aparecer no mapa, adicione seus quadradinhos ou botões na seção Posição no mapa e salve novamente.' : 'Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
     } catch (error) {
-      window.alert(`Não foi possível salvar as alterações neste dispositivo: ${error.message || String(error)}`);
+      window.alert(`Não foi possível salvar as alterações no Supabase: ${error.message || String(error)}`);
     }
   }
 
@@ -1089,14 +1159,21 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
     window.alert('Os campos da sala foram redefinidos. Ainda é necessário salvar se quiser aplicar essa versão ao mapa.');
   }
 
-  function deletarSala() {
+  async function deletarSala() {
     if (!salaSelecionada) return;
     const nome = salaSelecionada.nome;
-    if (!window.confirm(`Deletar a sala “${nome}” removerá seu cadastro, quadradinhos e botões associados dos mapas e da pesquisa pública neste dispositivo. Essa ação não altera o Supabase. Deseja continuar?`)) return;
+    if (!window.confirm(`Deletar a sala “${nome}” removerá seu cadastro, todos os quadradinhos e botões associados em todos os mapas e pop-ups. A exclusão será registrada no histórico e poderá ser restaurada enquanto estiver entre os 100 registros mais recentes. Deseja continuar?`)) return;
     try {
       const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
-      overrides[nome] = { ...(overrides[nome] || {}), nome, _deleted: true, posicoes: Object.fromEntries(ORDEM.map(cat => [cat, []])) };
+      const registroAnterior = overrides[nome] || {};
+      overrides[nome] = {
+        nome,
+        _deleted: true,
+        ...(registroAnterior._renamedFrom ? { _renamedFrom: registroAnterior._renamedFrom } : {}),
+        posicoes: Object.fromEntries(ORDEM.map(cat => [cat, []])),
+      };
       localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(overrides));
+      await saveCurrentMapState(`Exclusão da sala ${nome}`);
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) {
         const win = iframe.contentWindow;
@@ -1110,7 +1187,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       setModeloOriginal(null);
       onDirtyChange?.(false);
       onDetailChange?.(false);
-      window.alert(`A sala “${nome}” foi removida dos mapas e da pesquisa pública neste dispositivo. O Supabase não foi alterado.`);
+      window.alert(`A sala “${nome}” foi removida de todos os mapas e pop-ups e a exclusão foi salva no Supabase. Ela poderá ser restaurada pelo histórico enquanto estiver entre os 100 registros mais recentes.`);
     } catch (error) {
       window.alert(`Não foi possível deletar a sala: ${error.message || String(error)}`);
     }
@@ -1139,7 +1216,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
 
   function removerLinha(indice, cursoIndice = null) {
     const descricao = cursoIndice === null ? 'linha de horário' : 'linha de horário do curso';
-    if (!window.confirm(`Esta ${descricao} será removida da edição. Para aplicar a remoção aos dados da sala neste dispositivo, clique em Salvar alterações. Deseja continuar?`)) return;
+    if (!window.confirm(`Esta ${descricao} será removida da edição. Para aplicar a remoção ao mapa e ao Supabase, clique em Salvar alterações. Deseja continuar?`)) return;
     if (cursoIndice === null) {
       atualizar(
         ['horarios', 'linhas'],
@@ -1154,7 +1231,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   }
 
   function removerCurso(cursoIndice) {
-    if (!window.confirm('Este curso/turma e seus horários serão removidos da edição. Para aplicar a mudança aos dados da sala neste dispositivo, clique em Salvar alterações. Deseja continuar?')) return;
+    if (!window.confirm('Este curso/turma e seus horários serão removidos da edição. Para aplicar a mudança ao mapa e ao Supabase, clique em Salvar alterações. Deseja continuar?')) return;
     atualizar(['horarios', 'cursos'], modelo.horarios.cursos.filter((_, i) => i !== cursoIndice));
     window.alert('O curso/turma foi removido da edição. Clique em Salvar alterações para aplicar a mudança.');
   }
@@ -1202,7 +1279,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       <section aria-label={criandoNova ? 'Criar sala' : 'Editar sala'}>
         <h2 className="ifm-room-editor-title">{criandoNova ? 'Nova sala' : salaSelecionada.nome}</h2>
         <p className="ifm-dica">
-          {criandoNova ? 'Preencha os dados da nova sala e, na seção Posição no mapa, adicione os quadradinhos ou botões que indicarão sua localização.' : 'As alterações desta tela ainda não são salvas. Elas serão aplicadas somente neste dispositivo.'}
+          {criandoNova ? 'Preencha os dados da nova sala e, na seção Posição no mapa, adicione os quadradinhos ou botões que indicarão sua localização.' : 'As alterações desta tela ainda não foram salvas. Ao clicar em Salvar alterações, elas serão gravadas no Supabase e aplicadas a todos os visitantes.'}
         </p>
         {erro && <div className="ifm-tela-aviso erro" role="alert">{erro} A identificação da sala pode ser preenchida, mas a prévia dos mapas depende do carregamento dos dados originais.</div>}
 
@@ -1576,7 +1653,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
         </fieldset>
 
         {mensagemAcao && <div className="ifm-tela-aviso" role="status">{mensagemAcao}</div>}
-        <p className="ifm-dica">As alterações só serão aplicadas ao mapa deste dispositivo depois de clicar em Salvar alterações. Nada será enviado ao Supabase.</p>
+        <p className="ifm-dica">As alterações só serão aplicadas ao mapa depois de clicar em Salvar alterações. Ao salvar, serão enviadas ao Supabase e compartilhadas com todos os dispositivos.</p>
         <div className="ifm-rodape-botoes" style={{ marginTop: 16 }}>
           <button type="button" className="ifm-btn ifm-verde" onClick={salvarSala}>{criandoNova ? 'Cadastrar sala' : 'Salvar alterações'}</button>
           <button type="button" className="ifm-btn ifm-neutro" onClick={redefinirSala}>Redefinir</button>
@@ -1654,3 +1731,5 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
 }
 
 export default RoomManager;
+
+export { MiniMap };

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { saveCurrentMapState } from '../../services/siteStateService';
+import { MiniMap } from './RoomManager';
 
 const STORAGE_KEY = 'ifm-admin-map-elements';
 
@@ -6,11 +8,6 @@ const PRESETS = {
   quadrado: [320, 320],
   horizontal: [440, 250],
   vertical: [250, 420],
-};
-
-const PROPORCOES_MAPA = {
-  terreo: '2047 / 2400',
-  primeiro: '3375 / 6000',
 };
 
 function normalizarNome(valor) {
@@ -25,106 +22,6 @@ function normalizarNome(valor) {
 function numeroValido(valor, minimo, maximo) {
   const numero = Number(valor);
   return Number.isFinite(numero) && numero >= minimo && numero <= maximo;
-}
-
-
-function prepararDocumentoPrevia(iframe) {
-  try {
-    const documento = iframe.contentDocument;
-
-    if (!documento || !documento.head) return;
-    // O mapa de referência do botão invisível conserva as cores do modo claro.
-    const manterTemaClaro = () => {
-      documento.documentElement?.classList.remove('modo-escuro');
-      documento.body?.classList.remove('modo-escuro');
-      if (documento.body) documento.body.style.colorScheme = 'light';
-    };
-    manterTemaClaro();
-
-    let observadorTema = iframe.__ifmLightThemeObserver;
-    if (!observadorTema && documento.body) {
-      observadorTema = new MutationObserver(manterTemaClaro);
-      observadorTema.observe(documento.documentElement, {
-        attributes: true,
-        attributeFilter: ['class'],
-      });
-      observadorTema.observe(documento.body, {
-        attributes: true,
-        attributeFilter: ['class'],
-      });
-      iframe.__ifmLightThemeObserver = observadorTema;
-    }
-
-    let estilo = documento.getElementById('ifm-popup-create-preview-style');
-
-    if (!estilo) {
-      estilo = documento.createElement('style');
-      estilo.id = 'ifm-popup-create-preview-style';
-      documento.head.appendChild(estilo);
-    }
-
-    estilo.textContent = `
-      html,
-      body {
-        width: 100% !important;
-        height: 100% !important;
-        min-width: 0 !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: hidden !important;
-        background: transparent !important;
-      }
-
-      :root {
-        --altura-barra-pesquisa: 0px !important;
-      }
-
-      body > :not(.mapa-container) {
-        display: none !important;
-      }
-
-      .mapa-container {
-        position: absolute !important;
-        inset: 0 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 100% !important;
-        height: 100% !important;
-        min-width: 0 !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: hidden !important;
-        background: transparent !important;
-      }
-
-      /*
-       * Não definir width ou height para .mapa e .mapa-wrapper.
-       * O CSS original de cada andar calcula essas dimensões
-       * preservando a proporção e o alinhamento das camadas.
-       */
-
-      .mapa-wrapper.rotacionar {
-        transform: none !important;
-        transform-origin: center !important;
-      }
-
-      .ponto-mapa {
-        pointer-events: none !important;
-      }
-
-      .tela-logo,
-      .pesquisa,
-      .andar-botoes,
-      #modo-escuro-slot {
-        display: none !important;
-      }
-    `;
-  } catch (error) {
-    console.warn('Não foi possível preparar a prévia do mapa:', error);
-  }
 }
 
 
@@ -144,8 +41,6 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState(false);
   const [salvando, setSalvando] = useState(false);
-  const [previaCarregada, setPreviaCarregada] = useState(false);
-  const [conteudoJanela, setConteudoJanela] = useState({ salas: [], botoes: [], corredores: [], paredes: [] });
 
   useEffect(() => {
     if (!onDraftChange) return;
@@ -184,24 +79,6 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
     };
   }, [largura, altura]);
 
-  // A prévia de escala ganha uma área maior, preservando a proporção real
-  // da janela e adaptando-se à largura disponível em telas menores.
-  const dimensoesConteudoPreview = useMemo(() => {
-    const w = Math.max(1, Number(largura) || 320);
-    const h = Math.max(1, Number(altura) || 320);
-    const escala = Math.min(440 / w, 360 / h);
-
-    return {
-      width: `min(100%, ${w * escala}px)`,
-      aspectRatio: `${w} / ${h}`,
-    };
-  }, [largura, altura]);
-
-  const enderecoPrevia =
-    andar === 'primeiro'
-      ? '/legacy/primeiro_andar.html'
-      : '/legacy/index.html';
-
   function alterarFormato(novoFormato) {
     setFormato(novoFormato);
 
@@ -216,7 +93,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
     setErro(houveErro);
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     if (!['admin', 'editor'].includes(role)) {
@@ -341,6 +218,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
         STORAGE_KEY,
         JSON.stringify(estado),
       );
+      await saveCurrentMapState(`Criação do pop-up ${nomeFinal}`);
 
       let mapaAtualizado = false;
 
@@ -361,8 +239,8 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
 
       mostrarMensagem(
         mapaAtualizado
-          ? 'Pop-up criado neste dispositivo e enviado ao mapa. A sincronização entre dispositivos ainda não está disponível.'
-          : 'Pop-up salvo neste dispositivo. Recarregue o mapa para visualizar o novo botão.',
+          ? 'Pop-up criado e salvo no Supabase. Ele já está disponível para todos os visitantes.'
+          : 'Pop-up salvo no Supabase. Recarregue o mapa para visualizar o novo botão.',
       );
     } catch (error) {
       mostrarMensagem(
@@ -377,7 +255,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   return (
     <section>
       <p className="ifm-dica">
-        {onSave ? 'Edite a área clicável, as dimensões da janela e a escala dos elementos internos. As alterações ficam salvas somente neste dispositivo.' : 'Escolha o andar e posicione no mapa a área clicável invisível. Depois, defina o formato e as dimensões da janela que será aberta ao clicar nessa área.'}
+        {onSave ? 'Edite a área clicável, as dimensões da janela e a escala dos elementos internos. As alterações são compartilhadas com todos os visitantes após o salvamento no Supabase.' : 'Escolha o andar e posicione no mapa a área clicável invisível. Depois, defina o formato e as dimensões da janela que será aberta ao clicar nessa área.'}
       </p>
 
       <form onSubmit={handleSubmit}>
@@ -403,7 +281,6 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
               <select
                 value={andar}
                 onChange={(event) => {
-                  setPreviaCarregada(false);
                   setAndar(event.target.value);
                 }}
               >
@@ -418,95 +295,30 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
         <fieldset className="ifm-bloco">
           <legend>{onSave ? 'Posição e tamanho do botão invisível' : 'Posição e tamanho do botão invisível no mapa'}</legend>
 
-          <div
-            className="ifm-popup-create-map"
-            style={{
-              width: '100%',
-              maxWidth: 360,
-              aspectRatio: PROPORCOES_MAPA[andar],
-            }}
-          >
-            <iframe
-              key={andar}
-              title={`Prévia real do mapa: ${andar === 'terreo' ? 'térreo' : 'primeiro andar'}`}
-              src={enderecoPrevia}
-              style={{ visibility: previaCarregada ? 'visible' : 'hidden' }}
-              onLoad={(event) => {
-                prepararDocumentoPrevia(event.currentTarget);
-                try {
-                  const source = event.currentTarget.contentWindow?.IFMAdminSource || {};
-                  const id = initialData?.id;
-                  const elementos = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '{}');
-                  const overrides = JSON.parse(window.localStorage.getItem('ifm-admin-room-overrides') || '{}');
-                  const salasOriginais = id ? (source.quadradinhosDosPopups?.[id] || []) : [];
-                  const botoesOriginais = id ? (source.botoesDosPopups?.[id] || []) : [];
-                  const corredores = [];
-                  const salas = [];
-                  salasOriginais.forEach((item) => {
-                    if (!item) return;
-                    if (item.cor === 'escura') {
-                      const horizontal = Number(item.w) >= Number(item.h);
-                      corredores.push({
-                        x: item.x, y: item.y,
-                        w: horizontal ? item.w : item.w,
-                        h: horizontal ? item.h : item.h,
-                      });
-                    } else if (item.cor !== 'escura') {
-                      salas.push(item);
-                    }
-                  });
-                  const botoes = [...botoesOriginais];
-                  ['popupSq', 'popupBtn', 'popupPrimeiroSq', 'popupPrimeiroBtn'].forEach((categoria) => {
-                    Object.values(overrides || {}).forEach((sala) => {
-                      (sala?.posicoes?.[categoria] || []).forEach((posicao) => {
-                        if (posicao?.popup !== id) return;
-                        const item = { x: posicao.x, y: posicao.y, w: posicao.w, h: posicao.h, cor: 'clara' };
-                        if (categoria.toLowerCase().includes('btn')) botoes.push(item);
-                        else salas.push(item);
-                      });
-                    });
-                  });
-                  const paredes = (source.paredesDosPopups?.[id] || []).map((item) => ({
-                    x: item.x, y: item.y,
-                    w: item.direcao === 'h' ? item.comprimento : 0,
-                    h: item.direcao === 'v' ? item.comprimento : 0,
-                    dir: item.direcao === 'h' ? 'h' : 'v',
-                  }));
-                  (elementos.parede || []).filter((item) => item?.popup === id && !item._deleted).forEach((item) => {
-                    paredes.push({ x: item.x, y: item.y, w: item.direcao === 'h' ? item.comprimento : 0, h: item.direcao === 'v' ? item.comprimento : 0, dir: item.direcao });
-                  });
-                  (elementos.corredor || []).filter((item) => item?.popup === id && !item._deleted).forEach((item) => {
-                    corredores.push({ x: item.x, y: item.y, w: item.direcao === 'h' ? item.comprimento : item.espessura, h: item.direcao === 'v' ? item.comprimento : item.espessura });
-                  });
-                  setConteudoJanela({ salas, botoes, corredores, paredes });
-                } catch (error) {
-                  console.warn('Não foi possível carregar a prévia interna do pop-up:', error);
-                  setConteudoJanela({ salas: [], botoes: [], corredores: [], paredes: [] });
-                }
-                setPreviaCarregada(true);
-              }}
-              tabIndex={-1}
-              aria-hidden="true"
-            />
-
-            <i
-              aria-hidden="true"
-              style={{
-                left: `${x}%`,
-                top: `${y}%`,
-                width: `${botaoLargura}%`,
-                height: `${botaoAltura}%`,
-                minWidth: 3,
-                minHeight: 3,
-                borderRadius: 3,
-                background: 'rgba(50, 205, 50, 0.16)',
-                border: '1.5px solid rgba(31, 122, 58, 0.42)',
-                boxSizing: 'border-box',
-                transform: 'translate(-50%, -50%)',
-              }}
-            />
+          <div className="ifm-popup-create-map">
+            {(() => {
+              const source = document.getElementById('legacy-site-frame')
+                ?.contentWindow?.IFMAdminSource || {};
+              const alvo = {
+                x: Number(x) || 0,
+                y: Number(y) || 0,
+                w: Number(botaoLargura) || 0.1,
+                h: Number(botaoAltura) || 0.1,
+              };
+              return (
+                <MiniMap
+                  source={source}
+                  categoria={andar === 'primeiro' ? 'popupTriggerPrimeiro' : 'popupTriggerTerreo'}
+                  item={alvo}
+                  lista={[alvo]}
+                  indice={0}
+                  nomeSala=""
+                  maxLarguraPersonalizada={630}
+                  alturaMaximaPersonalizada={738}
+                />
+              );
+            })()}
           </div>
-          <p className="ifm-dica">X e Y indicam o centro da área clicável. A área verde é invisível para quem visita o mapa; ela serve apenas como botão de abertura.</p>
 
           <div className="ifm-grade largo">
             <label className="ifm-campo">
@@ -625,21 +437,40 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
             <legend>Elementos que estão dentro do pop-up</legend>
             <p className="ifm-dica">Ajuste a escala para reduzir ou ampliar conjuntamente salas, botões, corredores e paredes. A prévia mostra o conteúdo interno. A ancoragem define o ponto que permanece fixo durante a transformação.</p>
             <div className="ifm-popup-content-preview">
-              <div className="ifm-popup-window-preview" style={dimensoesConteudoPreview}>
-                <div
-                  className="ifm-popup-content-map-inner"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    transform: `scale(${Number(scaleX) || 1}, ${Number(scaleY) || 1})`,
-                    transformOrigin: anchor,
-                  }}
-                >
-                  {conteudoJanela.corredores.map((item, i) => <i key={`corredor-${i}`} className="ifm-popup-preview-corredor" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
-                  {conteudoJanela.salas.map((item, i) => <i key={`sala-${i}`} className={item.cor === 'escada' ? 'ifm-popup-preview-escada' : 'ifm-popup-preview-sala'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
-                  {conteudoJanela.paredes.map((item, i) => <i key={`parede-${i}`} className={item.dir === 'v' ? 'ifm-popup-preview-parede-v' : 'ifm-popup-preview-parede-h'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
-                  {conteudoJanela.botoes.map((item, i) => <i key={`botao-${i}`} className="ifm-popup-preview-botao" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%`, transform: 'translate(-50%, -50%)' }} />)}
-                </div>
+              <div
+                className="ifm-popup-content-map-scaled"
+                style={{
+                  transform: `scale(${Number(scaleX) || 1}, ${Number(scaleY) || 1})`,
+                  transformOrigin: anchor,
+                }}
+              >
+                {(() => {
+                  const source = document.getElementById('legacy-site-frame')
+                    ?.contentWindow?.IFMAdminSource || {};
+                  const popupItem = {
+                    popup: initialData?.id || '',
+                    x: 0,
+                    y: 0,
+                    w: 0,
+                    h: 0,
+                  };
+                  return (
+                    <MiniMap
+                      source={source}
+                      categoria={andar === 'primeiro' ? 'popupPrimeiroSq' : 'popupSq'}
+                      item={popupItem}
+                      lista={[]}
+                      indice={-1}
+                      nomeSala=""
+                      proporcaoPersonalizada={[
+                        Math.max(1, (Number(largura) || 320) - 28),
+                        Math.max(1, (Number(altura) || 320) - 28),
+                      ]}
+                      maxLarguraPersonalizada={432}
+                      alturaMaximaPersonalizada={360}
+                    />
+                  );
+                })()}
               </div>
             </div>
             <div className="ifm-popup-dimensoes" style={{ marginTop: 14 }}>
