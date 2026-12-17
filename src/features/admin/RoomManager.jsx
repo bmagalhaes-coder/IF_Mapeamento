@@ -633,12 +633,13 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
   }
 
   const [larguraOriginal, alturaOriginal] = proporcao;
-  const limiteAmpliado = categoria === 'terreoSq' || andar === 'primeiro';
+  const limiteAmpliado = categoria === 'terreoSq';
+  const limitePrimeiroAndar = andar === 'primeiro';
   const maxLargura = Math.min(
-    limiteAmpliado ? 700 : 280,
+    limiteAmpliado ? 700 : limitePrimeiroAndar ? 350 : 280,
     Math.max(160, (typeof window !== 'undefined' ? window.innerWidth : 360) - 80),
   );
-  const alturaMaxima = limiteAmpliado ? 820 : 330;
+  const alturaMaxima = limiteAmpliado ? 820 : limitePrimeiroAndar ? 620 : 330;
   const fator = Math.min(maxLargura / larguraOriginal, alturaMaxima / alturaOriginal);
   const largura = Math.round(larguraOriginal * fator);
   const altura = Math.round(alturaOriginal * fator);
