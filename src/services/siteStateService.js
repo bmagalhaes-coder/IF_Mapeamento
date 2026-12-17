@@ -222,6 +222,16 @@ export async function restoreDeletedPopup(historyId, popupId) {
   const beforeRooms = before['ifm-admin-room-overrides'] || {};
   const afterRooms = after['ifm-admin-room-overrides'] || {};
   const currentRooms = { ...(current['ifm-admin-room-overrides'] || {}) };
+
+  // Se o pop-up foi a única localização de uma sala, a exclusão em cascata
+  // também cria um marcador de sala removida. Recuperar o pop-up deve retirar
+  // esses marcadores e devolver os cadastros completos do snapshot anterior.
+  Object.keys(history.recoverable_rooms || {}).forEach((roomKey) => {
+    const previousRoom = beforeRooms[roomKey];
+    if (previousRoom && !previousRoom._deleted) currentRooms[roomKey] = clone(previousRoom);
+    else delete currentRooms[roomKey];
+  });
+
   Object.entries(beforeRooms).forEach(([key, previousRoom]) => {
     if (!previousRoom || previousRoom._deleted) return;
     const currentRoom = currentRooms[key];
