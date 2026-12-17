@@ -1105,7 +1105,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       onDirtyChange?.(false);
       window.alert(criandoNova ? 'Sala cadastrada e salva no Supabase. Para fazê-la aparecer no mapa, adicione seus quadradinhos ou botões na seção Posição no mapa e salve novamente.' : 'Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
     } catch (error) {
-      window.alert(`Não foi possível salvar as alterações neste dispositivo: ${error.message || String(error)}`);
+      window.alert(`Não foi possível salvar as alterações no Supabase: ${error.message || String(error)}`);
     }
   }
 
