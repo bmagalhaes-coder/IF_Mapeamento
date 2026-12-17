@@ -36,7 +36,7 @@ function FactoryReset({ role }) {
   return (
     <section aria-label="Restaurar configurações de fábrica">
       <div className="ifm-tela-aviso erro">
-        <strong>Atenção: esta ação não pode ser desfeita.</strong>
+        <strong>Atenção: a configuração atual será substituída pela base de fábrica.</strong>
         <p>Serão removidas as alterações administrativas compartilhadas de salas, posições, corredores, paredes e pop-ups em todos os dispositivos. O mapa voltará à configuração-base do IFMA 2026.</p>
         <p>As contas autorizadas, os e-mails cadastrados e os arquivos originais do repositório não serão apagados.</p>
         <p>A restauração será aplicada a todos os dispositivos. O histórico de alterações e a configuração original de fábrica são mantidos separadamente.</p>
