@@ -271,40 +271,19 @@ function HistoryManager() {
                   <span className="ifm-historico-acao">
                     {limparCaminhoExibido(item.description || rotuloAcao(item.action))}
                   </span>
-                  <div className="ifm-historico-data-acoes">
-                    <time className="ifm-historico-data" dateTime={item.created_at || undefined}>
-                      {formatarData(item.created_at)}
-                    </time>
-                    {(salas.length > 0 || popups.length > 0) && (
-                      <div className="ifm-popup-acoes ifm-history-recovery-actions">
-                        {salas.map((nome) => (
-                          <button key={nome} type="button" className="ifm-btn ifm-neutro ifm-mini"
-                            disabled={Boolean(busy)} onClick={() => recuperarSala(item, nome)}>
-                            {busy === `${item.id}:sala:${nome}` ? 'Revertendo…' : 'Reverter exclusão'}
-                          </button>
-                        ))}
-                        {popups.map((id) => (
-                          <button key={id} type="button" className="ifm-btn ifm-neutro ifm-mini"
-                            disabled={Boolean(busy)}
-                            onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}>
-                            {busy === `${item.id}:popup:${id}` ? 'Revertendo…' : 'Reverter exclusão'}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <time className="ifm-historico-data" dateTime={item.created_at || undefined}>
+                    {formatarData(item.created_at)}
+                  </time>
                 </div>
-                <div className="ifm-historico-meta">
-                  <span className="ifm-historico-email">
-                    {item.actor_email || 'E-mail não registrado neste histórico'}
-                    {item.revision != null ? ` · Revisão ${item.revision}` : ''}
-                  </span>
-                </div>
+                <span className="ifm-historico-email">
+                  {item.actor_email || 'E-mail não registrado neste histórico'}
+                  {item.revision != null ? ` · Revisão ${item.revision}` : ''}
+                </span>
 
                 <details className="ifm-history-details" onToggle={(event) => {
                   if (event.currentTarget.open) carregarDetalhes(item.id);
                 }}>
-                  <summary>Mais detalhes</summary>
+                  <summary>Ver detalhes{Array.isArray(item.details) && item.details.length ? ` (${item.details.length})` : ''}</summary>
                   {detailLoading[item.id] ? (
                     <p className="ifm-vazio">Carregando detalhes da exclusão…</p>
                   ) : detailData[item.id]?.error ? (
@@ -317,6 +296,23 @@ function HistoryManager() {
                     <p className="ifm-vazio">Abra para consultar os itens afetados por esta alteração.</p>
                   )}
                 </details>
+                {(salas.length > 0 || popups.length > 0) && (
+                  <div className="ifm-popup-acoes">
+                    {salas.map((nome) => (
+                      <button key={nome} type="button" className="ifm-btn ifm-neutro ifm-mini"
+                        disabled={Boolean(busy)} onClick={() => recuperarSala(item, nome)}>
+                        {busy === `${item.id}:sala:${nome}` ? 'Revertendo…' : 'Reverter exclusão'}
+                      </button>
+                    ))}
+                    {popups.map((id) => (
+                      <button key={id} type="button" className="ifm-btn ifm-neutro ifm-mini"
+                        disabled={Boolean(busy)}
+                        onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}>
+                        {busy === `${item.id}:popup:${id}` ? 'Revertendo…' : 'Reverter exclusão'}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
               </li>
             );
