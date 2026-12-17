@@ -72,6 +72,18 @@ function AdminAccess() {
       }
 
       if (event.data?.type === 'IFM_INTRO_FINISHED') {
+        // Não confia apenas na mensagem: confirma no documento atual que
+        // a cortina realmente saiu do layout. Isso evita liberar o botão
+        // durante uma transição ou por uma mensagem recebida fora de hora.
+        const iframe = document.getElementById('legacy-site-frame');
+        const doc = iframe?.contentDocument;
+        const intro = doc?.querySelector('.tela-logo');
+        const introActive = doc?.body?.classList.contains('tela-logo-ativa');
+        const introStillDisplayed = intro
+          && doc.defaultView.getComputedStyle(intro).display !== 'none';
+
+        if (introActive || introStillDisplayed) return;
+
         setIsIntroVisible(false);
         setIsIntroFinished(true);
         return;
@@ -127,7 +139,17 @@ function AdminAccess() {
           setIsIntroVisible(introVisible);
           // No térreo, só libera depois que a própria tela de abertura foi
           // removida do layout. No primeiro andar não existe essa tela.
-          if (!intro || (!introActive && introStyle?.display === 'none')) {
+          // No primeiro andar não há tela de abertura. No térreo, a
+          // simples ausência visual do elemento não basta: a liberação
+          // antecipada só é permitida quando o HTML confirma que a logo já
+          // foi exibida nesta sessão. Na primeira visita, aguardamos a
+          // mensagem IFM_INTRO_FINISHED enviada ao fim da animação.
+          const introWasAlreadyShown =
+            doc.documentElement.classList.contains('logo-ja-mostrada');
+          if (
+            !intro ||
+            (!introActive && introStyle?.display === 'none' && introWasAlreadyShown)
+          ) {
             setIsIntroFinished(true);
           }
           setIsSearchPage(isSearch);
