@@ -106,6 +106,18 @@ export async function saveCurrentMapState(description = 'Atualização do mapa')
   return saveMapState(readMapStateFromLocalStorage(), description, 'update');
 }
 
+export async function getMapHistoryDetails(historyId) {
+  const client = requireClient();
+  const { data, error } = await client
+    .from('map_state_history')
+    .select('id,before_state,after_state')
+    .eq('id', historyId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('Os detalhes desta revisão não estão mais disponíveis.');
+  return data;
+}
+
 export async function listMapHistory(limit = 100) {
   const client = requireClient();
   const quantidade = Math.min(100, Math.max(1, Number(limit) || 100));
