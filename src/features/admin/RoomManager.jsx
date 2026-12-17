@@ -382,7 +382,7 @@ const PROPORCOES_POPUPS_ORIGINAIS = {
   'imagens/blocoCeD.png': '435 / 915',
 };
 
-function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPersonalizada = null }) {
+function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPersonalizada = null, maxLarguraPersonalizada = null, alturaMaximaPersonalizada = null }) {
   const config = CATEGORIAS[categoria] || {
     aba: item.andar || 'terreo',
     popup: Boolean(item.popup),
@@ -650,10 +650,12 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPe
   const limiteAmpliado = categoria === 'terreoSq' || categoria === 'popupSq' || categoria === 'elementCorridor' || categoria === 'elementWall';
   const limitePrimeiroAndar = andar === 'primeiro';
   const maxLargura = Math.min(
-    limiteAmpliado ? 700 : limitePrimeiroAndar ? 350 : 280,
+    Number(maxLarguraPersonalizada) > 0 ? Number(maxLarguraPersonalizada) : limiteAmpliado ? 700 : limitePrimeiroAndar ? 350 : 280,
     Math.max(160, (typeof window !== 'undefined' ? window.innerWidth : 360) - 80),
   );
-  const alturaMaxima = limiteAmpliado ? 820 : limitePrimeiroAndar ? 620 : 330;
+  const alturaMaxima = Number(alturaMaximaPersonalizada) > 0
+    ? Number(alturaMaximaPersonalizada)
+    : limiteAmpliado ? 820 : limitePrimeiroAndar ? 620 : 330;
   const fator = Math.min(maxLargura / larguraOriginal, alturaMaxima / alturaOriginal);
   const largura = Math.round(larguraOriginal * fator);
   const altura = Math.round(alturaOriginal * fator);
