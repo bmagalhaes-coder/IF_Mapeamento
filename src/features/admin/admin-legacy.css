@@ -1923,3 +1923,59 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
     gap: 7px;
   }
 }
+
+
+/* Destaque permanente para a opção crítica de restauração de fábrica. */
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) {
+  border-color: #c65a54 !important;
+  background: #fff4f2 !important;
+}
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) b {
+  color: #a3211b !important;
+}
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) span {
+  color: #75413d !important;
+}
+#ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(:disabled) {
+  border-color: #a3211b !important;
+  background: #fde5e2 !important;
+}
+body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) {
+  border-color: #a94d47 !important;
+  background: #342321 !important;
+}
+body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) b {
+  color: #ffd9d5 !important;
+}
+body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:not(:disabled) span {
+  color: #edc3bf !important;
+}
+
+/* Botões de recuperação compactos, posicionados ao fim de cada registro. */
+#ifm-admin-panel #ifm-history-screen .ifm-history-recovery-actions {
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+#ifm-admin-panel #ifm-history-screen .ifm-history-recovery-actions .ifm-btn {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: normal;
+}
+@media(max-width:520px) {
+  #ifm-admin-panel #ifm-history-screen .ifm-history-recovery-actions {
+    display: flex;
+    justify-content: flex-start;
+  }
+  #ifm-admin-panel #ifm-history-screen .ifm-history-recovery-actions .ifm-btn {
+    width: auto;
+    max-width: 100%;
+  }
+}
