@@ -37,8 +37,12 @@ const ROTULOS_SECOES = {
   popup: 'Pop-up',
 };
 
+function limparCaminhoExibido(value) {
+  return String(value ?? '').replace(/(?:^|\\/)imagens\\//gi, '').trim();
+}
+
 function rotuloSecao(value) {
-  const texto = String(value ?? '').trim();
+  const texto = limparCaminhoExibido(value);
   return ROTULOS_SECOES[texto] || texto.replace(/[_-]+/g, ' ');
 }
 
@@ -62,7 +66,10 @@ function resumirDetalhes(value) {
   if (Array.isArray(value)) {
     return value.flatMap((item) => resumirDetalhes(item));
   }
-  if (typeof value !== 'object') return [String(value)];
+  if (typeof value !== 'object') {
+    const texto = limparCaminhoExibido(value);
+    return texto ? [texto] : [];
+  }
 
   const ignorar = new Set(['before_state', 'after_state', 'before', 'after', 'state']);
   return Object.entries(value)
@@ -138,9 +145,16 @@ function HistoryManager() {
   }
 
   return (
-    <section aria-label="Histórico de atualizações">
-      <p className="ifm-dica">
-        O histórico mantém as 100 alterações mais recentes. Exclusões de salas e pop-ups podem ser restauradas enquanto seus registros permanecerem nessa lista. Ao ultrapassar o limite, os registros mais antigos deixam de ser recuperáveis.
+    <section className="ifm-historico-tela" aria-label="Histórico de atualizações">
+      <header className="ifm-historico-intro">
+        <div>
+          <h3>Histórico de edições</h3>
+          <p>Consulte quem alterou o mapa, quando a edição aconteceu e quais áreas foram afetadas.</p>
+        </div>
+        <span className="ifm-historico-contagem">{items.length} de 100 registros</span>
+      </header>
+      <p className="ifm-historico-aviso">
+        As 100 alterações mais recentes ficam disponíveis. Exclusões de salas e pop-ups podem ser restauradas enquanto seus registros permanecerem nesta lista.
       </p>
 
       {message && (
@@ -177,11 +191,13 @@ function HistoryManager() {
                   </time>
                 </div>
 
-                <div className="ifm-historico-email">
-                  <strong>Responsável:</strong> {item.actor_email || 'E-mail não registrado neste histórico'}
-                </div>
-                <div className="ifm-historico-email">
-                  {rotuloAcao(item.action)} · revisão {item.revision ?? 'não informada'} · registro #{item.id}
+                <div className="ifm-historico-identificacao">
+                  <span className="ifm-historico-responsavel">
+                    <span className="ifm-historico-icone" aria-hidden="true">●</span>
+                    <span><strong>Responsável</strong>{item.actor_email || 'E-mail não registrado neste histórico'}</span>
+                  </span>
+                  <span className="ifm-historico-tipo">{rotuloAcao(item.action)}</span>
+                  <span className="ifm-historico-revisao">Revisão {item.revision ?? '—'} · #{item.id}</span>
                 </div>
 
                 {(secoes.length > 0 || detalhes.length > 0) && (
