@@ -1175,7 +1175,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
 
   function removerLinha(indice, cursoIndice = null) {
     const descricao = cursoIndice === null ? 'linha de horário' : 'linha de horário do curso';
-    if (!window.confirm(`Esta ${descricao} será removida da edição. Para aplicar a remoção aos dados da sala neste dispositivo, clique em Salvar alterações. Deseja continuar?`)) return;
+    if (!window.confirm(`Esta ${descricao} será removida da edição. Para aplicar a remoção ao mapa e ao Supabase, clique em Salvar alterações. Deseja continuar?`)) return;
     if (cursoIndice === null) {
       atualizar(
         ['horarios', 'linhas'],
@@ -1190,7 +1190,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   }
 
   function removerCurso(cursoIndice) {
-    if (!window.confirm('Este curso/turma e seus horários serão removidos da edição. Para aplicar a mudança aos dados da sala neste dispositivo, clique em Salvar alterações. Deseja continuar?')) return;
+    if (!window.confirm('Este curso/turma e seus horários serão removidos da edição. Para aplicar a mudança ao mapa e ao Supabase, clique em Salvar alterações. Deseja continuar?')) return;
     atualizar(['horarios', 'cursos'], modelo.horarios.cursos.filter((_, i) => i !== cursoIndice));
     window.alert('O curso/turma foi removido da edição. Clique em Salvar alterações para aplicar a mudança.');
   }
@@ -1238,7 +1238,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       <section aria-label={criandoNova ? 'Criar sala' : 'Editar sala'}>
         <h2 className="ifm-room-editor-title">{criandoNova ? 'Nova sala' : salaSelecionada.nome}</h2>
         <p className="ifm-dica">
-          {criandoNova ? 'Preencha os dados da nova sala e, na seção Posição no mapa, adicione os quadradinhos ou botões que indicarão sua localização.' : 'As alterações desta tela ainda não são salvas. Elas serão aplicadas somente neste dispositivo.'}
+          {criandoNova ? 'Preencha os dados da nova sala e, na seção Posição no mapa, adicione os quadradinhos ou botões que indicarão sua localização.' : 'As alterações desta tela ainda não foram salvas. Ao clicar em Salvar alterações, elas serão gravadas no Supabase e aplicadas a todos os visitantes.'}
         </p>
         {erro && <div className="ifm-tela-aviso erro" role="alert">{erro} A identificação da sala pode ser preenchida, mas a prévia dos mapas depende do carregamento dos dados originais.</div>}
 
@@ -1612,7 +1612,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
         </fieldset>
 
         {mensagemAcao && <div className="ifm-tela-aviso" role="status">{mensagemAcao}</div>}
-        <p className="ifm-dica">As alterações só serão aplicadas ao mapa deste dispositivo depois de clicar em Salvar alterações. Nada será enviado ao Supabase.</p>
+        <p className="ifm-dica">As alterações só serão aplicadas ao mapa depois de clicar em Salvar alterações. Ao salvar, serão enviadas ao Supabase e compartilhadas com todos os dispositivos.</p>
         <div className="ifm-rodape-botoes" style={{ marginTop: 16 }}>
           <button type="button" className="ifm-btn ifm-verde" onClick={salvarSala}>{criandoNova ? 'Cadastrar sala' : 'Salvar alterações'}</button>
           <button type="button" className="ifm-btn ifm-neutro" onClick={redefinirSala}>Redefinir</button>
