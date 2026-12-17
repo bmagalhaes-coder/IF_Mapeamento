@@ -41,12 +41,12 @@ const NOMES_POPUPS_LEGADOS = {
 
 function limparCaminhoExibido(value) {
   const texto = String(value ?? '').trim();
-  const arquivo = texto.match(/(?:^|\\/)\\s*([^/]+)\\.(?:png|jpe?g|webp|svg)$/i);
+  const arquivo = texto.match(/(?:^|\/)\s*([^/]+)\.(?:png|jpe?g|webp|svg)$/i);
   if (arquivo) {
     const chave = arquivo[1].replace(/[-_]/g, '').toLowerCase();
     return NOMES_POPUPS_LEGADOS[chave] || '';
   }
-  return texto.replace(/imagens\\//gi, '').trim();
+  return texto.replace(/imagens\//gi, '').trim();
 }
 
 function rotuloSecao(value) {
