@@ -480,7 +480,33 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
   }
 
   const corredoresSalvos = juntarElementos('corredor', corredores);
-  const paredesSalvas = juntarElementos('parede', paredes);
+  // Normaliza as paredes originais dos pop-ups para o mesmo formato
+  // usado no editor de paredes. A fonte legada fornece w/h, enquanto o
+  // MiniMap desenha paredes usando direcao/comprimento.
+  const paredesSalvas = juntarElementos('parede', paredes).map((objeto) => {
+    const larguraFonte = Number(objeto.w);
+    const alturaFonte = Number(objeto.h);
+    const direcao = objeto.direcao || (
+      Number.isFinite(larguraFonte) && Number.isFinite(alturaFonte) && larguraFonte < alturaFonte
+        ? 'v'
+        : 'h'
+    );
+    const comprimento = Number(objeto.comprimento) || (
+      direcao === 'h' ? larguraFonte : alturaFonte
+    ) || 1;
+    const mesclado = { ...objeto, direcao, comprimento };
+
+    // Mantém a segunda parede original da Cantina dentro da área visível
+    // do mini mapa, inclusive antes de existir uma edição local dela.
+    if (
+      objeto.id === 'parede-original-popup-imagens/cantina.png-1' &&
+      Number(mesclado.y) >= 98.8
+    ) {
+      mesclado.y = 98.8;
+    }
+
+    return mesclado;
+  });
 
   const contexto = {
     corredores: [],
