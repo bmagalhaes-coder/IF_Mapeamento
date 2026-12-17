@@ -162,10 +162,16 @@ function AdminAccess() {
           // mensagem IFM_INTRO_FINISHED enviada ao fim da animação.
           const introWasAlreadyShown =
             doc.documentElement.classList.contains('logo-ja-mostrada');
-          if (
+          if (introVisible) {
+            // Se a cortina estiver presente (inclusive durante o fade),
+            // o botão precisa continuar bloqueado mesmo após navegar entre páginas.
+            setIsIntroFinished(false);
+          } else if (
             !intro ||
-            (!introActive && introStyle?.display === 'none' && introWasAlreadyShown)
+            (introStyle?.display === 'none' && introWasAlreadyShown)
           ) {
+            // Sem cortina: libera imediatamente apenas páginas sem abertura
+            // (1º andar) ou quando a logo já foi exibida nesta sessão.
             setIsIntroFinished(true);
           }
           setIsSearchPage(isSearch);
