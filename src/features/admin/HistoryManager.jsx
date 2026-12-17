@@ -193,23 +193,23 @@ function HistoryManager() {
                 )}
 
                 {salas.length > 0 && (
-                  <div className="ifm-popup-acoes">
+                  <div className="ifm-popup-acoes ifm-history-recovery-actions">
                     {salas.map((nome) => (
                       <button key={nome} type="button" className="ifm-btn ifm-neutro ifm-mini"
                         disabled={Boolean(busy)} onClick={() => recuperarSala(item, nome)}>
-                        {busy === `${item.id}:sala:${nome}` ? 'Restaurando…' : `Restaurar sala: ${nome}`}
+                        {busy === `${item.id}:sala:${nome}` ? 'Restaurando…' : `Restaurar: ${nome}`}
                       </button>
                     ))}
                   </div>
                 )}
 
                 {popups.length > 0 && (
-                  <div className="ifm-popup-acoes">
+                  <div className="ifm-popup-acoes ifm-history-recovery-actions">
                     {popups.map((id) => (
                       <button key={id} type="button" className="ifm-btn ifm-neutro ifm-mini"
                         disabled={Boolean(busy)}
                         onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}>
-                        {busy === `${item.id}:popup:${id}` ? 'Restaurando…' : `Restaurar pop-up: ${limparCaminhoExibido(item.recoverable_popups?.[id]?.popup?.nome || id)}`}
+                        {busy === `${item.id}:popup:${id}` ? 'Restaurando…' : `Restaurar: ${limparCaminhoExibido(item.recoverable_popups?.[id]?.popup?.nome || id)}`}
                       </button>
                     ))}
                   </div>
