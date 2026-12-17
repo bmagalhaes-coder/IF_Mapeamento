@@ -1480,8 +1480,8 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
   justify-content: center;
 }
 #ifm-admin-panel .ifm-geo--terreoSq .ifm-mm {
-  width: min(100%, 700px) !important;
-  max-width: 700px;
+  width: min(100%, 630px) !important;
+  max-width: 630px;
   max-height: none;
   height: auto;
   flex: 0 1 auto;
