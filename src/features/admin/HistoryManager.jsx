@@ -85,6 +85,7 @@ function resumirDetalhes(value) {
   return Object.entries(value)
     .filter(([key, item]) => !ignorar.has(key) && item != null && item !== '')
     .flatMap(([key, item]) => {
+      if (/^exclusão de corredor$/i.test(String(key).trim())) return ['Exclusão do corredor'];
       const label = rotuloSecao(key);
       if (Array.isArray(item) && item.length === 0) return [];
       if (typeof item === 'object') {
