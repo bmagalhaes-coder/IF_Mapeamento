@@ -1235,9 +1235,7 @@
     }
     const p = popupEmEdicao, id = String(p.id || '');
     const nome = p.nome || id;
-    const confirmacao = p.original
-      ? 'Deletar o pop-up "' + nome + '"? Ele deixará de aparecer no mapa. Os elementos originais do arquivo-base serão preservados para que a restauração seja possível.'
-      : 'Deletar o pop-up "' + nome + '"? Os quadradinhos, paredes, corredores e botões associados serão retirados dos dados ativos. Você poderá recuperar tudo pelo histórico nas próximas 100 atualizações.';
+    const confirmacao = 'Deletar o pop-up "' + nome + '"? O botão invisível, as salinhas que existirem somente nele, paredes, corredores e botões verdes internos serão removidos de todos os mapas. Você poderá recuperar o pop-up e seus elementos pelo histórico enquanto estiver entre as 100 atualizações mais recentes.';
     if (!window.confirm(confirmacao)) return;
     const botao = $('ifm-edit-popup-delete');
     botao.disabled = true; botao.textContent = 'Deletando…';
