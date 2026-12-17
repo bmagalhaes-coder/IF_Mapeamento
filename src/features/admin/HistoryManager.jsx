@@ -105,8 +105,8 @@ function HistoryManager() {
       ) : (
         <ol className="ifm-historico-lista">
           {items.map((item) => {
-            const salas = Object.keys(item.recoverable_rooms || {});
             const popups = Object.keys(item.recoverable_popups || {});
+            const salas = popups.length ? [] : Object.keys(item.recoverable_rooms || {});
             return (
               <li key={item.id} className="ifm-bloco" style={{ marginBottom: 12 }}>
                 <div className="ifm-historico-cabecalho">
