@@ -41,12 +41,16 @@ const NOMES_POPUPS_LEGADOS = {
 
 function limparCaminhoExibido(value) {
   const texto = String(value ?? '').trim();
+  if (!texto) return '';
+  // Referências antigas a arquivos de imagem não são identificadores de pop-ups.
+  // Só exibimos nomes reconhecidos; referências de arquivos desconhecidos são omitidas.
   const arquivo = texto.match(/(?:^|\/)\s*([^/]+)\.(?:png|jpe?g|webp|svg)$/i);
   if (arquivo) {
     const chave = arquivo[1].replace(/[-_]/g, '').toLowerCase();
     return NOMES_POPUPS_LEGADOS[chave] || '';
   }
-  return texto.replace(/imagens\//gi, '').trim();
+  if (/^(?:imagens?\/)/i.test(texto)) return '';
+  return texto;
 }
 
 function rotuloSecao(value) {
