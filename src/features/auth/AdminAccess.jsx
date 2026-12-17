@@ -167,12 +167,19 @@ function AdminAccess() {
             // o botão precisa continuar bloqueado mesmo após navegar entre páginas.
             setIsIntroFinished(false);
           } else if (
-            !intro ||
-            (introStyle?.display === 'none' && introWasAlreadyShown)
+            isSearch ||
+            doc.defaultView.location.pathname.endsWith('/primeiro_andar.html') ||
+            (intro && introStyle?.display === 'none' && introWasAlreadyShown)
           ) {
-            // Sem cortina: libera imediatamente apenas páginas sem abertura
-            // (1º andar) ou quando a logo já foi exibida nesta sessão.
+            // Só libera sem elemento de abertura nas páginas que realmente
+            // não possuem cortina (1º andar/pesquisa). No mapa inicial,
+            // exige a confirmação de que a logo já terminou nesta sessão.
             setIsIntroFinished(true);
+          } else {
+            // Se o mapa inicial ainda não confirmou o fim da cortina,
+            // mantém o botão oculto mesmo que o elemento esteja ausente
+            // temporariamente durante a montagem do documento.
+            setIsIntroFinished(false);
           }
           setIsSearchPage(isSearch);
           setIsLegacyReady(true);
