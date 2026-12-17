@@ -1639,15 +1639,15 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
 }
 
 
-/* Os quatro mini mapas do 1º andar em Editar salas ficam ampliados
-   e usam a mesma largura máxima, inclusive os que estão dentro de pop-ups. */
+/* Os quatro mini mapas do 1º andar em Editar salas ficam moderadamente ampliados,
+   sem ultrapassar aproximadamente o dobro do tamanho anterior. */
 #ifm-admin-panel .ifm-geo--primSq .ifm-mm,
 #ifm-admin-panel .ifm-geo--primBtn .ifm-mm,
 #ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-mm,
 #ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-mm {
   box-sizing: border-box;
-  width: min(100%, 700px) !important;
-  max-width: 700px;
+  width: min(100%, 350px) !important;
+  max-width: 350px;
   max-height: none;
   height: auto;
   flex: 0 1 auto;
@@ -1659,14 +1659,14 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
-  flex: 0 1 700px;
+  flex: 0 1 350px;
 }
 @media(max-width:620px) {
   #ifm-admin-panel .ifm-geo--primSq .ifm-mm,
   #ifm-admin-panel .ifm-geo--primBtn .ifm-mm,
   #ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-mm,
   #ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-mm {
-    width: min(100%, 600px) !important;
-    max-width: 600px;
+    width: min(100%, 320px) !important;
+    max-width: 320px;
   }
 }
