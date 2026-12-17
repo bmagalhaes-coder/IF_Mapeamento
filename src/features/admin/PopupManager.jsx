@@ -51,11 +51,7 @@ function clearEditorSession() {
 }
 
 function normalizarIdPopup(value) {
-  return String(value || '')
-    .replace(/^.*\//, '')
-    .replace(/\.(?:png|jpe?g|webp|svg)$/i, '')
-    .replace(/[-_]/g, '')
-    .toLocaleLowerCase('pt-BR');
+  return String(value || '').trim().replace(/[-_]/g, '').toLocaleLowerCase('pt-BR');
 }
 
 function labelFor(id) {
@@ -70,7 +66,7 @@ function labelFor(id) {
     blockoced: 'Bloco C e D',
   };
   const key = normalizarIdPopup(id);
-  return names[key] || String(id || '').replace(/^.*\//, '').replace(/\.(?:png|jpe?g|webp|svg)$/i, '').replace(/[-_]/g, ' ');
+  return names[key] || String(id || '').replace(/[-_]/g, ' ');
 }
 
 function validNumber(value, min, max) {
@@ -194,9 +190,9 @@ function PopupManager({ role, onDirtyChange, onDetailChange, backSignal = 0 }) {
     const scale = scales[id] || {};
     const iframe = document.getElementById('legacy-site-frame');
     const source = iframe?.contentWindow?.IFMAdminSource || {};
-    // Os botões originais que abrem os recortes ficam em botoesparaverpopup.
-    // botoesDosPopups contém os botões internos, não o botão de abertura.
-    const base = (source.botoesparaverpopup || []).find((item) => [item?.popup, item?.id, item?.imagem].some((value) => value != null && normalizarIdPopup(value) === normalizarIdPopup(id))) || {};
+    // O vínculo do botão de abertura é feito pelo identificador do pop-up.
+    // Nenhum pop-up depende de arquivo de imagem para ser identificado ou editado.
+    const base = (source.botoesparaverpopup || []).find((item) => [item?.popup, item?.id].some((value) => value != null && normalizarIdPopup(value) === normalizarIdPopup(id))) || {};
     const proporcao = String(source.proporcaoRecortes?.[id] || '1 / 1').split('/').map((part) => Number(part.trim()));
     const larguraPadrao = Number(scale.widthPx) || Number(custom?.largura) || 420;
     const alturaPadrao = Number(scale.heightPx) || Number(custom?.altura) || Math.round(larguraPadrao * ((proporcao[1] || 1) / (proporcao[0] || 1)));
