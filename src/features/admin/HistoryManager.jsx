@@ -139,14 +139,12 @@ function montarResumoExclusao(item, snapshots) {
     );
     const corredores = removidos('corredor');
     const paredes = removidos('parede');
-    if (corredores.length) {
-      linhas.push('Corredores excluídos (' + corredores.length + '): ' +
-        corredores.map((entry, index) => nomeElemento(entry, `Corredor ${index + 1}`)).join('; ') + '.');
-    }
-    if (paredes.length) {
-      linhas.push('Paredes excluídas (' + paredes.length + '): ' +
-        paredes.map((entry, index) => nomeElemento(entry, `Parede ${index + 1}`)).join('; ') + '.');
-    }
+    corredores.forEach((entry, index) => {
+      linhas.push('Exclusão do corredor ' + nomeElemento(entry, `Corredor ${index + 1}`) + '.');
+    });
+    paredes.forEach((entry, index) => {
+      linhas.push('Exclusão da parede ' + nomeElemento(entry, `Parede ${index + 1}`) + '.');
+    });
 
     const posicoesSalas = [];
     Object.entries(beforeRooms).forEach(([roomKey, room]) => {
