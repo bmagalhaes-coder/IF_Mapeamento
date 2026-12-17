@@ -102,7 +102,7 @@ function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null,
       ${mapaPrimeiroAndarDeitado ? '.mapa-wrapper.rotacionar, .mapa-wrapper.rotacionar .mapa { --largura-max:100vh!important; --altura-max:100vw!important; }' : ''}
       .ponto-mapa { pointer-events:none!important; }
       .tela-logo, .pesquisa, .andar-botoes, #modo-escuro-slot { display:none!important; }
-      .ifm-corredor-em-edicao { background:rgba(37,184,74,.56)!important; outline:1px solid rgba(23,107,48,.72)!important; z-index:20!important; }\n      .ifm-parede-em-edicao { border-top-color:#16a34a!important; border-left-color:#16a34a!important; }
+      .ifm-corredor-em-edicao { background:rgba(50,205,50,.34)!important; outline:0!important; border:0!important; z-index:20!important; }\n      .ifm-parede-em-edicao { border-top-color:#16a34a!important; border-left-color:#16a34a!important; }
     `;
     if (!elementoSelecionado || elementoSelecionado.popup || !tipoElemento) return;
     const n = (v) => Number.isFinite(parseFloat(v)) ? parseFloat(v) : 0;
