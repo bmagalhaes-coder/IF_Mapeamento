@@ -29,7 +29,19 @@ const menuItems = [
 ];
 
 function AdminDashboard({ role, onClose }) {
-  const [screen, setScreen] = useState('menu');
+  const [screen, setScreen] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('ifm-admin-dashboard-screen');
+      const allowed = [
+        'menu', 'rooms', 'room-create', 'popup-create', 'popup-edit',
+        'corridors-edit', 'corridors-create', 'walls-edit', 'walls-create',
+        'factory-reset', 'users',
+      ];
+      return allowed.includes(saved) ? saved : 'menu';
+    } catch {
+      return 'menu';
+    }
+  });
   const [currentEmail, setCurrentEmail] = useState('');
   const [users, setUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -48,6 +60,14 @@ function AdminDashboard({ role, onClose }) {
   const [popupBackSignal, setPopupBackSignal] = useState(0);
   const [elementDetailOpen, setElementDetailOpen] = useState(false);
   const [elementBackSignal, setElementBackSignal] = useState(0);
+
+  // Mantém a tela administrativa atual durante uma suspensão/recriação
+  // da página pelo navegador ao alternar entre abas.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('ifm-admin-dashboard-screen', screen);
+    } catch { /* O painel funciona normalmente sem armazenamento de sessão. */ }
+  }, [screen]);
 
   async function loadUsers() {
     setLoadingUsers(true);
