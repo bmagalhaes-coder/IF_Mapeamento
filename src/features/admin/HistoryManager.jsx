@@ -86,7 +86,8 @@ function resumirDetalhes(value) {
         const nested = resumirDetalhes(item);
         return nested.length ? [`${label}: ${nested.join('; ')}`] : [];
       }
-      return [`${label}: ${limparCaminhoExibido(item)}`];
+      const texto = limparCaminhoExibido(item);
+      return label && texto ? [`${label}: ${texto}`] : [];
     });
 }
 
