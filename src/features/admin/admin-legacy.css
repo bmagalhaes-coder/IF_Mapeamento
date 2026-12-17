@@ -1717,3 +1717,14 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
 #ifm-admin-panel .ifm-popup-create-map .ifm-mm > i {
   box-shadow: none;
 }
+
+
+/* Histórico: identificação visual do responsável e dos metadados de cada gravação. */
+#ifm-admin-panel .ifm-historico-registro{display:grid;gap:10px}
+#ifm-admin-panel .ifm-historico-responsavel{display:grid;gap:3px;padding:10px 12px;border-radius:9px;background:var(--superficie);overflow-wrap:anywhere}
+#ifm-admin-panel .ifm-historico-responsavel-rotulo{font-size:11px;color:var(--suave);font-weight:600}
+#ifm-admin-panel .ifm-historico-responsavel strong{font-size:13px;color:var(--texto);font-weight:700}
+#ifm-admin-panel .ifm-historico-metadados{display:flex;gap:7px 14px;flex-wrap:wrap;font-size:11.5px;color:var(--suave)}
+#ifm-admin-panel .ifm-historico-detalhes{margin-top:2px}
+#ifm-admin-panel .ifm-historico-detalhes summary{cursor:pointer;font-weight:650;color:var(--texto)}
+#ifm-admin-panel .ifm-historico-detalhes ul{margin:8px 0 0;padding-left:20px}
