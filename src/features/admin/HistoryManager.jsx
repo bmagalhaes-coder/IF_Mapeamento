@@ -21,6 +21,63 @@ function rotuloAcao(action) {
   return 'Alteração do mapa';
 }
 
+const ROTULOS_SECOES = {
+  'ifm-admin-room-overrides': 'Dados e posições das salas',
+  'ifm-admin-map-elements': 'Corredores, paredes e pop-ups',
+  'ifm-admin-popup-scales': 'Tamanho das janelas dos pop-ups',
+  'ifm-admin-popup-triggers': 'Botões de abertura dos pop-ups',
+  'ifm-admin-popup-deleted': 'Pop-ups removidos',
+  rooms: 'Salas',
+  room: 'Sala',
+  corridors: 'Corredores',
+  corridor: 'Corredor',
+  walls: 'Paredes',
+  wall: 'Parede',
+  popups: 'Pop-ups',
+  popup: 'Pop-up',
+};
+
+function rotuloSecao(value) {
+  const texto = String(value ?? '').trim();
+  return ROTULOS_SECOES[texto] || texto.replace(/[_-]+/g, ' ');
+}
+
+function listarSecoes(value) {
+  if (Array.isArray(value)) return value.map(rotuloSecao).filter(Boolean);
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed.map(rotuloSecao).filter(Boolean);
+      if (parsed && typeof parsed === 'object') return Object.keys(parsed).map(rotuloSecao);
+    } catch {
+      return value.split(/[,;]+/).map(rotuloSecao).filter(Boolean);
+    }
+  }
+  if (value && typeof value === 'object') return Object.keys(value).map(rotuloSecao);
+  return [];
+}
+
+function resumirDetalhes(value) {
+  if (value == null || value === '') return [];
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => resumirDetalhes(item));
+  }
+  if (typeof value !== 'object') return [String(value)];
+
+  const ignorar = new Set(['before_state', 'after_state', 'before', 'after', 'state']);
+  return Object.entries(value)
+    .filter(([key, item]) => !ignorar.has(key) && item != null && item !== '')
+    .flatMap(([key, item]) => {
+      const label = rotuloSecao(key);
+      if (Array.isArray(item) && item.length === 0) return [];
+      if (typeof item === 'object') {
+        const nested = resumirDetalhes(item);
+        return nested.length ? [`${label}: ${nested.join('; ')}`] : [];
+      }
+      return [`${label}: ${String(item)}`];
+    });
+}
+
 function HistoryManager() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -103,20 +160,55 @@ function HistoryManager() {
       ) : items.length === 0 ? (
         <p className="ifm-dica">Nenhuma alteração registrada ainda.</p>
       ) : (
-        <ol className="ifm-historico-lista">
+        <ol className="ifm-acesso-lista ifm-historico-lista">
           {items.map((item) => {
             const popups = Object.keys(item.recoverable_popups || {});
             const salas = popups.length ? [] : Object.keys(item.recoverable_rooms || {});
+            const secoes = listarSecoes(item.changed_sections);
+            const detalhes = resumirDetalhes(item.details);
             return (
-              <li key={item.id} className="ifm-bloco" style={{ marginBottom: 12 }}>
-                <div className="ifm-historico-cabecalho">
-                  <strong>{item.description || rotuloAcao(item.action)}</strong>
-                  <span>{formatarData(item.created_at)}</span>
+              <li key={item.id} className="ifm-historico-item">
+                <div className="ifm-historico-topo">
+                  <strong className="ifm-historico-acao">
+                    {item.description || rotuloAcao(item.action)}
+                  </strong>
+                  <time className="ifm-historico-data" dateTime={item.created_at || undefined}>
+                    {formatarData(item.created_at)}
+                  </time>
                 </div>
-                <p className="ifm-dica">
-                  {rotuloAcao(item.action)} · revisão {item.revision}
-                  {item.actor_email ? ` · ${item.actor_email}` : ''}
-                </p>
+
+                <div className="ifm-historico-email">
+                  **Responsável:** {item.actor_email || 'E-mail não registrado neste histórico'}
+                </div>
+                <div className="ifm-historico-email">
+                  {rotuloAcao(item.action)} · revisão {item.revision ?? 'não informada'} · registro #{item.id}
+                </div>
+
+                {(secoes.length > 0 || detalhes.length > 0) && (
+                  <details className="ifm-historico-expansivel">
+                    <summary>
+                      Ver áreas modificadas e detalhes
+                    </summary>
+                    <div className="ifm-historico-detalhes">
+                      {secoes.length > 0 && (
+                        <div>
+                          <strong>Áreas modificadas</strong>
+                          <ul>
+                            {secoes.map((secao, index) => <li key={`${secao}-${index}`}>{secao}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                      {detalhes.length > 0 && (
+                        <div>
+                          <strong>Detalhes da edição</strong>
+                          <ul>
+                            {detalhes.map((detalhe, index) => <li key={`${detalhe}-${index}`}>{detalhe}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </details>
+                )}
 
                 {salas.length > 0 && (
                   <div className="ifm-historico-recuperacao">
