@@ -128,22 +128,32 @@ function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null,
   } catch (error) { console.warn('Não foi possível preparar o mini mapa:', error); }
 }
 
+function lerSessaoEdicaoElemento(type, mode) {
+  try {
+    const salvo = JSON.parse(sessionStorage.getItem(`ifm-element-editor-${type}-${mode}`) || 'null');
+    return salvo && typeof salvo === 'object' ? salvo : null;
+  } catch {
+    return null;
+  }
+}
+
 function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
+  const sessaoInicial = useRef(lerSessaoEdicaoElemento(type, mode)).current;
   const isCorridor = type === 'corredor';
   const noun = isCorridor ? 'corredor' : 'parede';
   const plural = isCorridor ? 'corredores' : 'paredes';
   const [items, setItems] = useState([]);
   const [source, setSource] = useState({});
-  const [selected, setSelected] = useState(null);
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('todos');
-  const [popupFilter, setPopupFilter] = useState('');
-  const [message, setMessage] = useState('');
+  const [selected, setSelected] = useState(() => sessaoInicial?.selected ?? null);
+  const [query, setQuery] = useState(() => sessaoInicial?.query || '');
+  const [filter, setFilter] = useState(() => sessaoInicial?.filter || 'todos');
+  const [popupFilter, setPopupFilter] = useState(() => sessaoInicial?.popupFilter || '');
+  const [message, setMessage] = useState(() => sessaoInicial?.message || '');
   const [previewLoaded, setPreviewLoaded] = useState(false);
-  const [model, setModel] = useState(() => mode === 'create' ? {
+  const [model, setModel] = useState(() => sessaoInicial?.model ?? (mode === 'create' ? {
     nome: '', andar: 'terreo', popup: '', x: '10', y: '10',
     comprimento: '5', espessura: '1.2', direcao: 'h',
-  } : null);
+  } : null));
 
   function refresh() {
     const frame = document.getElementById('legacy-site-frame');
@@ -158,6 +168,17 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
 
   useEffect(() => { refresh(); }, [type]);
   const previousBackSignal = useRef(backSignal);
+  useEffect(() => {
+    try {
+      const key = `ifm-element-editor-${type}-${mode}`;
+      if (!model) {
+        sessionStorage.removeItem(key);
+        return;
+      }
+      sessionStorage.setItem(key, JSON.stringify({ selected, model, query, filter, popupFilter, message }));
+    } catch { /* O formulário continua disponível sem sessionStorage. */ }
+  }, [type, mode, selected, model, query, filter, popupFilter, message]);
+
   useEffect(() => { onDetailChange?.(mode === 'edit' && Boolean(model)); }, [model, mode, onDetailChange]);
   useEffect(() => {
     if (previousBackSignal.current === backSignal) return;
@@ -165,6 +186,7 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
     if (!model || mode !== 'edit') return;
     if (!window.confirm(`Descartar as alterações deste ${noun} e voltar à listagem?`)) return;
     setModel(null); setSelected(null); setMessage(''); setPreviewLoaded(false);
+    try { sessionStorage.removeItem(`ifm-element-editor-${type}-${mode}`); } catch { /* ignora */ }
   }, [backSignal, model, mode, noun]);
   useEffect(() => {
     if (!model || !previewLoaded) return;
@@ -257,6 +279,7 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
       setMessage(`O ${noun} foi salvo neste dispositivo. O Supabase não foi alterado.`);
       setModel(null);
       setSelected(null);
+      try { sessionStorage.removeItem(`ifm-element-editor-${type}-${mode}`); } catch { /* ignora */ }
       refresh();
     } catch (error) {
       setMessage(`Não foi possível salvar: ${error.message || String(error)}`);
@@ -272,6 +295,7 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
     document.getElementById('legacy-site-frame')?.contentWindow?.location.reload();
     setModel(null);
     setSelected(null);
+    try { sessionStorage.removeItem(`ifm-element-editor-${type}-${mode}`); } catch { /* ignora */ }
     setMessage(`O ${noun} foi removido deste dispositivo.`);
     refresh();
   }
