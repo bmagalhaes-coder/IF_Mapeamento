@@ -146,7 +146,9 @@ function montarResumoExclusao(item, snapshots) {
     if (paredes.length) partes.push(paredes.length + (paredes.length === 1 ? ' parede' : ' paredes'));
     const totalPosicoes = posicoesSalas.reduce((total, sala) => total + Number(sala.match(/\((\d+)\)$/)?.[1] || 0), 0);
     if (totalPosicoes) partes.push(totalPosicoes + (totalPosicoes === 1 ? ' posição de sala' : ' posições de salas'));
-    if (partes.length) linhas.push('Também foram excluídos: ' + partes.join(', ') + '.');
+    if (before['ifm-admin-popup-triggers']?.[popupId]) partes.push('botão de abertura');
+    if (before['ifm-admin-popup-scales']?.[popupId]) partes.push('configuração de tamanho da janela');
+    if (partes.length) linhas.push('Também foram excluídos ou removidos: ' + partes.join(', ') + '.');
     if (posicoesSalas.length) linhas.push('Salas que perderam posições neste pop-up: ' + posicoesSalas.join('; ') + '.');
   });
 
@@ -158,6 +160,11 @@ function montarResumoExclusao(item, snapshots) {
     const contextos = [...new Set(categorias.flatMap(([, positions]) => (positions || []).map((position) => nomeLegivel(position?.popup)).filter(Boolean)))];
     linhas.push('Sala excluída: ' + nome + '.');
     if (total) linhas.push('Também foram removidas ' + total + (total === 1 ? ' posição da sala nos mapas.' : ' posições da sala nos mapas.'));
+    if (categorias.length) {
+      linhas.push('Distribuição das posições removidas: ' + categorias.map(([categoria, positions]) =>
+        nomeLegivel(categoria) + ': ' + (positions || []).length
+      ).join('; ') + '.');
+    }
     if (contextos.length) linhas.push('A sala estava posicionada nos pop-ups: ' + contextos.join(', ') + '.');
   });
 
