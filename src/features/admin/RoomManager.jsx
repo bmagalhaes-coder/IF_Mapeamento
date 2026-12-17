@@ -2,6 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { saveCurrentMapState } from '../../services/siteStateService';
 
 const CATEGORIAS = {
+  popupTriggerTerreo: {
+    aba: 'terreo',
+    titulo: 'Botão invisível do pop-up no térreo',
+    popup: false,
+    botao: true,
+  },
+  popupTriggerPrimeiro: {
+    aba: 'primeiro',
+    titulo: 'Botão invisível do pop-up no 1º andar',
+    popup: false,
+    botao: true,
+  },
   terreoSq: {
     aba: 'terreo',
     titulo: 'Quadradinho no mapa geral do térreo',
