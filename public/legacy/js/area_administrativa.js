@@ -2181,7 +2181,7 @@
     r.posicoes = {}; ORDEM_CATS.forEach(c => { r.posicoes[c] = m.geo[c]; });
     return r;
   }
-  $('ifm-admin-form').addEventListener('submit', e => {
+  $('ifm-admin-form').addEventListener('submit', async e => {
     e.preventDefault();
     const erros = validar();
     if (erros.length) { mensagem('<b>Corrija antes de salvar:</b><ul>' + erros.map(x => '<li>' + x + '</li>').join('') + '</ul>', 'erro'); const bad = $('ifm-admin-form').querySelector('[aria-invalid=true]'); if (bad) bad.focus(); return; }
@@ -2207,6 +2207,8 @@
       }
       saved[value.nome] = value;
       localStorage.setItem(key, JSON.stringify(saved));
+      if (typeof window.IFM_syncNow !== 'function') throw new Error('A sincronização do Supabase ainda não está disponível.');
+      await window.IFM_syncNow();
       D.dadosSalas = D.dadosSalas || {}; D.dadosSalas[value.nome] = value; montarIndice();
       // montarIndice() recria todos os objetos de `salas`; sem apontar `sala` para o novo,
       // o 2º clique em Salvar acusava "Já existe outra sala com o nome ..." para a própria sala.
@@ -2217,10 +2219,30 @@
       $('ifm-admin-sub').textContent = 'As alterações só valem depois de salvar.';
       $('ifm-delete').classList.remove('ifm-oculto');
       configurarVoltar('Voltar para a lista de salas');
-      mensagem('<b>Alterações salvas.</b> O Supabase sincroniza os dados autorizados entre os dispositivos. Recarregue a página para atualizar os elementos desenhados no mapa.<details><summary>Ver dados salvos</summary><pre>' + esc(JSON.stringify(value, null, 2)) + '</pre></details>', 'ok');
-    } catch (err) { mensagem('Não foi possível salvar neste dispositivo. Verifique o armazenamento do navegador.', 'erro'); }
+      mensagem('<b>Alterações salvas e sincronizadas no Supabase.</b> Recarregue a página para atualizar os elementos desenhados no mapa.<details><summary>Ver dados salvos</summary><pre>' + esc(JSON.stringify(value, null, 2)) + '</pre></details>', 'ok');
+    } catch (err) { mensagem('Não foi possível salvar no Supabase: ' + (err && err.message ? err.message : String(err)), 'erro'); }
   });
-  $('ifm-delete').addEventListener('click', () => {
-    if (window.confirm('Tem certeza de que deseja deletar esta sala? Ela não poderá ser recuperada, a menos que seja recriada manualmente ou que o sistema seja restaurado às configurações de fábrica.')) { try { const k='ifm-admin-room-overrides'; const saved=JSON.parse(localStorage.getItem(k)||'{}'); if (sala) delete saved[sala.nome]; localStorage.setItem(k,JSON.stringify(saved)); mensagem('Registro local removido. Para remover a sala dos arquivos do mapa, a edição dos arquivos-fonte ainda será necessária.', 'ok'); } catch (_) { mensagem('Não foi possível excluir neste dispositivo.', 'erro'); } }
+  $('ifm-delete').addEventListener('click', async () => {
+    if (!sala) return;
+    const nome = sala.nome;
+    if (!window.confirm('Deletar a sala "' + nome + '" removerá seu cadastro, quadradinhos e botões associados de todos os mapas e pop-ups. A exclusão ficará recuperável enquanto estiver entre as 100 atualizações mais recentes. Deseja continuar?')) return;
+    try {
+      const k = 'ifm-admin-room-overrides';
+      const saved = JSON.parse(localStorage.getItem(k) || '{}');
+      const anterior = saved[nome] || {};
+      saved[nome] = {
+        nome,
+        _deleted: true,
+        ...(anterior._renamedFrom ? { _renamedFrom: anterior._renamedFrom } : {}),
+        posicoes: Object.fromEntries(ORDEM_CATS.map(cat => [cat, []])),
+      };
+      localStorage.setItem(k, JSON.stringify(saved));
+      if (typeof window.IFM_syncNow !== 'function') throw new Error('A sincronização do Supabase ainda não está disponível.');
+      await window.IFM_syncNow();
+      montarIndice();
+      mensagem('Sala "' + nome + '" removida de todos os mapas e pop-ups e exclusão salva no Supabase. Ela poderá ser recuperada pelo histórico enquanto estiver entre as 100 atualizações mais recentes.', 'ok');
+    } catch (erro) {
+      mensagem('Não foi possível excluir e sincronizar a sala: ' + (erro && erro.message ? erro.message : String(erro)), 'erro');
+    }
   });
 })();
