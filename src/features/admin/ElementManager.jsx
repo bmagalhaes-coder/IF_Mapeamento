@@ -96,7 +96,8 @@ function prepararMiniMapa(iframe, tipoElemento = '', elementoSelecionado = null,
     style.textContent = `
       html, body { width:100%!important; height:100%!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow:hidden!important; background:transparent!important; }
       :root { --altura-barra-pesquisa:0px!important; }
-      body > :not(.mapa-container):not(.ifm-dynamic-popup-overlay) { display:none!important; }
+      body > :not(.mapa-container):not(.ifm-dynamic-popup-overlay):not(.popup-mapa) { display:none!important; }
+      .popup-mapa, .ifm-dynamic-popup-overlay { position:fixed!important; z-index:99999!important; display:flex!important; opacity:1!important; visibility:visible!important; }
       .mapa-container { position:absolute!important; inset:0!important; display:flex!important; align-items:center!important; justify-content:center!important; width:100%!important; height:100%!important; min-width:0!important; min-height:0!important; margin:0!important; padding:0!important; overflow:hidden!important; background:transparent!important; }
       .ifm-dynamic-popup-overlay { position:fixed!important; z-index:99999!important; display:flex!important; opacity:1!important; visibility:visible!important; }
       .mapa-wrapper.rotacionar { transform:${mapaPrimeiroAndarDeitado ? 'rotate(-90deg)' : 'none'}!important; transform-origin:center!important; }
@@ -337,33 +338,34 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
           <div className="ifm-geo-corpo">
             <div className="ifm-prev-caixa">
               <div className={`ifm-element-map-preview ${model.andar === 'terreo' && !model.popup ? 'ifm-element-map-preview--terreo' : ''}`} style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? (window.matchMedia('(min-width: 780px)').matches ? '6000 / 3375' : '3375 / 6000') : '2047 / 2400' }}>
-                {model.popup && !String(model.popup).startsWith('ifm-popup-') ? (
-                  <img src={`/legacy/${String(model.popup).replace(/^\/+/, '')}`}
-                    alt={`Prévia do conteúdo original do pop-up ${popupLabel(model.popup)}`}
-                    style={{ display: 'block', width: '100%', height: '100%', objectFit: 'fill' }} />
-                ) : (
-                  <iframe key={`${model.andar}-${model.popup || 'mapa'}`}
-                    title={model.popup ? `Janela do pop-up ${popupLabel(model.popup)}` : `Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
-                    src={model.andar === 'primeiro' ? '/legacy/primeiro_andar.html' : '/legacy/index.html'}
-                    onLoad={(event) => {
-                      prepararMiniMapa(event.currentTarget, type, selected, model);
-                      if (model.popup && String(model.popup).startsWith('ifm-popup-')) {
-                        try {
+                <iframe key={`${model.andar}-${model.popup || 'mapa'}`}
+                  title={model.popup ? `Janela do pop-up ${popupLabel(model.popup)}` : `Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
+                  src={model.andar === 'primeiro' ? '/legacy/primeiro_andar.html' : '/legacy/index.html'}
+                  onLoad={(event) => {
+                    prepararMiniMapa(event.currentTarget, type, selected, model);
+                    if (model.popup) {
+                      try {
+                        const documento = event.currentTarget.contentDocument;
+                        const gatilhoOriginal = [...documento.querySelectorAll('[data-popup-image]')]
+                          .find((item) => item.dataset.popupImage === model.popup);
+                        if (gatilhoOriginal) {
+                          gatilhoOriginal.click();
+                        } else {
                           const state = readSaved();
                           const popup = (state.popup || []).find((item) => item?.id === model.popup && !item._deleted);
                           const nomePopup = popup?.nome || '';
-                          const gatilho = [...event.currentTarget.contentDocument.querySelectorAll('.ifm-dynamic-popup-trigger')]
+                          const gatilhoDinamico = [...documento.querySelectorAll('.ifm-dynamic-popup-trigger')]
                             .find((item) => item.textContent.trim() === nomePopup);
-                          gatilho?.click();
-                        } catch (error) {
-                          console.warn('Não foi possível abrir a prévia do pop-up selecionado:', error);
+                          gatilhoDinamico?.click();
                         }
+                      } catch (error) {
+                        console.warn('Não foi possível abrir a prévia do pop-up selecionado:', error);
                       }
-                      setPreviewLoaded(true);
-                    }}
-                    style={{ visibility: previewLoaded ? 'visible' : 'hidden' }}
-                    tabIndex={-1} aria-hidden="true" />
-                )}
+                    }
+                    setPreviewLoaded(true);
+                  }}
+                  style={{ visibility: previewLoaded ? 'visible' : 'hidden' }}
+                  tabIndex={-1} aria-hidden="true" />
                 {(!selected || selected.popup) && <i className={isCorridor ? 'ifm-element-highlight-corredor' : 'ifm-element-highlight-parede'} style={{
                   left: `${Number(model.x) || 0}%`, top: `${Number(model.y) || 0}%`,
                   width: model.direcao === 'h'
