@@ -413,14 +413,14 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
         <>
           <div className="ifm-busca-linha">
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Pesquisar ${noun} ou local...`} />
-          </div>
-          <div className="ifm-filtros">
+            <div className="ifm-filtros">
             {[
               ['todos', `Todos (${items.length})`],
               ['terreo', `Térreo (${items.filter((x) => !x.popup && x.andar === 'terreo').length})`],
               ['primeiro', `1º andar (${items.filter((x) => !x.popup && x.andar === 'primeiro').length})`],
               ['popup', `Pop-ups (${items.filter((x) => x.popup).length})`],
             ].map(([value, label]) => <button key={value} type="button" className="ifm-chip" aria-pressed={filter === value} onClick={() => { setFilter(value); if (value !== 'popup') setPopupFilter(''); }}>{label}</button>)}
+            </div>
           </div>
           {filter === 'popup' && <label className="ifm-campo" style={{ marginTop: 12 }}><span>Pop-up específico</span><select value={popupFilter} onChange={(e) => setPopupFilter(e.target.value)}><option value="">Todos os pop-ups</option>{popups.map((id) => <option key={id} value={id}>{popupLabel(id)}</option>)}</select></label>}
           {filtered.length ? <ul className="ifm-lista">{filtered.map((item) => <li key={item.id}><button className="ifm-sala" type="button" onClick={() => open(item)}><span className="ifm-sala-nome">{item.nome}</span><span className={`ifm-tag ifm-element-floor-tag ${item.popup ? 'ifm-element-floor-tag--popup' : item.andar === 'primeiro' ? 'ifm-element-floor-tag--primeiro' : 'ifm-element-floor-tag--terreo'}`}>{item.popup ? `Pop-up · ${popupLabel(item.popup)}` : item.andar === 'primeiro' ? '1º andar' : 'Térreo'}</span></button></li>)}</ul> : <p className="ifm-vazio">Nenhum {noun} encontrado.</p>}
