@@ -1864,3 +1864,62 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
   border: 1px solid rgba(20, 125, 55, 0.72) !important;
   border-radius: 2px !important;
 }
+
+
+/* Lista de contas autorizadas: e-mail à esquerda e informações alinhadas à direita. */
+#ifm-admin-panel .ifm-acesso-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+#ifm-admin-panel .ifm-acesso-item .ifm-acesso-email {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+#ifm-admin-panel .ifm-acesso-meta {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#ifm-admin-panel .ifm-acesso-meta .ifm-dica {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+#ifm-admin-panel .ifm-acesso-meta .ifm-tag {
+  white-space: nowrap;
+}
+
+#ifm-admin-panel .ifm-acesso-meta .ifm-btn.ifm-mini {
+  margin: 0;
+  white-space: nowrap;
+}
+
+@media(max-width:520px) {
+  #ifm-admin-panel .ifm-acesso-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  #ifm-admin-panel .ifm-acesso-item .ifm-acesso-email {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  #ifm-admin-panel .ifm-acesso-meta {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 7px;
+  }
+}
