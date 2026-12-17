@@ -177,13 +177,12 @@ function AdminDashboard({ role, onClose }) {
   }, []);
 
   useEffect(() => {
-    if (screen === 'users' && role === 'admin') {
+    if (screen === 'users') {
       loadUsers();
     }
   }, [screen, role]);
 
   function openUsers() {
-    if (role !== 'admin') return;
     setEmail('');
     setUserRole('editor');
     setUserMessage('');
@@ -266,7 +265,15 @@ function AdminDashboard({ role, onClose }) {
     if (index === 5) { setPendingFeature(''); setScreen('corridors-create'); return; }
     if (index === 6) { setPendingFeature(''); setScreen('walls-edit'); return; }
     if (index === 7) { setPendingFeature(''); setScreen('walls-create'); return; }
-    if (index === 10) { setPendingFeature(''); setScreen('factory-reset'); return; }
+    if (index === 10) {
+      if (role !== 'admin') {
+        window.alert('Somente administradores podem restaurar as configurações de fábrica.');
+        return;
+      }
+      setPendingFeature('');
+      setScreen('factory-reset');
+      return;
+    }
 
     if (index === 0) {
       setPendingFeature('');
@@ -365,9 +372,7 @@ function AdminDashboard({ role, onClose }) {
                       className={`ifm-escolha ${
                         restricted || unavailable ? 'ifm-escolha-secundaria' : ''
                       } ${index === 10 ? 'ifm-escolha--restaurar' : ''}`}
-                      disabled={
-                        (restricted && role !== 'admin') || unavailable
-                      }
+                      disabled={unavailable}
                       onClick={() => handleMenuItem(index)}
                       title={
                         unavailable
@@ -439,7 +444,7 @@ function AdminDashboard({ role, onClose }) {
             />
           )}
 
-          {screen === 'users' && role === 'admin' && (
+          {screen === 'users' && (
             <section id="ifm-users-screen">
               <p className="ifm-dica">
                 Autorize servidores a entrar na área administrativa usando
@@ -459,6 +464,7 @@ function AdminDashboard({ role, onClose }) {
                 </div>
               </div>
 
+              {role === 'admin' && (
               <fieldset className="ifm-bloco">
                 <legend>Adicionar acesso</legend>
 
@@ -501,6 +507,7 @@ function AdminDashboard({ role, onClose }) {
                   </button>
                 </form>
               </fieldset>
+              )}
 
               {userMessage && (
                 <div
@@ -545,7 +552,7 @@ function AdminDashboard({ role, onClose }) {
                           {user.email.toLowerCase() ===
                           currentEmail ? (
                             <span className="ifm-dica">Sua conta</span>
-                          ) : (
+                          ) : role === 'admin' ? (
                             <button
                               type="button"
                               className="ifm-btn ifm-neutro ifm-mini"
@@ -553,7 +560,7 @@ function AdminDashboard({ role, onClose }) {
                             >
                               Revogar
                             </button>
-                          )}
+                          ) : null}
                         </li>
                       ))
                     )}
