@@ -469,10 +469,22 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
 
     (elementosSalvos[tipo] || []).forEach((objeto) => {
       if (objeto?.id) {
-        mapa.set(objeto.id, {
+        const mesclado = {
           ...(mapa.get(objeto.id) || {}),
           ...objeto,
-        });
+        };
+
+        // Mantém a segunda parede original da Cantina na mesma posição
+        // corrigida usada pela listagem de edição de paredes/corredores.
+        if (
+          tipo === 'parede' &&
+          objeto.id === 'parede-original-popup-imagens/cantina.png-1' &&
+          Number(mesclado.y) >= 98.8
+        ) {
+          mesclado.y = 98.8;
+        }
+
+        mapa.set(objeto.id, mesclado);
       }
     });
 
