@@ -191,7 +191,7 @@ function HistoryManager() {
     try {
       setItems(await listMapHistory(100));
     } catch (err) {
-      setMessage(`Não foi possível carregar o histórico: ${err.message || String(err)}`);
+      setMessage(`Não foi possível carregar o histórico.`);
       setError(true);
     } finally {
       setLoading(false);
@@ -247,7 +247,7 @@ function HistoryManager() {
   return (
     <section id="ifm-history-screen" aria-label="Histórico de atualizações">
       <p className="ifm-dica">
-        O histórico mantém as 100 alterações mais recentes. Exclusões de salas e pop-ups podem ser restauradas enquanto seus registros permanecerem nessa lista.
+        Veja quem salvou, quando e o que mudou. Salas excluídas podem ser recuperadas enquanto o registro estiver entre as 100 atualizações mais recentes.
       </p>
 
       {message && (
@@ -259,7 +259,7 @@ function HistoryManager() {
       {loading ? (
         <p className="ifm-vazio">Carregando histórico…</p>
       ) : items.length === 0 ? (
-        <p className="ifm-vazio">Nenhuma atualização registrada ainda.</p>
+        <p className="ifm-vazio">Nenhuma atualização registrada ainda. As próximas alterações sincronizadas aparecerão aqui.</p>
       ) : (
         <ul id="ifm-history-list" className="ifm-acesso-lista">
           {items.map((item) => {
@@ -269,14 +269,14 @@ function HistoryManager() {
               <li key={item.id} className="ifm-historico-item">
                 <div className="ifm-historico-topo">
                   <span className="ifm-historico-acao">
-                    {limparCaminhoExibido(item.description || rotuloAcao(item.action))}
+                    {limparCaminhoExibido(item.description || 'Dados do mapa atualizados')}
                   </span>
                   <time className="ifm-historico-data" dateTime={item.created_at || undefined}>
                     {formatarData(item.created_at)}
                   </time>
                 </div>
                 <span className="ifm-historico-email">
-                  {item.actor_email || 'E-mail não registrado neste histórico'}
+                  {item.actor_email || 'Conta não identificada'}
                   {item.revision != null ? ` · Revisão ${item.revision}` : ''}
                 </span>
 
