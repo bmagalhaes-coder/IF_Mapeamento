@@ -727,7 +727,19 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala }) {
   );
 }
 
+function lerSessaoEdicaoSala(mode) {
+  try {
+    const salvo = JSON.parse(sessionStorage.getItem(`ifm-room-editor-${mode}`) || 'null');
+    return salvo && typeof salvo === 'object' ? salvo : null;
+  } catch {
+    return null;
+  }
+}
+
 function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' }) {
+  // Recupera o formulário inteiro se o navegador descartar e recriar a página
+  // enquanto o usuário estiver em outra aba do navegador.
+  const sessaoInicial = useRef(lerSessaoEdicaoSala(mode)).current;
   // Ignora o valor que já existia quando a tela foi montada; somente um
   // incremento posterior representa um pedido real para voltar.
   const ultimoSinalVoltar = useRef(backSignal);
@@ -740,28 +752,41 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   // Na criação, o formulário nasce pronto no primeiro render. Assim a tela
   // não depende de um efeito posterior nem da leitura dos mapas para abrir.
   const [salaSelecionada, setSalaSelecionada] = useState(() => (
-    mode === 'create'
+    sessaoInicial?.salaSelecionada ?? (mode === 'create'
       ? { nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [], _new: true }
-      : null
+      : null)
   ));
   const [modelo, setModelo] = useState(() => (
-    mode === 'create'
+    sessaoInicial?.modelo ?? (mode === 'create'
       ? modeloDaSala({ nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] })
-      : null
+      : null)
   ));
-  const [aba, setAba] = useState('terreo');
-  const [indices, setIndices] = useState({});
+  const [aba, setAba] = useState(() => sessaoInicial?.aba || 'terreo');
+  const [indices, setIndices] = useState(() => sessaoInicial?.indices || {});
   const [modeloOriginal, setModeloOriginal] = useState(() => (
-    mode === 'create'
+    sessaoInicial?.modeloOriginal ?? (mode === 'create'
       ? structuredClone(modeloDaSala({ nome: '', dados: {}, geo: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])), andares: [] }))
-      : null
+      : null)
   ));
-  const [mensagemAcao, setMensagemAcao] = useState('');
-  const [criandoNova, setCriandoNova] = useState(mode === 'create');
+  const [mensagemAcao, setMensagemAcao] = useState(() => sessaoInicial?.mensagemAcao || '');
+  const [criandoNova, setCriandoNova] = useState(() => sessaoInicial?.criandoNova ?? (mode === 'create'));
 
   const alteracoesPendentes = Boolean(
     modelo && modeloOriginal && JSON.stringify(modelo) !== JSON.stringify(modeloOriginal)
   );
+
+  useEffect(() => {
+    try {
+      const chave = `ifm-room-editor-${mode}`;
+      if (!modelo) {
+        sessionStorage.removeItem(chave);
+        return;
+      }
+      sessionStorage.setItem(chave, JSON.stringify({
+        salaSelecionada, modelo, modeloOriginal, aba, indices, mensagemAcao, criandoNova,
+      }));
+    } catch { /* A edição continua funcionando mesmo sem sessionStorage. */ }
+  }, [mode, salaSelecionada, modelo, modeloOriginal, aba, indices, mensagemAcao, criandoNova]);
 
   useEffect(() => {
     onDirtyChange?.(alteracoesPendentes);
@@ -776,6 +801,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
     setCriandoNova(false);
     setModelo(null);
     setModeloOriginal(null);
+    try { sessionStorage.removeItem(`ifm-room-editor-${mode}`); } catch { /* ignora */ }
     onDirtyChange?.(false);
     onDetailChange?.(false);
   }, [backSignal]);
@@ -921,8 +947,8 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   }, []);
 
   useEffect(() => {
-    if (mode === 'create') onDetailChange?.(true);
-  }, [mode, onDetailChange]);
+    if (modelo && (mode === 'create' || salaSelecionada)) onDetailChange?.(true);
+  }, [mode, modelo, salaSelecionada, onDetailChange]);
 
   const salasFiltradas = useMemo(() => {
     const termo = normalizar(busca);
