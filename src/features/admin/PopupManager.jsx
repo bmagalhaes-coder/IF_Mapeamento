@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PopupCreator from './PopupCreator';
+import { saveCurrentMapState } from '../../services/siteStateService';
 
 const ELEMENTS_KEY = 'ifm-admin-map-elements';
 const ROOM_KEY = 'ifm-admin-room-overrides';
