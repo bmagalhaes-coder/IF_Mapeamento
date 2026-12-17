@@ -79,19 +79,6 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
     };
   }, [largura, altura]);
 
-  // A prévia de escala ganha uma área maior, preservando a proporção real
-  // da janela e adaptando-se à largura disponível em telas menores.
-  const dimensoesConteudoPreview = useMemo(() => {
-    const w = Math.max(1, Number(largura) || 320);
-    const h = Math.max(1, Number(altura) || 320);
-    const escala = Math.min(440 / w, 360 / h);
-
-    return {
-      width: `min(100%, ${w * escala}px)`,
-      aspectRatio: `${w} / ${h}`,
-    };
-  }, [largura, altura]);
-
   function alterarFormato(novoFormato) {
     setFormato(novoFormato);
 
@@ -448,7 +435,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
           <fieldset className="ifm-bloco">
             <legend>Elementos que estão dentro do pop-up</legend>
             <p className="ifm-dica">Ajuste a escala para reduzir ou ampliar conjuntamente salas, botões, corredores e paredes. A prévia mostra o conteúdo interno. A ancoragem define o ponto que permanece fixo durante a transformação.</p>
-            <div className="ifm-popup-content-preview" style={dimensoesConteudoPreview}>
+            <div className="ifm-popup-content-preview">
               <div
                 className="ifm-popup-content-map-scaled"
                 style={{
