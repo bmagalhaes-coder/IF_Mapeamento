@@ -304,7 +304,6 @@ function HistoryManager() {
                 <div className="ifm-historico-email-linha">
                   <span className="ifm-historico-email">
                     {item.actor_email || 'Conta não identificada'}
-                    {item.revision != null ? ` · Revisão ${item.revision}` : ''}
                   </span>
                   {(salas.length > 0 || popups.length > 0) && (
                     <div className="ifm-historico-reverter">
