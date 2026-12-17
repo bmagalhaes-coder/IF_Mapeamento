@@ -183,6 +183,7 @@ function HistoryManager() {
   const [error, setError] = useState(false);
   const [detailData, setDetailData] = useState({});
   const [detailLoading, setDetailLoading] = useState({});
+  const [termoPesquisa, setTermoPesquisa] = useState('');
 
   async function carregar() {
     setLoading(true);
@@ -256,19 +257,44 @@ function HistoryManager() {
         </div>
       )}
 
+      {!loading && items.length > 0 && (
+        <div className="ifm-history-search">
+          <input
+            type="search"
+            value={termoPesquisa}
+            onChange={(event) => setTermoPesquisa(event.target.value)}
+            placeholder="Pesquisar por alteração, e-mail ou data..."
+            aria-label="Pesquisar no histórico de alterações"
+          />
+        </div>
+      )}
+
       {loading ? (
         <p className="ifm-vazio">Carregando histórico…</p>
       ) : items.length === 0 ? (
         <p className="ifm-vazio">Nenhuma atualização registrada ainda. As próximas alterações sincronizadas aparecerão aqui.</p>
       ) : (
         <ul id="ifm-history-list" className="ifm-acesso-lista">
-          {items.map((item) => {
+          {items.filter((item) => {
+            const termo = termoPesquisa.trim().toLocaleLowerCase('pt-BR');
+            if (!termo) return true;
+            const texto = [
+              item.description, item.actor_email, item.created_at, formatarData(item.created_at),
+              item.revision, item.action, item.event_type,
+              ...Object.keys(item.recoverable_popups || {}).map((id) => item.recoverable_popups?.[id]?.popup?.nome || id),
+              ...Object.keys(item.recoverable_rooms || {}),
+            ].join(' ').toLocaleLowerCase('pt-BR');
+            return texto.includes(termo);
+          }).map((item) => {
             const popups = Object.keys(item.recoverable_popups || {});
             const salas = popups.length ? [] : Object.keys(item.recoverable_rooms || {});
+            const descricao = String(item.description || '');
+            const isFactoryReset = item.action === 'factory_reset' || /restauração das configurações de fábrica|restauração de fábrica/i.test(descricao);
+            const isPopupDeletion = popups.length > 0 || /pop-up.*excluíd|exclusão.*pop-up/i.test(descricao);
             return (
               <li key={item.id} className="ifm-historico-item">
                 <div className="ifm-historico-topo">
-                  <span className="ifm-historico-acao">
+                  <span className={`ifm-historico-acao ${isFactoryReset ? 'is-factory-reset' : ''} ${isPopupDeletion ? 'is-popup-deletion' : ''}`}>
                     {limparCaminhoExibido(item.description || 'Dados do mapa atualizados')}
                   </span>
                   <time className="ifm-historico-data" dateTime={item.created_at || undefined}>
@@ -320,6 +346,14 @@ function HistoryManager() {
           })}
         </ul>
       )}
+
+      {!loading && items.length > 0 && termoPesquisa.trim() && !items.some((item) => {
+        const termo = termoPesquisa.trim().toLocaleLowerCase('pt-BR');
+        const texto = [item.description, item.actor_email, item.created_at, formatarData(item.created_at), item.revision, item.action, item.event_type,
+          ...Object.keys(item.recoverable_popups || {}).map((id) => item.recoverable_popups?.[id]?.popup?.nome || id),
+          ...Object.keys(item.recoverable_rooms || {})].join(' ').toLocaleLowerCase('pt-BR');
+        return texto.includes(termo);
+      }) && <p className="ifm-vazio">Nenhuma alteração encontrada para essa pesquisa.</p>}
 
     </section>
   );
