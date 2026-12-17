@@ -313,6 +313,8 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
                   lista={[alvo]}
                   indice={0}
                   nomeSala=""
+                  maxLarguraPersonalizada={630}
+                  alturaMaximaPersonalizada={738}
                 />
               );
             })()}
@@ -465,8 +467,8 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
                         Math.max(1, (Number(largura) || 320) - 28),
                         Math.max(1, (Number(altura) || 320) - 28),
                       ]}
-                      maxLarguraPersonalizada={320}
-                      alturaMaximaPersonalizada={260}
+                      maxLarguraPersonalizada={360}
+                      alturaMaximaPersonalizada={300}
                     />
                   );
                 })()}
