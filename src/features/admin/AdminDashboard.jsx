@@ -562,6 +562,10 @@ function AdminDashboard({ role, onClose }) {
                             {user.email}
                           </span>
 
+                          {user.email.toLowerCase() === currentEmail && (
+                            <span className="ifm-dica">Sua conta</span>
+                          )}
+
                           <span
                             className={`ifm-tag ${
                               user.role === 'admin'
@@ -574,10 +578,7 @@ function AdminDashboard({ role, onClose }) {
                               : 'Editor'}
                           </span>
 
-                          {user.email.toLowerCase() ===
-                          currentEmail ? (
-                            <span className="ifm-dica">Sua conta</span>
-                          ) : role === 'admin' ? (
+                          {user.email.toLowerCase() !== currentEmail && role === 'admin' && (
                             <button
                               type="button"
                               className="ifm-btn ifm-neutro ifm-mini"
@@ -585,7 +586,7 @@ function AdminDashboard({ role, onClose }) {
                             >
                               Revogar
                             </button>
-                          ) : null}
+                          )}
                         </li>
                       ))
                     )}
