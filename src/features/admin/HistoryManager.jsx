@@ -258,8 +258,6 @@ function HistoryManager() {
           {items.map((item) => {
             const popups = Object.keys(item.recoverable_popups || {});
             const salas = popups.length ? [] : Object.keys(item.recoverable_rooms || {});
-            const secoes = listarSecoes(item.changed_sections);
-            const detalhes = resumirDetalhes(item.details);
             return (
               <li key={item.id} className="ifm-historico-item">
                 <div className="ifm-historico-topo">
