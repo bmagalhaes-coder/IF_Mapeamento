@@ -4,6 +4,7 @@ import PopupCreator from './PopupCreator';
 import PopupManager from './PopupManager';
 import ElementManager from './ElementManager';
 import FactoryReset from './FactoryReset';
+import HistoryManager from './HistoryManager';
 
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
@@ -35,7 +36,7 @@ function AdminDashboard({ role, onClose }) {
       const allowed = [
         'menu', 'rooms', 'room-create', 'popup-create', 'popup-edit',
         'corridors-edit', 'corridors-create', 'walls-edit', 'walls-create',
-        'factory-reset', 'users',
+        'factory-reset', 'users', 'history',
       ];
       return allowed.includes(saved) ? saved : 'menu';
     } catch {
@@ -281,6 +282,7 @@ function AdminDashboard({ role, onClose }) {
       return;
     }
 
+    if (index === 8) { setPendingFeature(''); setScreen('history'); return; }
     if (index === 4) { setPendingFeature(''); setScreen('corridors-edit'); return; }
     if (index === 5) { setPendingFeature(''); setScreen('corridors-create'); return; }
     if (index === 6) { setPendingFeature(''); setScreen('walls-edit'); return; }
@@ -350,7 +352,7 @@ function AdminDashboard({ role, onClose }) {
 
           <div className="ifm-topo-texto">
             <h2 id="ifm-admin-title">
-              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'room-create' ? 'Criar nova sala' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : screen === 'corridors-edit' ? 'Editar corredores' : screen === 'corridors-create' ? 'Criar corredor' : screen === 'walls-edit' ? 'Editar paredes' : screen === 'walls-create' ? 'Criar parede' : screen === 'factory-reset' ? 'Restaurar configurações de fábrica' : 'Área administrativa'}
+              {screen === 'rooms' ? 'Editar Salas Existentes' : screen === 'room-create' ? 'Criar nova sala' : screen === 'popup-create' ? 'Criar pop-up' : screen === 'popup-edit' ? 'Editar pop-up' : screen === 'corridors-edit' ? 'Editar corredores' : screen === 'corridors-create' ? 'Criar corredor' : screen === 'walls-edit' ? 'Editar paredes' : screen === 'walls-create' ? 'Criar parede' : screen === 'factory-reset' ? 'Restaurar configurações de fábrica' : screen === 'history' ? 'Histórico de atualizações' : 'Área administrativa'}
             </h2>
             {screen !== 'users' && screen !== 'popup-create' && !['corridors-edit', 'corridors-create', 'walls-edit', 'walls-create'].includes(screen) && (
               <div id="ifm-admin-sub">
@@ -450,6 +452,8 @@ function AdminDashboard({ role, onClose }) {
             <ElementManager type="parede" mode={screen === 'walls-create' ? 'create' : 'edit'}
               onDetailChange={setElementDetailOpen} backSignal={elementBackSignal} />
           )}
+
+          {screen === 'history' && <HistoryManager />}
 
           {screen === 'factory-reset' && role === 'admin' && (
             <FactoryReset role={role} />
