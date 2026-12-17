@@ -229,13 +229,48 @@ function montarResumoExclusao(item, snapshots) {
       entry?.popup === popupId &&
       !(afterElements[tipo] || []).some((candidate) => candidate?.id === entry?.id)
     );
+    const descreverElementoRemovido = (entry) => {
+      const campos = [];
+      const origem = entry?.posicao && typeof entry.posicao === 'object'
+        ? { ...entry, ...entry.posicao }
+        : entry || {};
+      const andar = origem.andar ?? origem.floor ?? origem.piso;
+      const popupNome = origem.popup ?? origem.popupId ?? origem.popUp ?? popupId;
+      const coordenadas = [
+        ['x', origem.x ?? origem.left],
+        ['y', origem.y ?? origem.top],
+        ['x inicial', origem.x1 ?? origem.startX],
+        ['y inicial', origem.y1 ?? origem.startY],
+        ['x final', origem.x2 ?? origem.endX],
+        ['y final', origem.y2 ?? origem.endY],
+        ['largura', origem.width ?? origem.largura],
+        ['altura', origem.height ?? origem.altura],
+      ].filter(([, value]) => value !== undefined && value !== null && value !== '')
+        .map(([label, value]) => `${label}: ${value}`);
+      if (coordenadas.length) campos.push('coordenadas: ' + coordenadas.join(', '));
+      if (andar) campos.push('andar: ' + nomeLegivel(andar));
+      if (popupNome) campos.push('pop-up: ' + nomeLegivel(popupNome));
+      const vertices = origem.points ?? origem.pontos ?? origem.vertices;
+      if (Array.isArray(vertices) && vertices.length) {
+        campos.push('pontos: ' + vertices.map((point) => {
+          if (Array.isArray(point)) return `(${point.join(', ')})`;
+          if (point && typeof point === 'object') {
+            const x = point.x ?? point.left ?? '?';
+            const y = point.y ?? point.top ?? '?';
+            return `(x: ${x}, y: ${y})`;
+          }
+          return String(point);
+        }).join('; '));
+      }
+      return campos.length ? ' — ' + campos.join(' — ') : ' — coordenadas e localização não registradas neste histórico';
+    };
     const corredores = removidos('corredor');
     const paredes = removidos('parede');
-    corredores.forEach((entry, index) => {
-      linhas.push('Exclusão do corredor ' + nomeElemento(entry, `Corredor ${index + 1}`) + '.');
+    corredores.forEach((entry) => {
+      linhas.push('Exclusão do corredor' + descreverElementoRemovido(entry) + '.');
     });
-    paredes.forEach((entry, index) => {
-      linhas.push('Exclusão da parede ' + nomeElemento(entry, `Parede ${index + 1}`) + '.');
+    paredes.forEach((entry) => {
+      linhas.push('Exclusão da parede' + descreverElementoRemovido(entry) + '.');
     });
 
     const posicoesSalas = [];
