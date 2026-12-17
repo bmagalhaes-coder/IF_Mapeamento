@@ -1264,13 +1264,79 @@
       localStorage.setItem(ELEMENTOS_CHAVE, JSON.stringify(elementos));
       let salas = {};
       try { salas = JSON.parse(localStorage.getItem('ifm-admin-room-overrides') || '{}') || {}; } catch (_) {}
+      let popupsExcluidos = {};
+      try { popupsExcluidos = JSON.parse(localStorage.getItem(IFM_POPUP_DELETED_KEY) || '{}') || {}; } catch (_) {}
+      const nomesForaDoPopup = new Set();
+      const adicionarNomes = lista => (lista || []).forEach(item => {
+        if (!item || item.cor === 'escura') return;
+        const chave = norm(item.pesquisa || item.nome);
+        if (chave) nomesForaDoPopup.add(chave);
+      });
+      adicionarNomes(D.salasTerreo);
+      adicionarNomes(D.salasPrimeiroAndar);
+      adicionarNomes(D.botoesPrimeiroAndar);
+      Object.keys(D.quadradinhosDosPopups || {}).forEach(outro => {
+        if (outro !== id && !popupsExcluidos[outro]) adicionarNomes(D.quadradinhosDosPopups[outro]);
+      });
+      Object.keys(D.botoesDosPopups || {}).forEach(outro => {
+        if (outro !== id && !popupsExcluidos[outro]) adicionarNomes(D.botoesDosPopups[outro]);
+      });
+      const posicoesVazias = Object.fromEntries(ORDEM_CATS.map(cat => [cat, []]));
       Object.keys(salas).forEach(chave => {
         const sala = salas[chave];
-        if (!sala || !sala.posicoes) return;
-        Object.keys(sala.posicoes).forEach(tipo => {
-          if (!Array.isArray(sala.posicoes[tipo])) return;
-          sala.posicoes[tipo] = sala.posicoes[tipo].filter(posicao => !posicao || posicao.popup !== id);
+        if (!sala || sala._deleted) return;
+        const posicoes = Object.assign({}, sala.posicoes || {});
+        let tinhaNestePopup = false;
+        ORDEM_CATS.forEach(tipo => {
+          const lista = Array.isArray(posicoes[tipo]) ? posicoes[tipo] : [];
+          const restantes = lista.filter(posicao => !posicao || posicao.popup !== id);
+          if (restantes.length !== lista.length) tinhaNestePopup = true;
+          posicoes[tipo] = restantes;
         });
+        if (!tinhaNestePopup) return;
+        const temOutraPosicao = Object.values(posicoes).some(lista => Array.isArray(lista) && lista.length);
+        const apareceFora = nomesForaDoPopup.has(norm(sala.nome || chave));
+        if (!temOutraPosicao && !apareceFora) {
+          salas[chave] = {
+            nome: sala.nome || chave,
+            _deleted: true,
+            ...(sala._renamedFrom ? { _renamedFrom: sala._renamedFrom } : {}),
+            posicoes: JSON.parse(JSON.stringify(posicoesVazias)),
+          };
+        } else {
+          salas[chave] = Object.assign({}, sala, { posicoes });
+        }
+      });
+
+      // Também oculta da pesquisa as salas do arquivo-base que existiam
+      // exclusivamente neste pop-up. O histórico guarda o snapshot completo.
+      const itensDestePopup = [
+        ...(D.quadradinhosDosPopups && D.quadradinhosDosPopups[id] || []),
+        ...(D.botoesDosPopups && D.botoesDosPopups[id] || []),
+      ];
+      const nomesDestePopup = new Map();
+      itensDestePopup.forEach(item => {
+        const nomeSala = item && (item.pesquisa || item.nome);
+        const chave = norm(nomeSala);
+        if (chave && !nomesDestePopup.has(chave)) nomesDestePopup.set(chave, nomeSala);
+      });
+      nomesDestePopup.forEach((nomeSala, chave) => {
+        if (nomesForaDoPopup.has(chave)) return;
+        const chaveExistente = Object.keys(salas).find(key => norm(key) === chave);
+        const nomeOficial = (D.listaPesquisa || []).find(nomeItem => norm(nomeItem) === chave)
+          || Object.keys(D.dadosSalas || {}).find(nomeItem => norm(nomeItem) === chave)
+          || nomeSala;
+        const roomKey = chaveExistente || nomeOficial;
+        const sala = salas[roomKey] || {};
+        if (sala._deleted) return;
+        const temOutraPosicao = Object.values(sala.posicoes || {}).some(lista => Array.isArray(lista) && lista.length);
+        if (temOutraPosicao) return;
+        salas[roomKey] = {
+          nome: sala.nome || roomKey,
+          _deleted: true,
+          ...(sala._renamedFrom ? { _renamedFrom: sala._renamedFrom } : {}),
+          posicoes: JSON.parse(JSON.stringify(posicoesVazias)),
+        };
       });
       localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(salas));
       window.dispatchEvent(new CustomEvent('ifm:dynamic-popups-updated'));
