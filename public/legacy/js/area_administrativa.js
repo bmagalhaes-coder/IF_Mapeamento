@@ -937,7 +937,7 @@
           acoes.appendChild(recuperar); li.appendChild(acoes);
         });
         const recuperaveis = item.recoverable_rooms && typeof item.recoverable_rooms === 'object' ? Object.keys(item.recoverable_rooms) : [];
-        recuperaveis.forEach(chaveSala => {
+        if (!recuperaveisPopups.length) recuperaveis.forEach(chaveSala => {
           const acoes = document.createElement('div'); acoes.className = 'ifm-popup-acoes';
           const recuperar = document.createElement('button'); recuperar.type = 'button'; recuperar.className = 'ifm-btn ifm-neutro ifm-mini'; recuperar.textContent = 'Recuperar sala';
           recuperar.addEventListener('click', async () => {
