@@ -461,6 +461,10 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
                       lista={[]}
                       indice={-1}
                       nomeSala=""
+                      proporcaoPersonalizada={[
+                        Math.max(1, (Number(largura) || 320) - 28),
+                        Math.max(1, (Number(altura) || 320) - 28),
+                      ]}
                     />
                   );
                 })()}
