@@ -4,7 +4,13 @@ import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import AdminDashboard from '../admin/AdminDashboard';
 
 function AdminAccess() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(() => {
+    try {
+      return sessionStorage.getItem('ifm-admin-panel-open') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [isRoomHighlighted, setIsRoomHighlighted] = useState(false);
   const [isIntroVisible, setIsIntroVisible] = useState(true);
   // Só libera o botão depois do aviso explícito de que a tela de abertura terminou.
@@ -15,6 +21,18 @@ function AdminAccess() {
   const [authStatus, setAuthStatus] = useState('loading');
   const [role, setRole] = useState(null);
   const [error, setError] = useState('');
+
+  // Preserva a abertura do painel se o navegador suspender ou recarregar
+  // a página ao alternar entre abas. O estado é limitado à sessão da aba.
+  useEffect(() => {
+    try {
+      if (isOpen) sessionStorage.setItem('ifm-admin-panel-open', 'true');
+      else {
+        sessionStorage.removeItem('ifm-admin-panel-open');
+        sessionStorage.removeItem('ifm-admin-dashboard-screen');
+      }
+    } catch { /* O painel continua funcionando sem armazenamento de sessão. */ }
+  }, [isOpen]);
 
   // Mantém o tema do painel de autenticação alinhado ao botão de modo escuro
   // que existe dentro do mapa legado.
