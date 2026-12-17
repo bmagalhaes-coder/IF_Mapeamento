@@ -208,15 +208,25 @@ function montarResumoExclusao(item, snapshots) {
   const nomeElemento = (entry, fallback) =>
     entry?.nome || entry?.name || entry?.titulo || entry?.label || entry?.id || fallback;
 
+  const valorCampo = (objeto, ...chaves) => {
+    for (const chave of chaves) {
+      const valor = objeto?.[chave];
+      if (valor !== undefined && valor !== null && valor !== '') return valor;
+    }
+    return null;
+  };
   const descreverPosicao = (position, categoria, indice) => {
     const popup = position?.popup ? nomeLegivel(position.popup) : 'mapa sem pop-up identificado';
     const identificador = position?.id || position?.elementId || position?.quadradinho || position?.botao;
-    const coordenadas = [
-      position?.x != null ? `x: ${position.x}` : '',
-      position?.y != null ? `y: ${position.y}` : '',
-      position?.andar ? `andar: ${nomeLegivel(position.andar)}` : '',
-    ].filter(Boolean);
-    return `${nomeLegivel(categoria)} — ${popup}${identificador ? ` — elemento: ${identificador}` : ''}${coordenadas.length ? ` — ${coordenadas.join(', ')}` : ''} (posição ${indice + 1})`;
+    const campos = [
+      ['X', valorCampo(position, 'x', 'left')],
+      ['Y', valorCampo(position, 'y', 'top')],
+      ['largura', valorCampo(position, 'w', 'width', 'largura')],
+      ['altura', valorCampo(position, 'h', 'height', 'altura')],
+      ['andar', valorCampo(position, 'andar', 'floor', 'piso')],
+    ].filter(([, valor]) => valor !== null)
+      .map(([rotulo, valor]) => `${rotulo}: ${rotulo === 'andar' ? nomeLegivel(valor) : valor}`);
+    return `${nomeLegivel(categoria)} — ${popup}${identificador ? ` — elemento: ${identificador}` : ''} — ${campos.length ? campos.join(', ') : 'coordenadas e dimensões não registradas'} (posição ${indice + 1})`;
   };
 
   popupIds.forEach((popupId) => {
@@ -224,6 +234,25 @@ function montarResumoExclusao(item, snapshots) {
     const popup = registro.popup || (beforeElements.popup || []).find((entry) => entry?.id === popupId);
     const nome = nomeLegivel(popup?.nome || popup?.name || popupId);
     linhas.push('Pop-up excluído: ' + nome + '.');
+
+    // Registra a geometria do botão invisível e da janela usando o snapshot
+    // anterior à exclusão, inclusive para pop-ups originais sem cadastro próprio.
+    const trigger = before['ifm-admin-popup-triggers']?.[popupId] || {};
+    const escala = before['ifm-admin-popup-scales']?.[popupId] || {};
+    const dadosBotao = popup || trigger;
+    const botaoCampos = [
+      ['X', valorCampo(dadosBotao, 'x')],
+      ['Y', valorCampo(dadosBotao, 'y')],
+      ['largura', valorCampo(dadosBotao, 'botaoLargura', 'w')],
+      ['altura', valorCampo(dadosBotao, 'botaoAltura', 'h')],
+      ['andar', valorCampo(dadosBotao, 'andar', 'floor', 'piso')],
+    ].filter(([, valor]) => valor !== null)
+      .map(([rotulo, valor]) => `${rotulo}: ${rotulo === 'andar' ? nomeLegivel(valor) : valor}`);
+    linhas.push('Botão invisível: ' + (botaoCampos.length ? botaoCampos.join(', ') : 'coordenadas e dimensões não registradas no histórico') + '.');
+
+    const larguraJanela = valorCampo(escala, 'widthPx', 'width', 'largura') ?? valorCampo(popup, 'largura', 'width');
+    const alturaJanela = valorCampo(escala, 'heightPx', 'height', 'altura') ?? valorCampo(popup, 'altura', 'height');
+    linhas.push(`Janela do pop-up: largura: ${larguraJanela ?? 'não registrada'} px; altura: ${alturaJanela ?? 'não registrada'} px.`);
 
     const removidos = (tipo) => (beforeElements[tipo] || []).filter((entry) =>
       entry?.popup === popupId &&
@@ -237,14 +266,14 @@ function montarResumoExclusao(item, snapshots) {
       const andar = origem.andar ?? origem.floor ?? origem.piso;
       const popupNome = origem.popup ?? origem.popupId ?? origem.popUp ?? popupId;
       const coordenadas = [
-        ['x', origem.x ?? origem.left],
-        ['y', origem.y ?? origem.top],
+        ['X', origem.x ?? origem.left],
+        ['Y', origem.y ?? origem.top],
+        ['largura', origem.w ?? origem.width ?? origem.largura],
+        ['altura', origem.h ?? origem.height ?? origem.altura],
         ['x inicial', origem.x1 ?? origem.startX],
         ['y inicial', origem.y1 ?? origem.startY],
         ['x final', origem.x2 ?? origem.endX],
         ['y final', origem.y2 ?? origem.endY],
-        ['largura', origem.width ?? origem.largura],
-        ['altura', origem.height ?? origem.altura],
       ].filter(([, value]) => value !== undefined && value !== null && value !== '')
         .map(([label, value]) => `${label}: ${value}`);
       if (coordenadas.length) campos.push('coordenadas: ' + coordenadas.join(', '));
