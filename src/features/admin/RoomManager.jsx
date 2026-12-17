@@ -1124,7 +1124,13 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
     if (!window.confirm(`Deletar a sala “${nome}” removerá seu cadastro, todos os quadradinhos e botões associados em todos os mapas e pop-ups. A exclusão será registrada no histórico e poderá ser restaurada enquanto estiver entre os 100 registros mais recentes. Deseja continuar?`)) return;
     try {
       const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
-      overrides[nome] = { ...(overrides[nome] || {}), nome, _deleted: true, posicoes: Object.fromEntries(ORDEM.map(cat => [cat, []])) };
+      const registroAnterior = overrides[nome] || {};
+      overrides[nome] = {
+        nome,
+        _deleted: true,
+        ...(registroAnterior._renamedFrom ? { _renamedFrom: registroAnterior._renamedFrom } : {}),
+        posicoes: Object.fromEntries(ORDEM.map(cat => [cat, []])),
+      };
       localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(overrides));
       await saveCurrentMapState(`Exclusão da sala ${nome}`);
       const iframe = document.getElementById('legacy-site-frame');
