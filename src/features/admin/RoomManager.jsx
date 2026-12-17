@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { saveCurrentMapState } from '../../services/siteStateService';
 
 const CATEGORIAS = {
   terreoSq: {
@@ -1047,11 +1048,11 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
     window.alert(`O ${descricao} foi removido da edição. Para aplicar a remoção ao mapa, clique em Salvar alterações.`);
   }
 
-  function salvarSala() {
+  async function salvarSala() {
     if (!modelo || !salaSelecionada) return;
     const nomeNovo = String(modelo.nome || '').replace(/\s+/g, ' ').trim();
     if (!nomeNovo) { window.alert('Informe o nome da sala antes de salvar.'); return; }
-    if (!window.confirm('Salvar aplicará os dados, horários e posições desta sala ao mapa e à pesquisa pública somente neste dispositivo. Nenhuma informação será enviada ao Supabase. Deseja continuar?')) return;
+    if (!window.confirm('Salvar aplicará os dados, horários e posições desta sala ao mapa e à pesquisa pública para todos os visitantes. A alteração será registrada no Supabase e no histórico. Deseja continuar?')) return;
     const chaveOriginal = salaSelecionada.nome;
     const chaveNova = nomeNovo;
     if ((criandoNova || chaveNova !== chaveOriginal) && salas.some(s => normalizar(s.nome) === normalizar(chaveNova))) {
@@ -1081,6 +1082,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
         posicoes: structuredClone(modelo.geo),
       };
       localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(overrides));
+      await saveCurrentMapState(criandoNova ? `Criação da sala ${chaveNova}` : `Edição da sala ${chaveNova}`);
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) {
         const win = iframe.contentWindow;
@@ -1091,7 +1093,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       setSalaSelecionada(atualizado);
       setCriandoNova(false);
       setModeloOriginal(structuredClone(modelo));
-      setMensagemAcao(criandoNova ? 'Nova sala cadastrada neste dispositivo. Adicione os quadradinhos e botões na posição do mapa e salve novamente para posicioná-la.' : 'Alterações salvas neste dispositivo e aplicadas ao mapa. Elas não foram enviadas ao Supabase.');
+      setMensagemAcao(criandoNova ? 'Nova sala cadastrada e salva no Supabase. Adicione os quadradinhos e botões na posição do mapa e salve novamente para posicioná-la.' : 'Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
       setSalas((atuais) => {
         const atualizadas = atuais.map((s) => s.nome === chaveOriginal ? { ...s, nome: chaveNova, dados: overrides[chaveNova] } : s);
         if (criandoNova && !atualizadas.some((s) => normalizar(s.nome) === normalizar(chaveNova))) {
@@ -1101,7 +1103,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       });
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       onDirtyChange?.(false);
-      window.alert(criandoNova ? 'Sala cadastrada neste dispositivo. Para fazê-la aparecer no mapa, adicione seus quadradinhos ou botões na seção Posição no mapa e salve novamente.' : 'Alterações salvas neste dispositivo e aplicadas ao mapa. Nenhum dado foi enviado ao Supabase.');
+      window.alert(criandoNova ? 'Sala cadastrada e salva no Supabase. Para fazê-la aparecer no mapa, adicione seus quadradinhos ou botões na seção Posição no mapa e salve novamente.' : 'Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
     } catch (error) {
       window.alert(`Não foi possível salvar as alterações neste dispositivo: ${error.message || String(error)}`);
     }
@@ -1116,14 +1118,15 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
     window.alert('Os campos da sala foram redefinidos. Ainda é necessário salvar se quiser aplicar essa versão ao mapa.');
   }
 
-  function deletarSala() {
+  async function deletarSala() {
     if (!salaSelecionada) return;
     const nome = salaSelecionada.nome;
-    if (!window.confirm(`Deletar a sala “${nome}” removerá seu cadastro, quadradinhos e botões associados dos mapas e da pesquisa pública neste dispositivo. Essa ação não altera o Supabase. Deseja continuar?`)) return;
+    if (!window.confirm(`Deletar a sala “${nome}” removerá seu cadastro, todos os quadradinhos e botões associados em todos os mapas e pop-ups. A exclusão será registrada no histórico e poderá ser restaurada enquanto estiver entre os 100 registros mais recentes. Deseja continuar?`)) return;
     try {
       const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
       overrides[nome] = { ...(overrides[nome] || {}), nome, _deleted: true, posicoes: Object.fromEntries(ORDEM.map(cat => [cat, []])) };
       localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(overrides));
+      await saveCurrentMapState(`Exclusão da sala ${nome}`);
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) {
         const win = iframe.contentWindow;
@@ -1137,7 +1140,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       setModeloOriginal(null);
       onDirtyChange?.(false);
       onDetailChange?.(false);
-      window.alert(`A sala “${nome}” foi removida dos mapas e da pesquisa pública neste dispositivo. O Supabase não foi alterado.`);
+      window.alert(`A sala “${nome}” foi removida de todos os mapas e pop-ups e a exclusão foi salva no Supabase. Ela poderá ser restaurada pelo histórico enquanto estiver entre os 100 registros mais recentes.`);
     } catch (error) {
       window.alert(`Não foi possível deletar a sala: ${error.message || String(error)}`);
     }
