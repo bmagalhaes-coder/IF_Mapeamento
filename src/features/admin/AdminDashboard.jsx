@@ -447,8 +447,9 @@ function AdminDashboard({ role, onClose }) {
           {screen === 'users' && (
             <section id="ifm-users-screen">
               <p className="ifm-dica">
-                Autorize servidores a entrar na área administrativa usando
-                seus respectivos e-mails acadêmicos.
+                {role === 'admin'
+                  ? 'Autorize servidores a entrar na área administrativa usando seus respectivos e-mails acadêmicos.'
+                  : 'Consulte os e-mails autorizados e seus respectivos perfis. Somente administradores podem adicionar ou revogar acessos.'}
               </p>
 
               <div className="ifm-perfis-info">
