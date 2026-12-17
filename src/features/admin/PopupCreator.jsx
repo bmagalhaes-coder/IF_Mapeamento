@@ -217,7 +217,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
     setErro(houveErro);
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     if (!['admin', 'editor'].includes(role)) {
