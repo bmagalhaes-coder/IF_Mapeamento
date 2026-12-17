@@ -385,7 +385,7 @@ function AdminDashboard({ role, onClose }) {
               <div className="ifm-escolhas">
                 {menuItems.map(([title, description], index) => {
                   const restricted = index === 9 || index === 10;
-                  const unavailable = ![0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11].includes(index);
+                  const unavailable = ![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(index);
 
                   return (
                     <button
