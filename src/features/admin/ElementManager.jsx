@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { saveCurrentMapState } from '../../services/siteStateService';
+import { MiniMap } from './RoomManager';
 
 const KEY = 'ifm-admin-map-elements';
 const EMPTY = { corredor: [], parede: [], popup: [] };
@@ -328,6 +329,17 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
   }, [model, noun]);
 
   if (model) {
+    const previewItem = {
+      ...model,
+      x: Number(model.x) || 0,
+      y: Number(model.y) || 0,
+      w: model.direcao === 'h'
+        ? Number(model.comprimento) || 0
+        : (isCorridor ? Number(model.espessura) || 1.2 : 0),
+      h: model.direcao === 'v'
+        ? Number(model.comprimento) || 0
+        : (isCorridor ? Number(model.espessura) || 1.2 : 0),
+    };
     return (
       <section aria-label={`Formulário de ${noun}`}>
         <p className="ifm-dica ifm-element-editor-note">
@@ -336,57 +348,14 @@ function ElementManager({ type, mode, backSignal = 0, onDetailChange }) {
         </p>
         <form onSubmit={save}>
           <div className="ifm-geo-corpo">
-            <div className="ifm-prev-caixa">
-              <div className={`ifm-element-map-preview ${model.andar === 'terreo' && !model.popup ? 'ifm-element-map-preview--terreo' : ''}`} style={{ aspectRatio: model.popup ? '1 / 1' : model.andar === 'primeiro' ? (window.matchMedia('(min-width: 780px)').matches ? '6000 / 3375' : '3375 / 6000') : '2047 / 2400' }}>
-                <iframe key={`${model.andar}-${model.popup || 'mapa'}`}
-                  title={model.popup ? `Janela do pop-up ${popupLabel(model.popup)}` : `Mini mapa do ${model.andar === 'primeiro' ? 'primeiro andar' : 'térreo'}`}
-                  src={model.andar === 'primeiro' ? '/legacy/primeiro_andar.html' : '/legacy/index.html'}
-                  onLoad={(event) => {
-                    prepararMiniMapa(event.currentTarget, type, selected, model);
-                    if (model.popup) {
-                      try {
-                        const documento = event.currentTarget.contentDocument;
-                        const gatilhoOriginal = [...documento.querySelectorAll('[data-popup-image]')]
-                          .find((item) => item.dataset.popupImage === model.popup);
-                        if (gatilhoOriginal) {
-                          gatilhoOriginal.click();
-                        } else {
-                          const state = readSaved();
-                          const popup = (state.popup || []).find((item) => item?.id === model.popup && !item._deleted);
-                          const nomePopup = popup?.nome || '';
-                          const gatilhoDinamico = [...documento.querySelectorAll('.ifm-dynamic-popup-trigger')]
-                            .find((item) => item.textContent.trim() === nomePopup);
-                          gatilhoDinamico?.click();
-                        }
-                      } catch (error) {
-                        console.warn('Não foi possível abrir a prévia do pop-up selecionado:', error);
-                      }
-                    }
-                    setPreviewLoaded(true);
-                  }}
-                  style={{ visibility: previewLoaded ? 'visible' : 'hidden' }}
-                  tabIndex={-1} aria-hidden="true" />
-                {(!selected || selected.popup) && <i className={isCorridor ? 'ifm-element-highlight-corredor' : 'ifm-element-highlight-parede'} style={{
-                  left: `${Number(model.x) || 0}%`, top: `${Number(model.y) || 0}%`,
-                  width: model.direcao === 'h'
-                    ? `${Math.max(.25, Number(model.comprimento) || 1)}%`
-                    : (isCorridor ? `${Math.max(.25, Number(model.espessura) || 1)}%` : '0'),
-                  height: model.direcao === 'h'
-                    ? (isCorridor ? `${Math.max(.25, Number(model.espessura) || 1)}%` : '0')
-                    : `${Math.max(.25, Number(model.comprimento) || 1)}%`,
-                  ...(isCorridor ? {} : {
-                    background: 'transparent',
-                    border: 0,
-                    borderTop: model.direcao === 'h' ? '1px solid #1f7a3a' : 0,
-                    borderLeft: model.direcao === 'v' ? '1px solid #1f7a3a' : 0,
-                    minWidth: 0,
-                    minHeight: 0,
-                    transform: 'none',
-                  }),
-                }} />}
-                {(model.popup || model.andar === 'primeiro') && <span className="ifm-element-preview-label">{model.popup ? `Pop-up: ${popupLabel(model.popup)}` : '1º andar'}</span>}
-              </div>
-            </div>
+            <MiniMap
+              source={source}
+              categoria={isCorridor ? 'elementCorridor' : 'elementWall'}
+              item={previewItem}
+              lista={[previewItem]}
+              indice={0}
+              nomeSala={model.nome}
+            />
             <div className="ifm-geo-campos">
               <fieldset className="ifm-bloco">
                 <legend>Identificação e posição</legend>
