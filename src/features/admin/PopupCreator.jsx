@@ -308,11 +308,11 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
               return (
                 <MiniMap
                   source={source}
-                  categoria={andar === 'primeiro' ? 'primSq' : 'terreoSq'}
+                  categoria={andar === 'primeiro' ? 'popupTriggerPrimeiro' : 'popupTriggerTerreo'}
                   item={alvo}
                   lista={[alvo]}
                   indice={0}
-                  nomeSala={nome || 'Botão do pop-up'}
+                  nomeSala=""
                 />
               );
             })()}
@@ -465,6 +465,8 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
                         Math.max(1, (Number(largura) || 320) - 28),
                         Math.max(1, (Number(altura) || 320) - 28),
                       ]}
+                      maxLarguraPersonalizada={220}
+                      alturaMaximaPersonalizada={180}
                     />
                   );
                 })()}
