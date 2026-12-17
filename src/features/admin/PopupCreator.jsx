@@ -129,6 +129,39 @@ function prepararDocumentoPrevia(iframe) {
 }
 
 
+function atualizarDestaqueBotao(iframe, x, y, largura, altura) {
+  try {
+    const documento = iframe?.contentDocument;
+    const mapa = documento?.querySelector('.mapa-wrapper');
+    if (!mapa) return;
+    if (getComputedStyle(mapa).position === 'static') mapa.style.position = 'relative';
+    let destaque = mapa.querySelector('.ifm-popup-trigger-highlight');
+    if (!destaque) {
+      destaque = documento.createElement('i');
+      destaque.className = 'ifm-popup-trigger-highlight';
+      destaque.setAttribute('aria-hidden', 'true');
+      Object.assign(destaque.style, {
+        position: 'absolute',
+        zIndex: '999',
+        display: 'block',
+        pointerEvents: 'none',
+        boxSizing: 'border-box',
+        border: '0',
+        borderRadius: '3px',
+        background: 'rgba(50, 205, 50, 0.34)',
+        transform: 'translate(-50%, -50%)',
+      });
+      mapa.appendChild(destaque);
+    }
+    destaque.style.left = `${Number(x) || 0}%`;
+    destaque.style.top = `${Number(y) || 0}%`;
+    destaque.style.width = `${Math.max(0.1, Number(largura) || 0.1)}%`;
+    destaque.style.height = `${Math.max(0.1, Number(altura) || 0.1)}%`;
+  } catch (error) {
+    console.warn('Não foi possível posicionar o destaque do botão invisível:', error);
+  }
+}
+
 function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDraftChange = null, onReset = null, onDelete = null, resetSignal = 0 }) {
   const [nome, setNome] = useState(initialData?.nome || '');
   const [andar, setAndar] = useState(initialData?.andar || 'terreo');
@@ -147,6 +180,12 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   const [salvando, setSalvando] = useState(false);
   const [previaCarregada, setPreviaCarregada] = useState(false);
   const [conteudoJanela, setConteudoJanela] = useState({ salas: [], botoes: [], corredores: [], paredes: [] });
+
+  useEffect(() => {
+    if (!previaCarregada) return;
+    const iframe = document.querySelector('.ifm-popup-create-map iframe');
+    atualizarDestaqueBotao(iframe, x, y, botaoLargura, botaoAltura);
+  }, [previaCarregada, x, y, botaoLargura, botaoAltura]);
 
   useEffect(() => {
     if (!onDraftChange) return;
@@ -435,6 +474,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
               style={{ visibility: previaCarregada ? 'visible' : 'hidden' }}
               onLoad={(event) => {
                 prepararDocumentoPrevia(event.currentTarget);
+                atualizarDestaqueBotao(event.currentTarget, x, y, botaoLargura, botaoAltura);
                 try {
                   const source = event.currentTarget.contentWindow?.IFMAdminSource || {};
                   const id = initialData?.id;
@@ -491,22 +531,6 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
               aria-hidden="true"
             />
 
-            <i
-              aria-hidden="true"
-              style={{
-                left: `${x}%`,
-                top: `${y}%`,
-                width: `${botaoLargura}%`,
-                height: `${botaoAltura}%`,
-                minWidth: 3,
-                minHeight: 3,
-                borderRadius: 3,
-                background: 'rgba(50, 205, 50, 0.16)',
-                border: '1.5px solid rgba(31, 122, 58, 0.42)',
-                boxSizing: 'border-box',
-                transform: 'translate(-50%, -50%)',
-              }}
-            />
           </div>
           <p className="ifm-dica">X e Y indicam o centro da área clicável. A área verde é invisível para quem visita o mapa; ela serve apenas como botão de abertura.</p>
 
