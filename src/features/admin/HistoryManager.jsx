@@ -9,16 +9,68 @@ function formatarData(value) {
   if (!value) return 'Data não informada';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Data não informada';
-  return new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(date);
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(date);
 }
 
 function rotuloAcao(action) {
   if (action === 'factory_reset') return 'Restauração de fábrica';
   if (action === 'restore') return 'Restauração pelo histórico';
   return 'Alteração do mapa';
+}
+
+const ROTULOS_SECOES = {
+  'ifm-admin-room-overrides': 'Dados e posições das salas',
+  'ifm-admin-map-elements': 'Corredores, paredes e pop-ups',
+  'ifm-admin-popup-scales': 'Tamanho das janelas dos pop-ups',
+  'ifm-admin-popup-triggers': 'Botões de abertura dos pop-ups',
+  'ifm-admin-popup-deleted': 'Pop-ups removidos',
+  rooms: 'Salas', room: 'Sala', corridors: 'Corredores', corridor: 'Corredor',
+  walls: 'Paredes', wall: 'Parede', popups: 'Pop-ups', popup: 'Pop-up',
+};
+
+function limparCaminhoExibido(value) {
+  return String(value ?? '').replace(/imagens\//gi, '').trim();
+}
+
+function rotuloSecao(value) {
+  const texto = limparCaminhoExibido(value);
+  return ROTULOS_SECOES[texto] || texto.replace(/[_-]+/g, ' ');
+}
+
+function listarSecoes(value) {
+  if (Array.isArray(value)) return value.map(rotuloSecao).filter(Boolean);
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed.map(rotuloSecao).filter(Boolean);
+      if (parsed && typeof parsed === 'object') return Object.keys(parsed).map(rotuloSecao);
+    } catch {
+      return value.split(/[,;]+/).map(rotuloSecao).filter(Boolean);
+    }
+  }
+  if (value && typeof value === 'object') return Object.keys(value).map(rotuloSecao);
+  return [];
+}
+
+function resumirDetalhes(value) {
+  if (value == null || value === '') return [];
+  if (Array.isArray(value)) return value.flatMap((item) => resumirDetalhes(item));
+  if (typeof value !== 'object') {
+    const texto = limparCaminhoExibido(value);
+    return texto ? [texto] : [];
+  }
+  const ignorar = new Set(['before_state', 'after_state', 'before', 'after', 'state']);
+  return Object.entries(value)
+    .filter(([key, item]) => !ignorar.has(key) && item != null && item !== '')
+    .flatMap(([key, item]) => {
+      const label = rotuloSecao(key);
+      if (Array.isArray(item) && item.length === 0) return [];
+      if (typeof item === 'object') {
+        const nested = resumirDetalhes(item);
+        return nested.length ? [`${label}: ${nested.join('; ')}`] : [];
+      }
+      return [`${label}: ${limparCaminhoExibido(item)}`];
+    });
 }
 
 function HistoryManager() {
@@ -42,9 +94,7 @@ function HistoryManager() {
     }
   }
 
-  useEffect(() => {
-    carregar();
-  }, []);
+  useEffect(() => { carregar(); }, []);
 
   async function recuperarSala(item, nome) {
     const chave = `${item.id}:sala:${nome}`;
@@ -58,9 +108,7 @@ function HistoryManager() {
     } catch (err) {
       setMessage(`Não foi possível restaurar a sala: ${err.message || String(err)}`);
       setError(true);
-    } finally {
-      setBusy('');
-    }
+    } finally { setBusy(''); }
   }
 
   async function recuperarPopup(item, id, nomePopup = id) {
@@ -75,15 +123,13 @@ function HistoryManager() {
     } catch (err) {
       setMessage(`Não foi possível restaurar o pop-up: ${err.message || String(err)}`);
       setError(true);
-    } finally {
-      setBusy('');
-    }
+    } finally { setBusy(''); }
   }
 
   return (
-    <section aria-label="Histórico de atualizações">
+    <section id="ifm-history-screen" aria-label="Histórico de atualizações">
       <p className="ifm-dica">
-        O histórico mantém as 100 alterações mais recentes. Exclusões de salas e pop-ups podem ser restauradas enquanto seus registros permanecerem nessa lista. Ao ultrapassar o limite, os registros mais antigos deixam de ser recuperáveis.
+        O histórico mantém as 100 alterações mais recentes. Exclusões de salas e pop-ups podem ser restauradas enquanto seus registros permanecerem nessa lista.
       </p>
 
       {message && (
@@ -92,43 +138,47 @@ function HistoryManager() {
         </div>
       )}
 
-      <div className="ifm-rodape-botoes" style={{ marginBottom: 12 }}>
-        <button type="button" className="ifm-btn ifm-neutro" onClick={carregar} disabled={loading || Boolean(busy)}>
-          Atualizar histórico
-        </button>
-      </div>
-
       {loading ? (
-        <p className="ifm-dica">Carregando histórico do Supabase…</p>
+        <p className="ifm-vazio">Carregando histórico…</p>
       ) : items.length === 0 ? (
-        <p className="ifm-dica">Nenhuma alteração registrada ainda.</p>
+        <p className="ifm-vazio">Nenhuma atualização registrada ainda.</p>
       ) : (
-        <ol className="ifm-historico-lista">
+        <ul id="ifm-history-list" className="ifm-acesso-lista">
           {items.map((item) => {
             const popups = Object.keys(item.recoverable_popups || {});
             const salas = popups.length ? [] : Object.keys(item.recoverable_rooms || {});
+            const secoes = listarSecoes(item.changed_sections);
+            const detalhes = resumirDetalhes(item.details);
             return (
-              <li key={item.id} className="ifm-bloco" style={{ marginBottom: 12 }}>
-                <div className="ifm-historico-cabecalho">
-                  <strong>{item.description || rotuloAcao(item.action)}</strong>
-                  <span>{formatarData(item.created_at)}</span>
+              <li key={item.id} className="ifm-historico-item">
+                <div className="ifm-historico-topo">
+                  <span className="ifm-historico-acao">
+                    {limparCaminhoExibido(item.description || rotuloAcao(item.action))}
+                  </span>
+                  <time className="ifm-historico-data" dateTime={item.created_at || undefined}>
+                    {formatarData(item.created_at)}
+                  </time>
                 </div>
-                <p className="ifm-dica">
-                  {rotuloAcao(item.action)} · revisão {item.revision}
-                  {item.actor_email ? ` · ${item.actor_email}` : ''}
-                </p>
+                <span className="ifm-historico-email">
+                  {item.actor_email || 'E-mail não registrado neste histórico'}
+                  {item.revision != null ? ` · Revisão ${item.revision}` : ''}
+                </span>
+
+                {(secoes.length > 0 || detalhes.length > 0) && (
+                  <details className="ifm-history-details">
+                    <summary>Ver detalhes ({secoes.length + detalhes.length})</summary>
+                    <ul className="ifm-historico-detalhes">
+                      {secoes.map((secao, index) => <li key={`secao-${index}`}>{secao}</li>)}
+                      {detalhes.map((detalhe, index) => <li key={`detalhe-${index}`}>{detalhe}</li>)}
+                    </ul>
+                  </details>
+                )}
 
                 {salas.length > 0 && (
-                  <div className="ifm-historico-recuperacao">
-                    <strong>Salas removidas</strong>
+                  <div className="ifm-popup-acoes">
                     {salas.map((nome) => (
-                      <button
-                        key={nome}
-                        type="button"
-                        className="ifm-btn ifm-neutro"
-                        disabled={Boolean(busy)}
-                        onClick={() => recuperarSala(item, nome)}
-                      >
+                      <button key={nome} type="button" className="ifm-btn ifm-neutro ifm-mini"
+                        disabled={Boolean(busy)} onClick={() => recuperarSala(item, nome)}>
                         {busy === `${item.id}:sala:${nome}` ? 'Restaurando…' : `Restaurar sala: ${nome}`}
                       </button>
                     ))}
@@ -136,17 +186,12 @@ function HistoryManager() {
                 )}
 
                 {popups.length > 0 && (
-                  <div className="ifm-historico-recuperacao">
-                    <strong>Pop-ups removidos</strong>
+                  <div className="ifm-popup-acoes">
                     {popups.map((id) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className="ifm-btn ifm-neutro"
+                      <button key={id} type="button" className="ifm-btn ifm-neutro ifm-mini"
                         disabled={Boolean(busy)}
-                        onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}
-                      >
-                        {busy === `${item.id}:popup:${id}` ? 'Restaurando…' : `Restaurar pop-up: ${item.recoverable_popups?.[id]?.popup?.nome || id}`}
+                        onClick={() => recuperarPopup(item, id, item.recoverable_popups?.[id]?.popup?.nome || id)}>
+                        {busy === `${item.id}:popup:${id}` ? 'Restaurando…' : `Restaurar pop-up: ${limparCaminhoExibido(item.recoverable_popups?.[id]?.popup?.nome || id)}`}
                       </button>
                     ))}
                   </div>
@@ -154,8 +199,14 @@ function HistoryManager() {
               </li>
             );
           })}
-        </ol>
+        </ul>
       )}
+
+      <div className="ifm-popup-acoes ifm-history-actions">
+        <button type="button" className="ifm-btn ifm-neutro" onClick={carregar} disabled={loading || Boolean(busy)}>
+          Atualizar histórico
+        </button>
+      </div>
     </section>
   );
 }
