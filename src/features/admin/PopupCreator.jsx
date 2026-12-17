@@ -41,7 +41,6 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState(false);
   const [salvando, setSalvando] = useState(false);
-  const [conteudoJanela, setConteudoJanela] = useState({ salas: [], botoes: [], corredores: [], paredes: [] });
 
   useEffect(() => {
     if (!onDraftChange) return;
@@ -449,22 +448,35 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
           <fieldset className="ifm-bloco">
             <legend>Elementos que estão dentro do pop-up</legend>
             <p className="ifm-dica">Ajuste a escala para reduzir ou ampliar conjuntamente salas, botões, corredores e paredes. A prévia mostra o conteúdo interno. A ancoragem define o ponto que permanece fixo durante a transformação.</p>
-            <div className="ifm-popup-content-preview">
-              <div className="ifm-popup-window-preview" style={dimensoesConteudoPreview}>
-                <div
-                  className="ifm-popup-content-map-inner"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    transform: `scale(${Number(scaleX) || 1}, ${Number(scaleY) || 1})`,
-                    transformOrigin: anchor,
-                  }}
-                >
-                  {conteudoJanela.corredores.map((item, i) => <i key={`corredor-${i}`} className="ifm-popup-preview-corredor" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
-                  {conteudoJanela.salas.map((item, i) => <i key={`sala-${i}`} className={item.cor === 'escada' ? 'ifm-popup-preview-escada' : 'ifm-popup-preview-sala'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
-                  {conteudoJanela.paredes.map((item, i) => <i key={`parede-${i}`} className={item.dir === 'v' ? 'ifm-popup-preview-parede-v' : 'ifm-popup-preview-parede-h'} style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%` }} />)}
-                  {conteudoJanela.botoes.map((item, i) => <i key={`botao-${i}`} className="ifm-popup-preview-botao" style={{ left: `${Number(item.x) || 0}%`, top: `${Number(item.y) || 0}%`, width: `${Number(item.w) || 0}%`, height: `${Number(item.h) || 0}%`, transform: 'translate(-50%, -50%)' }} />)}
-                </div>
+            <div className="ifm-popup-content-preview" style={dimensoesConteudoPreview}>
+              <div
+                className="ifm-popup-content-map-scaled"
+                style={{
+                  transform: `scale(${Number(scaleX) || 1}, ${Number(scaleY) || 1})`,
+                  transformOrigin: anchor,
+                }}
+              >
+                {(() => {
+                  const source = document.getElementById('legacy-site-frame')
+                    ?.contentWindow?.IFMAdminSource || {};
+                  const popupItem = {
+                    popup: initialData?.id || '',
+                    x: 0,
+                    y: 0,
+                    w: 0,
+                    h: 0,
+                  };
+                  return (
+                    <MiniMap
+                      source={source}
+                      categoria={andar === 'primeiro' ? 'popupPrimeiroSq' : 'popupSq'}
+                      item={popupItem}
+                      lista={[]}
+                      indice={-1}
+                      nomeSala=""
+                    />
+                  );
+                })()}
               </div>
             </div>
             <div className="ifm-popup-dimensoes" style={{ marginTop: 14 }}>
