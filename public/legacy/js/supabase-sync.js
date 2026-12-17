@@ -299,7 +299,7 @@
     const client = window.IFM_SUPABASE_CLIENT;
     if (!client || window.IFM_AUTH_ROLE !== 'admin') throw new Error('Apenas administradores podem autorizar e-mails.');
     const normalized = String(email || '').trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)) throw new Error('Informe um e-mail válido.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) throw new Error('Informe um e-mail válido.');
     const { error } = await client.from('authorized_users').insert({
       email: normalized,
       role: role || 'editor',
