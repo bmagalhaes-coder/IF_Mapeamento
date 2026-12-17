@@ -1786,3 +1786,149 @@ body.modo-escuro #ifm-admin-panel .ifm-element-floor-tag--primeiro {
 #ifm-admin-panel .ifm-historico-detalhes li {
   margin: 2px 0;
 }
+
+/* Apresentação refinada da tela de histórico. */
+#ifm-admin-panel .ifm-historico-tela {
+  display: grid;
+  gap: 13px;
+}
+#ifm-admin-panel .ifm-historico-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 15px 16px;
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--verde);
+  border-radius: 11px;
+  background: var(--superficie);
+}
+#ifm-admin-panel .ifm-historico-intro h3 {
+  margin: 0 0 4px;
+  color: var(--texto);
+  font-size: 16px;
+  line-height: 1.3;
+}
+#ifm-admin-panel .ifm-historico-intro p {
+  margin: 0;
+  color: var(--suave);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+#ifm-admin-panel .ifm-historico-contagem {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  background: var(--papel);
+  color: var(--texto);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#ifm-admin-panel .ifm-historico-aviso {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--suave);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#ifm-admin-panel .ifm-historico-lista {
+  gap: 11px;
+}
+#ifm-admin-panel .ifm-historico-item {
+  gap: 9px;
+  padding: 14px 15px;
+  border-radius: 11px;
+  box-shadow: 0 2px 7px rgba(0,0,0,.045);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+#ifm-admin-panel .ifm-historico-item:hover {
+  border-color: var(--verde);
+  box-shadow: 0 3px 11px rgba(0,0,0,.075);
+}
+#ifm-admin-panel .ifm-historico-acao {
+  font-size: 14px;
+  font-weight: 750;
+}
+#ifm-admin-panel .ifm-historico-data {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--superficie);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#ifm-admin-panel .ifm-historico-identificacao {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+#ifm-admin-panel .ifm-historico-responsavel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-right: auto;
+  color: var(--texto);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#ifm-admin-panel .ifm-historico-responsavel > span:last-child {
+  display: grid;
+  gap: 1px;
+}
+#ifm-admin-panel .ifm-historico-responsavel strong {
+  color: var(--suave);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .035em;
+}
+#ifm-admin-panel .ifm-historico-icone {
+  display: inline-flex;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--superficie);
+  color: var(--verde);
+  font-size: 10px;
+}
+#ifm-admin-panel .ifm-historico-tipo,
+#ifm-admin-panel .ifm-historico-revisao {
+  padding: 5px 8px;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  color: var(--suave);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+#ifm-admin-panel .ifm-historico-expansivel {
+  margin-top: 2px;
+  padding-top: 9px;
+}
+#ifm-admin-panel .ifm-historico-expansivel > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+#ifm-admin-panel .ifm-historico-detalhes {
+  border: 1px solid var(--linha);
+}
+@media(max-width:520px) {
+  #ifm-admin-panel .ifm-historico-intro {
+    align-items: flex-start;
+  }
+  #ifm-admin-panel .ifm-historico-identificacao {
+    align-items: flex-start;
+  }
+  #ifm-admin-panel .ifm-historico-responsavel {
+    flex-basis: 100%;
+  }
+}
