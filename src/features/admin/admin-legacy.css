@@ -1500,9 +1500,8 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
   }
 }
 
-/* Mini mapas internos de pop-ups: usam os mesmos limites de tamanho
-   dos mini mapas equivalentes em Editar salas (térreo: 700px; 1º andar: 350px).
-   As regras específicas do 1º andar abaixo continuam definindo seus 350px. */
+/* Os mini mapas internos de pop-ups não podem ultrapassar a largura
+   disponível no cartão, mesmo quando a janela do editor é estreita. */
 #ifm-admin-panel .ifm-geo--popupSq,
 #ifm-admin-panel .ifm-geo--popupBtn,
 #ifm-admin-panel .ifm-geo--popupPrimeiroSq,
@@ -1528,23 +1527,15 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
-  flex: 0 1 700px;
+  flex: 0 1 280px;
 }
 #ifm-admin-panel .ifm-geo--popupSq .ifm-mm,
-#ifm-admin-panel .ifm-geo--popupBtn .ifm-mm {
-  box-sizing: border-box;
-  width: min(100%, 700px) !important;
-  max-width: 700px;
-  max-height: none;
-  height: auto;
-  flex: 0 1 auto;
-}
+#ifm-admin-panel .ifm-geo--popupBtn .ifm-mm,
 #ifm-admin-panel .ifm-geo--popupPrimeiroSq .ifm-mm,
 #ifm-admin-panel .ifm-geo--popupPrimeiroBtn .ifm-mm {
   box-sizing: border-box;
-  width: min(100%, 350px) !important;
-  max-width: 350px;
-  max-height: none;
+  width: min(100%, 280px) !important;
+  max-width: 100%;
   height: auto;
   flex: 0 1 auto;
 }
@@ -1556,13 +1547,6 @@ body.modo-escuro #ifm-admin-panel .ifm-escolha.ifm-escolha--restaurar:hover:not(
   min-width: 0;
   max-width: 100%;
   flex: 1 1 180px;
-}
-@media(max-width:620px) {
-  #ifm-admin-panel .ifm-geo--popupSq .ifm-mm,
-  #ifm-admin-panel .ifm-geo--popupBtn .ifm-mm {
-    width: min(100%, 600px) !important;
-    max-width: 600px;
-  }
 }
 
 
