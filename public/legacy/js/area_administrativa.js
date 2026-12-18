@@ -199,9 +199,12 @@
   #ifm-admin-panel .ifm-geo-topo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
   #ifm-admin-panel .ifm-geo-titulo{font-size:14px;font-weight:700;color:var(--texto);margin:0}
   #ifm-admin-panel .ifm-geo-corpo{display:flex;gap:14px;align-items:flex-start}
-  #ifm-admin-panel .ifm-prev-caixa{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+  #ifm-admin-panel .ifm-prev-caixa{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;max-width:100%}
   /* Miniatura do mapa: mesmas cores do mapa de verdade (não muda no modo escuro). */
   #ifm-admin-panel .ifm-mm{position:relative;flex:none;overflow:hidden;background:#fff;border:1.5px solid var(--linha);border-radius:4px}
+  /* Miniaturas de pop-ups mantêm a proporção própria de cada janela, sem
+     esticar para preencher a caixa do formulário nem encolher como quadrado. */
+  #ifm-admin-panel .ifm-mm[data-popup-id]{flex:0 0 auto;box-shadow:0 3px 10px rgba(0,0,0,.12);border-color:#aebbb0;border-radius:5px}
   #ifm-admin-panel .ifm-mm i{position:absolute;display:block;box-sizing:border-box}
   #ifm-admin-panel .ifm-mm-corredor{background:#e7e693}
   #ifm-admin-panel .ifm-mm-sala{background:#faf8c0;border:1px solid #111}
@@ -715,7 +718,13 @@
     if (CATS[cat].ratio) return CATS[cat].ratio;
     const txt = (D.proporcaoPopups || {})[popup];
     const m = txt && /([\d.]+)\s*\/\s*([\d.]+)/.exec(txt);
-    return m ? [parseFloat(m[1]), parseFloat(m[2])] : [1, 1];
+    if (m) {
+      const largura = parseFloat(m[1]), altura = parseFloat(m[2]);
+      if (largura > 0 && altura > 0) return [largura, altura];
+    }
+    // Se a leitura das fontes estiver incompleta, preserva a proporção
+    // original em vez de transformar a miniatura num quadrado 1:1.
+    return PROPORCOES_POPUPS_ORIGINAIS[popup] || [1, 1];
   }
 
   /* ---------- Modelo do formulário ---------- */
@@ -1955,13 +1964,21 @@
   const MM_MAX_LARGURA = 280, MM_MAX_ALTURA = 330;
   const MM_NOME_ANDAR = { terreo: 'Mapa do térreo', primeiro: 'Mapa do 1º andar' };
 
+  // Proporções geométricas dos pop-ups originais; não representam imagens.
+  const PROPORCOES_POPUPS_ORIGINAIS = {
+    biblioteca: [75, 150], quadra: [1254, 552], cineteatro: [1059, 1120],
+    hall: [376, 534], cantina: [250, 498], refeitorio: [307, 330],
+    blocoAeB: [460, 1091], blocoCeD: [435, 915]
+  };
+
   const razaoMapa = (andar, popup) => {
     if (popup) {
       const p = (lerElementosSalvos().popup || []).find(x => x && x.id === popup);
-      // Pop-ups novos usam a mesma moldura das janelas antigas: 14px de
-      // preenchimento em cada lado. As coordenadas dos elementos usam só
-      // a área branca interna, não a moldura.
-      if (p) return [Math.max(1, (Number(p.largura) || 320) - 28), Math.max(1, (Number(p.altura) || 320) - 28)];
+      // Pop-ups personalizados: usa a dimensão interna, descontando o padding.
+      if (p) return [
+        Math.max(1, (Number(p.largura) || 320) - 28),
+        Math.max(1, (Number(p.altura) || 320) - 28)
+      ];
       return razaoDe('popupSq', popup);
     }
     return CATS[andar === 'primeiro' ? 'primSq' : 'terreoSq'].ratio;
@@ -2031,8 +2048,13 @@
 
     const mm = document.createElement('div');
     mm.className = 'ifm-mm';
-    mm.style.width = Math.round(rw * fator) + 'px';
-    mm.style.height = Math.round(rh * fator) + 'px';
+    const larguraRenderizada = Math.max(1, Math.round(rw * fator));
+    const alturaRenderizada = Math.max(1, Math.round(rh * fator));
+    mm.style.width = larguraRenderizada + 'px';
+    mm.style.height = alturaRenderizada + 'px';
+    mm.style.aspectRatio = rw + ' / ' + rh;
+    mm.style.flex = '0 0 auto';
+    if (cfg.popup) mm.dataset.popupId = cfg.popup;
     mm.setAttribute('role', 'img');
     mm.setAttribute('aria-label', 'Miniatura — ' + titulo + (cfg.semLegenda ? '' : '. Em verde, o que está sendo editado') + (cfg.descricao ? ': ' + cfg.descricao : '') + '.');
 
