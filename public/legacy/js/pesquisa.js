@@ -797,6 +797,10 @@ function ifmAplicarPosicoes(fonte, cat) {
                         };
                     lista.push(item);
                 }
+                // A escada é um elemento gráfico especial, não uma sala amarela.
+                // Preserve/force sua aparência mesmo quando o registro foi criado
+                // ou renomeado a partir de outro cadastro que tinha cor "clara".
+                if (!ehBotao && chave === 'escada') item.cor = 'escada';
                 item.x = n.x; item.y = n.y; item.w = n.w; item.h = n.h;
                 if (ehBotao) { if (num(n.fs)) item.fs = n.fs; else if (!num(item.fs)) item.fs = 2; }
                 else if ('semBorda' in n) {
