@@ -1058,7 +1058,7 @@
     const caixa = $('ifm-popup-content-map-preview');
     // Nos pop-ups personalizados, largura/altura representam a caixa externa,
     // então descontamos os 14 px de padding de cada lado para pré-visualizar o canvas.
-    // Nos pop-ups originais, esses valores representam diretamente a conteúdo interno
+    // Nos pop-ups originais, esses valores representam diretamente a área interna
     // (.popup-canvas-wrapper), que recebe a escala real; não descontar o padding.
     const margemInterna = popupEmEdicao.original ? 0 : 28;
     const largura = Math.max(1, (Number($('ifm-edit-popup-width').value) || popupEmEdicao.largura || 320) - margemInterna);
@@ -1866,7 +1866,7 @@
     abaAtual = (r && r.andares[0]) || 'terreo';
     renderHoras();
     renderGeo();
-    // A "conteúdo" para detectar mudanças é tirada só agora: renderHoras() acrescenta uma
+    // A "cópia" para detectar mudanças é tirada só agora: renderHoras() acrescenta uma
     // linha de horário em branco ao modelo, e antes disso o formulário já nascia "alterado"
     // (aparecia o aviso de alterações não salvas sem o usuário ter mexido em nada).
     original = JSON.stringify(modelo);
@@ -1949,7 +1949,7 @@
   /* ---------- Miniatura do mapa (prévia da posição) ---------- */
   // Desenha uma versão reduzida do mapa de verdade (o térreo, o 1º andar ou um recorte do
   // térreo) com as mesmas cores do site, e o elemento que está sendo editado em verde.
-  // Os mapas não são conteúdo: o site os monta com retângulos e linhas lidos dos arquivos .js,
+  // Os mapas não são fotografias: o site os monta com retângulos e linhas lidos dos arquivos .js,
   // e a miniatura usa esses mesmos dados — por isso mostra também os corredores, paredes e
   // botões já editados/criados aqui.
   const MM_MAX_LARGURA = 280, MM_MAX_ALTURA = 330;
