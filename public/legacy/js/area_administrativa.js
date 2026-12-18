@@ -714,17 +714,40 @@
     (lerElementosSalvos().popup || []).forEach(p => { if (p && p.id && !p._deleted) ks.add(p.id); });
     return [...ks].filter(k => !registroPopup(k) || !registroPopup(k)._deleted);
   };
+  // Os registros antigos podem guardar o identificador do pop-up como caminho de imagem
+  // (por exemplo, "imagens/cantina.png"), enquanto as fontes atuais usam IDs sem extensão.
+  // Resolve ambos para a mesma chave geométrica; isso evita cair silenciosamente em 1:1.
+  function chaveGeometricaPopup(popup) {
+    const bruto = String(popup || '').trim();
+    const proporcoes = D.proporcaoPopups || {};
+    if (Object.prototype.hasOwnProperty.call(proporcoes, bruto)) return bruto;
+
+    const base = bruto.split(/[\\\\/]/).pop().replace(/\\.[^.]+$/, '');
+    const normalizar = valor => String(valor || '').normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const alvo = normalizar(base);
+    if (!alvo) return bruto;
+
+    const chaves = Array.from(new Set([
+      ...Object.keys(proporcoes),
+      ...Object.keys(PROPORCOES_POPUPS_ORIGINAIS)
+    ]));
+    return chaves.find(chave => normalizar(chave) === alvo)
+      || chaves.find(chave => alvo.includes(normalizar(chave)) || normalizar(chave).includes(alvo))
+      || bruto;
+  }
+
   function razaoDe(cat, popup) {
     if (CATS[cat].ratio) return CATS[cat].ratio;
-    const txt = (D.proporcaoPopups || {})[popup];
-    const m = txt && /([\d.]+)\s*\/\s*([\d.]+)/.exec(txt);
+    const chave = chaveGeometricaPopup(popup);
+    const txt = (D.proporcaoPopups || {})[chave];
+    const m = txt && /([\\d.]+)\\s*\\/\\s*([\\d.]+)/.exec(txt);
     if (m) {
       const largura = parseFloat(m[1]), altura = parseFloat(m[2]);
       if (largura > 0 && altura > 0) return [largura, altura];
     }
-    // Se a leitura das fontes estiver incompleta, preserva a proporção
-    // original em vez de transformar a miniatura num quadrado 1:1.
-    return PROPORCOES_POPUPS_ORIGINAIS[popup] || [1, 1];
+    // Se a fonte não trouxer a proporção, usa as medidas geométricas conhecidas.
+    return PROPORCOES_POPUPS_ORIGINAIS[chave] || [1, 1];
   }
 
   /* ---------- Modelo do formulário ---------- */
@@ -1975,18 +1998,19 @@
 
   const razaoMapa = (andar, popup) => {
     if (popup) {
-      // Usa a mesma lista normalizada do editor. Ela distingue pop-ups originais
-      // dos personalizados e resolve IDs repetidos da mesma forma que a tela de edição.
-      const p = todosPopupsEditaveis().find(x => x && String(x.id) === String(popup));
-      if (p) {
-        // Só os personalizados têm 14 px de padding em cada lado.
-        const margemInterna = p.original ? 0 : 28;
-        return [
-          Math.max(1, (Number(p.largura) || 320) - margemInterna),
-          Math.max(1, (Number(p.altura) || 320) - margemInterna)
-        ];
+      const chave = chaveGeometricaPopup(popup);
+      const p = todosPopupsEditaveis().find(x => x && (
+        String(x.id) === String(popup) || String(x.id) === chave
+      ));
+      if (p && !p.original) {
+        // Pop-ups personalizados: as coordenadas internas descontam 14 px de
+        // moldura em cada lado; mantém a proporção real da área útil.
+        const largura = Number(p.largura), altura = Number(p.altura);
+        if (largura > 0 && altura > 0) return [Math.max(1, largura - 28), Math.max(1, altura - 28)];
       }
-      return razaoDe('popupSq', popup);
+      // Pop-ups originais: usa a proporção geométrica da fonte, não a escala
+      // visual do popup nem um tamanho padrão quadrado.
+      return razaoDe('popupSq', chave);
     }
     return CATS[andar === 'primeiro' ? 'primSq' : 'terreoSq'].ratio;
   };
