@@ -1,34 +1,34 @@
 // Cria os botões (invisíveis) em cima dos blocos do mapa do térreo e os botões das salinhas
 
 // Largura de referência (px) usada para converter os "fs" de
-// botoesDosPopups em cqw (tamanho relativo à foto do pop-up). Se o
+// botoesDosPopups em cqw (tamanho relativo à conteúdo do pop-up). Se o
 // texto ficar grande/pequeno demais em todos os pop-ups, ajuste só
 // este número (maior = texto menor).
 const REFERENCIA_LARGURA_POPUP_PX = 300;
 
 const botoesparaverpopup = [
 
-    { nome:" ",  x:7.7,  y:37.7,  w:15.5, h:27.5,   scale: 1.4, scalecelular: 1, imagem:"imagens/biblioteca.png" },
-    { nome:" ",  x:54.5,y:12.5,   w:55.5, h:21.2, scale: 1.4, scalecelular: 1.3, imagem:"imagens/quadra.png" },
-    { nome:" ",  x:11.1, y:88.5,  w:15, h:16,   scale: 1.2, scalecelular: 0.9, imagem:"imagens/cineteatro.png" },
-    { nome:" ",  x:13.5,  y:66, w:19, h:23,   scale: 1.26,scalecelular: 1.1, imagem:"imagens/hall.png" },
-    { nome:" ",  x:34.8,   y:65.99, w:14, h:25.5,   scale: 1.2, scalecelular: 0.9, imagem:"imagens/cantina.png" },
-    { nome:" ",  x:36.2,   y:87.1,  w:10.5,   h:12, scale: 1.4, scalecelular: 1.4, imagem:"imagens/refeitorio.png" },
-    { nome:" ",  x:59, y:66.15,  w:23.5,   h:44.5, scale: 1,   scalecelular: 1, imagem:"imagens/blocoAeB.png" },
-    { nome:" ",  x:87.2, y:67.4,  w:21,   h:36,   scale: 0.9,   scalecelular: 1, imagem:"imagens/blocoCeD.png" },
+    { nome:" ",  x:7.7,  y:37.7,  w:15.5, h:27.5,   scale: 1.4, scalecelular: 1, id:"biblioteca" },
+    { nome:" ",  x:54.5,y:12.5,   w:55.5, h:21.2, scale: 1.4, scalecelular: 1.3, id:"quadra" },
+    { nome:" ",  x:11.1, y:88.5,  w:15, h:16,   scale: 1.2, scalecelular: 0.9, id:"cineteatro" },
+    { nome:" ",  x:13.5,  y:66, w:19, h:23,   scale: 1.26,scalecelular: 1.1, id:"hall" },
+    { nome:" ",  x:34.8,   y:65.99, w:14, h:25.5,   scale: 1.2, scalecelular: 0.9, id:"cantina" },
+    { nome:" ",  x:36.2,   y:87.1,  w:10.5,   h:12, scale: 1.4, scalecelular: 1.4, id:"refeitorio" },
+    { nome:" ",  x:59, y:66.15,  w:23.5,   h:44.5, scale: 1,   scalecelular: 1, id:"blocoAeB" },
+    { nome:" ",  x:87.2, y:67.4,  w:21,   h:36,   scale: 0.9,   scalecelular: 1, id:"blocoCeD" },
 
 ];
 
 // Botões das salas sobre os recortes do mapa do térreo
 const botoesDosPopups = {
 
-    "imagens/cineteatro.png": [
+    "cineteatro": [
         { nome:"Cine Teatro",            x:40.2, y:53, w:38.5, h:9, fs:20 },
         { nome:"Camarim",                x:81.35, y:93.2, w:15.7, h:6, fs:10 },
         { nome:"Cabine de Controle",     x:39.45, y:14.5, w:32.2, h:5, fs:10 },
     ],
 
-    "imagens/biblioteca.png": [
+    "biblioteca": [
         { nome:"Biblioteca",                x:65.5, y:70, w:42, h:6, fs:20 },
         { nome:"Sala de Repouso\ndos Terceirizados",            x:27, y:6, w:38, h:5.5, fs:11 },
         { nome:"Livros fora\ndo sistema",   x:39.9, y:36.65, w:17.1, h:5.7, fs:9.2 },
@@ -36,7 +36,7 @@ const botoesDosPopups = {
         { nome:"Sala de\nEstudos",          x:39.9, y:54.35, w:17.1, h:5.7, fs:9.2 },
     ],
 
-    "imagens/blocoAeB.png": [
+    "blocoAeB": [
 
         {
             nome:"Lab. de\nMáquinas\nElétricas",
@@ -115,7 +115,7 @@ const botoesDosPopups = {
         { nome:"Sala 53", x:78.2, y:92.15, w:17, h:3, fs:10 },
     ],
 
-    "imagens/blocoCeD.png": [
+    "blocoCeD": [
 
         {
             nome:"Lab. de\nProdução\nMecânica",
@@ -205,7 +205,7 @@ const botoesDosPopups = {
         },
     ],
 
-    "imagens/refeitorio.png": [
+    "refeitorio": [
         { nome:"Refeitório", x:59, y:24, w:18, h:7, fs:9 },
         { nome:"Cozinha", x:79.7, y:64, w:18, h:7, fs:9 },
         { nome:"Dispensa do Refeitório", x:75, y:91.7, w:20, h:7, fs:8 },
@@ -217,7 +217,7 @@ const botoesDosPopups = {
         
     ],
 
-    "imagens/quadra.png": [
+    "quadra": [
         { nome:"Quadra\nPoliesportiva",     x:85.6, y:46.1, w:22, h:19, fs:9 },
         { nome:"Dispensa\nda Quadra",       x:56.85, y:35.8, w:14, h:11.7, fs:5.7 },
         { nome:"Vestuário Feminino",        x:56.85, y:50.9, w:14, h:12, fs: 5.7 },
@@ -225,7 +225,7 @@ const botoesDosPopups = {
         { nome:"Piscina",                   x:24.35, y:50.6, w:16.5, h:14, fs:10 },
     ],
 
-    "imagens/hall.png": [
+    "hall": [
         { nome: "Espaço Infantil", x: 43.85, y: 61.7, w: 13, h: 5, fs: 7},
       
         { nome:"Banheiro\nMasculino\ne Acessível",
@@ -268,7 +268,7 @@ const botoesDosPopups = {
         },
     ],
 
-    "imagens/cantina.png": [
+    "cantina": [
         { nome:"Cantina", x:49.3, y:13.4, w:26, h:4.4, fs:17 },
 
         {
@@ -310,19 +310,19 @@ const botoesDosPopups = {
 
 };
 
-// Proporção real (largura/altura em px) de cada foto de recorte, usada
+// Proporção real (largura/altura em px) de cada conteúdo de recorte, usada
 // pra calcular o tamanho da caixa do popup em px (ver função
 // "aplicarTamanhoPopup" abaixo) — a caixa não depende de nenhum PNG.
 // Trocou a imagem original? Atualize a proporção aqui.
-const proporcaoRecortes = {
-    "imagens/biblioteca.png": "75 / 150",
-    "imagens/quadra.png": "1254 / 552",
-    "imagens/cineteatro.png": "1059 / 1120",
-    "imagens/hall.png": "376 / 534",
-    "imagens/cantina.png": "250 / 498",
-    "imagens/refeitorio.png": "307 / 330",
-    "imagens/blocoAeB.png": "460 / 1091",
-    "imagens/blocoCeD.png": "435 / 915",
+const proporcaoPopups = {
+    "biblioteca": "75 / 150",
+    "quadra": "1254 / 552",
+    "cineteatro": "1059 / 1120",
+    "hall": "376 / 534",
+    "cantina": "250 / 498",
+    "refeitorio": "307 / 330",
+    "blocoAeB": "460 / 1091",
+    "blocoCeD": "435 / 915",
 };
 
 // Tamanho (px) de referência do botão de fechar quando a caixa do popup
@@ -334,7 +334,7 @@ const TAMANHO_FECHAR_REFERENCIA_PX = 38;
 const TAMANHO_FECHAR_MINIMO_PX = 23;
 
 // Calcula e aplica o tamanho (px) da caixa do popup, respeitando a
-// proporção da foto dentro do limite de 420px de largura / 85vh de
+// proporção da conteúdo dentro do limite de 420px de largura / 85vh de
 // altura. "escala" é o zoom aplicado depois via transform:scale() no
 // .popup-conteudo (alguns pop-ups ampliam até 1.4x) — precisa ser
 // descontado aqui, senão a caixa cabe sem zoom mas vaza da tela depois.
@@ -350,7 +350,7 @@ function aplicarTamanhoPopup(elemento, wrapperElemento, proporcao, escalaX, esca
 
     // O limite da tela é aplicado sem alterar a proporção original do pop-up.
     const folga = 2 * (20 + 14);
-    // Coincide com o limite CSS de .popup-imagem-wrapper:
+    // Coincide com o limite CSS de .popup-canvas-wrapper:
     // max-width/height: calc(95vw/95vh - 68px). Usar 100vw aqui fazia
     // o CSS cortar só a largura no celular, mantendo a altura antiga.
     const larguraDisponivel = Math.max(1, (window.innerWidth * 0.95 - folga) / escalaX);
@@ -393,7 +393,7 @@ function aplicarTamanhoPopup(elemento, wrapperElemento, proporcao, escalaX, esca
     }
 }
 
-// Cria os botões invisíveis + a infraestrutura do pop-up (foto ampliada
+// Cria os botões invisíveis + a infraestrutura do pop-up (conteúdo ampliada
 // com os botões das salas). Isolado numa função nomeada (em vez de só um
 // callback anônimo do DOMContentLoaded) para poder ser chamado de novo
 // pelo bloco de segurança no fim do index.html, caso este arquivo falhe
@@ -435,8 +435,8 @@ function inicializarBotoesRecortesTerreo() {
 
         <button class="fechar-popup-modern">✕</button>
 
-        <div class="popup-imagem-wrapper">
-            <div class="imagem-popup"></div>
+        <div class="popup-canvas-wrapper">
+            <div class="popup-canvas"></div>
         </div>
 
     </div>
@@ -450,11 +450,11 @@ function inicializarBotoesRecortesTerreo() {
 
     document.body.appendChild(popup);
 
-    const imagemPopup = popup.querySelector('.imagem-popup');
+    const canvasPopup = popup.querySelector('.id-popup');
     const popupConteudo = popup.querySelector('.popup-conteudo');
-    const popupImagemWrapper = popup.querySelector('.popup-imagem-wrapper');
+    const popupIdmWrapper = popup.querySelector('.popup-canvas-wrapper');
 
-    // Guarda qual foto/escala está aberta, para recalcular o tamanho
+    // Guarda qual conteúdo/escala está aberta, para recalcular o tamanho
     // se a janela for redimensionada (ou o celular girado) com o
     // pop-up já aberto.
     let popupAberto = null;
@@ -474,14 +474,14 @@ function inicializarBotoesRecortesTerreo() {
         if (!popupAberto) return;
 
         aplicarTamanhoPopup(
-            imagemPopup,
-            popupImagemWrapper,
-            proporcaoRecortes[popupAberto.imagem] || "1 / 1",
+            canvasPopup,
+            popupIdmWrapper,
+            proporcaoPopups[popupAberto.id] || "1 / 1",
             1, 1,
             btnFechar,
             popupAberto.dimensoes
         );
-        const camadaEscalada = popupImagemWrapper.querySelector('.ifm-popup-elements-transform');
+        const camadaEscalada = popupIdmWrapper.querySelector('.ifm-popup-elements-transform');
         if (camadaEscalada) {
             camadaEscalada.style.transform = `scale(${popupAberto.escalaFinalX}, ${popupAberto.escalaFinalY})`;
             camadaEscalada.style.transformOrigin = popupAberto.origemPopup || 'center center';
@@ -543,7 +543,7 @@ function inicializarBotoesRecortesTerreo() {
         btn.style.height = `${info.h}%`;
 
         if(info.fs){
-            // cqw = % da largura real da foto do pop-up, mesma
+            // cqw = % da largura real da conteúdo do pop-up, mesma
             // referência de x/y/w/h — texto acompanha o botão em
             // qualquer tamanho de tela.
             btn.style.fontSize = `${(info.fs / REFERENCIA_LARGURA_POPUP_PX) * 100}cqw`;
@@ -559,9 +559,9 @@ function inicializarBotoesRecortesTerreo() {
     let popupsExcluidos = {};
     try { popupsExcluidos = JSON.parse(localStorage.getItem('ifm-admin-popup-deleted') || '{}') || {}; } catch (_) {}
     const andarAtual = location.pathname.includes('primeiro_andar') ? 'primeiro' : 'terreo';
-    botoesparaverpopup.filter(infoBase => !popupsExcluidos[infoBase.imagem] &&
-        ((gatilhosEditados[infoBase.imagem] || {}).andar || 'terreo') === andarAtual).forEach(infoBase => {
-        const info = Object.assign({}, infoBase, gatilhosEditados[infoBase.imagem] || {});
+    botoesparaverpopup.filter(infoBase => !popupsExcluidos[infoBase.id] &&
+        ((gatilhosEditados[infoBase.id] || {}).andar || 'terreo') === andarAtual).forEach(infoBase => {
+        const info = Object.assign({}, infoBase, gatilhosEditados[infoBase.id] || {});
         info.w = Number(info.botaoLargura) || infoBase.w;
         info.h = Number(info.botaoAltura) || infoBase.h;
 
@@ -569,7 +569,7 @@ function inicializarBotoesRecortesTerreo() {
             info,
             'ponto-mapa ponto-mapa-terreo'
         );
-        btn.dataset.popupImage = info.imagem;
+        btn.dataset.popupId = info.id;
 
         btn.addEventListener('click', () => {
 
@@ -577,7 +577,7 @@ function inicializarBotoesRecortesTerreo() {
             // da caixa, ver aplicarTamanhoPopup)
             let configuracoesEscala = {};
             try { configuracoesEscala = JSON.parse(localStorage.getItem('ifm-admin-popup-scales') || '{}') || {}; } catch (_) {}
-            const ajustePopup = configuracoesEscala[info.imagem] || {};
+            const ajustePopup = configuracoesEscala[info.id] || {};
             const legado = Math.min(3, Math.max(0.2, Number(ajustePopup.scale) || 1));
             const multiplicadorX = Math.min(3, Math.max(0.2, Number(ajustePopup.scaleX === undefined ? legado : ajustePopup.scaleX) || 1));
             const multiplicadorY = Math.min(3, Math.max(0.2, Number(ajustePopup.scaleY === undefined ? legado : ajustePopup.scaleY) || 1));
@@ -588,23 +588,23 @@ function inicializarBotoesRecortesTerreo() {
 
             // Tamanho (px) da caixa do pop-up, respeitando largura e altura.
             const dimensoesBase = { width: Number(ajustePopup.widthPx) || 0, height: Number(ajustePopup.heightPx) || 0 };
-            aplicarTamanhoPopup(imagemPopup, popupImagemWrapper, proporcaoRecortes[info.imagem] || "1 / 1", 1, 1, btnFechar, dimensoesBase);
-            popupAberto = { imagem: info.imagem, escalaFinalX, escalaFinalY, origemPopup, dimensoes: dimensoesBase };
-            // A imagem de fundo permanece no lugar; somente as salas, botões,
+            aplicarTamanhoPopup(canvasPopup, popupIdmWrapper, proporcaoPopups[info.id] || "1 / 1", 1, 1, btnFechar, dimensoesBase);
+            popupAberto = { id: info.id, escalaFinalX, escalaFinalY, origemPopup, dimensoes: dimensoesBase };
+            // A fundo da janela permanece no lugar; somente as salas, botões,
             // corredores e paredes internos recebem a transformação escolhida.
             setTimeout(() => {
-                let camada = popupImagemWrapper.querySelector('.ifm-popup-elements-transform');
+                let camada = popupIdmWrapper.querySelector('.ifm-popup-elements-transform');
                 if (!camada) {
                     camada = document.createElement('div');
                     camada.className = 'ifm-popup-elements-transform';
                     camada.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;transform-origin:center center;pointer-events:none;z-index:8';
-                    popupImagemWrapper.appendChild(camada);
+                    popupIdmWrapper.appendChild(camada);
                 }
-                const salasLayer = popupImagemWrapper.querySelector('.camada-salas-popup');
-                const paredesLayer = popupImagemWrapper.querySelector('.camada-paredes-popup');
+                const salasLayer = popupIdmWrapper.querySelector('.camada-salas-popup');
+                const paredesLayer = popupIdmWrapper.querySelector('.camada-paredes-popup');
                 if (salasLayer) camada.appendChild(salasLayer);
                 if (paredesLayer) camada.appendChild(paredesLayer);
-                popupImagemWrapper.querySelectorAll('.botao-popup').forEach(el => { el.style.pointerEvents = 'auto'; camada.appendChild(el); });
+                popupIdmWrapper.querySelectorAll('.botao-popup').forEach(el => { el.style.pointerEvents = 'auto'; camada.appendChild(el); });
                 camada.style.transform = `scale(${escalaFinalX}, ${escalaFinalY})`;
                 camada.style.transformOrigin = origemPopup;
             }, 0);
@@ -612,7 +612,7 @@ function inicializarBotoesRecortesTerreo() {
             popup.querySelectorAll('.botao-popup')
                 .forEach(btn => btn.remove());
 
-            const botoes = botoesDosPopups[info.imagem];
+            const botoes = botoesDosPopups[info.id];
 
             if (botoes) {
 
@@ -633,7 +633,7 @@ function inicializarBotoesRecortesTerreo() {
 
                     });
 
-                    popupImagemWrapper.appendChild(novoBotao);
+                    popupIdmWrapper.appendChild(novoBotao);
 
                 });
 
@@ -663,4 +663,4 @@ window.IFMAdminSource.botoesDosPopups = botoesDosPopups;
 // Disponibiliza também os dados reais dos botões que abrem cada recorte,
 // usados pelo editor React para carregar posição e dimensões originais.
 window.IFMAdminSource.botoesparaverpopup = botoesparaverpopup;
-window.IFMAdminSource.proporcaoRecortes = proporcaoRecortes;
+window.IFMAdminSource.proporcaoPopups = proporcaoPopups;
