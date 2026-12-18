@@ -691,12 +691,21 @@ const ifmNomeEmUmaLinha = (txt) => String(txt == null ? '' : txt)
 
 try {
     const ifmOverrides = JSON.parse(localStorage.getItem('ifm-admin-room-overrides') || '{}');
-    // Nomes que existem hoje: se alguém criar uma sala com um nome antigo, ele não pode virar atalho.
-    const ifmNomesVivos = new Set(Object.keys(ifmOverrides).map(ifmChave));
+    // Somente cadastros ativos contam como nomes ocupados. Um tombstone antigo
+    // não pode apagar uma sala recriada com outra capitalização (ex.: Escada/escada).
+    const ifmNomesVivos = new Set(
+        Object.entries(ifmOverrides)
+            .filter(([, reg]) => reg && !reg._deleted)
+            .map(([chave, reg]) => ifmChave(reg.nome || reg.nomeBotao || chave))
+    );
     Object.keys(ifmOverrides).forEach(chaveSalva => {
         const reg = ifmOverrides[chaveSalva];
         if (!reg) return;
         if (reg._deleted) {
+            const chaveExcluida = ifmChave(reg.nome || chaveSalva);
+            // Se há um cadastro ativo com a mesma chave normalizada, esta exclusão
+            // pertence a uma versão anterior e não deve prevalecer.
+            if (ifmNomesVivos.has(chaveExcluida)) return;
             const chavesExcluidas = new Set([chaveSalva, reg._renamedFrom].filter(Boolean).map(ifmChave));
             Object.keys(dadosSalas).forEach(k => { if (chavesExcluidas.has(ifmChave(k))) delete dadosSalas[k]; });
             for (let i = salas.length - 1; i >= 0; i--) { if (chavesExcluidas.has(ifmChave(salas[i]))) salas.splice(i, 1); }
