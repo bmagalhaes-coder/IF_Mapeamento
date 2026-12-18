@@ -791,7 +791,10 @@ function ifmAplicarPosicoes(fonte, cat) {
                 if (!item) {
                     item = ehBotao
                         ? { nome: reg.nomeBotao || reg.nome || k, pesquisa: reg.nome || k }
-                        : { nome: ifmNomeEmUmaLinha(reg.nome || k), cor: 'clara' };
+                        : {
+                            nome: ifmNomeEmUmaLinha(reg.nome || k),
+                            cor: ifmChave(reg.nome || k) === 'escada' ? 'escada' : 'clara'
+                        };
                     lista.push(item);
                 }
                 item.x = n.x; item.y = n.y; item.w = n.w; item.h = n.h;
