@@ -1,5 +1,5 @@
 /* Wrapper do mapa (âncora para os botões absolutos). Sem "width: 100%"
-   de propósito: precisa ficar do tamanho real da imagem renderizada,
+   de propósito: precisa ficar do tamanho real do mapa renderizado,
    para os quadradinhos (em % do wrapper) ficarem alinhados. */
 .mapa-wrapper {
     position: relative;
