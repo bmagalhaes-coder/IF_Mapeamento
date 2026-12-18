@@ -1973,12 +1973,17 @@
 
   const razaoMapa = (andar, popup) => {
     if (popup) {
-      const p = (lerElementosSalvos().popup || []).find(x => x && x.id === popup);
-      // Pop-ups personalizados: usa a dimensão interna, descontando o padding.
-      if (p) return [
-        Math.max(1, (Number(p.largura) || 320) - 28),
-        Math.max(1, (Number(p.altura) || 320) - 28)
-      ];
+      // Usa a mesma lista normalizada do editor. Ela distingue pop-ups originais
+      // dos personalizados e resolve IDs repetidos da mesma forma que a tela de edição.
+      const p = todosPopupsEditaveis().find(x => x && String(x.id) === String(popup));
+      if (p) {
+        // Só os personalizados têm 14 px de padding em cada lado.
+        const margemInterna = p.original ? 0 : 28;
+        return [
+          Math.max(1, (Number(p.largura) || 320) - margemInterna),
+          Math.max(1, (Number(p.altura) || 320) - margemInterna)
+        ];
+      }
       return razaoDe('popupSq', popup);
     }
     return CATS[andar === 'primeiro' ? 'primSq' : 'terreoSq'].ratio;
