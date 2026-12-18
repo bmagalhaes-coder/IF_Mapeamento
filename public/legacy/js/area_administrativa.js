@@ -1997,20 +1997,50 @@
   };
 
   const razaoMapa = (andar, popup) => {
+    // Esta função só entra no ramo de pop-up quando há um identificador.
+    // Os mapas gerais continuam usando exatamente as proporções originais.
     if (popup) {
       const chave = chaveGeometricaPopup(popup);
-      const p = todosPopupsEditaveis().find(x => x && (
-        String(x.id) === String(popup) || String(x.id) === chave
-      ));
-      if (p && !p.original) {
-        // Pop-ups personalizados: as coordenadas internas descontam 14 px de
-        // moldura em cada lado; mantém a proporção real da área útil.
-        const largura = Number(p.largura), altura = Number(p.altura);
-        if (largura > 0 && altura > 0) return [Math.max(1, largura - 28), Math.max(1, altura - 28)];
+      const normalizarId = valor => String(valor || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const alvo = normalizarId(chave);
+
+      // Pop-ups personalizados: usa suas dimensões cadastradas, não um
+      // tamanho padrão quadrado. A moldura ocupa 14 px de cada lado.
+      const personalizados = (lerElementosSalvos().popup || []).filter(p => p && p.id && !p._deleted);
+      const personalizado = personalizados.find(p =>
+        String(p.id) === String(popup) ||
+        normalizarId(p.id) === alvo ||
+        normalizarId(String(p.id).split(/[\\/]/).pop().replace(/\.[^.]+$/, '')) === alvo
+      );
+      if (personalizado) {
+        const largura = Number(personalizado.largura);
+        const altura = Number(personalizado.altura);
+        if (largura > 28 && altura > 28) return [largura - 28, altura - 28];
       }
-      // Pop-ups originais: usa a proporção geométrica da fonte, não a escala
-      // visual do popup nem um tamanho padrão quadrado.
-      return razaoDe('popupSq', chave);
+
+      // Pop-ups originais: resolve a chave tanto nas proporções publicadas
+      // pela fonte quanto na tabela de segurança das dimensões conhecidas.
+      const proporcoes = D.proporcaoPopups || {};
+      const chaveFonte = Object.keys(proporcoes).find(k => normalizarId(k) === alvo);
+      const texto = chaveFonte ? proporcoes[chaveFonte] : null;
+      const m = texto && /([\d.]+)\s*\/\s*([\d.]+)/.exec(String(texto));
+      if (m) {
+        const largura = Number(m[1]), altura = Number(m[2]);
+        if (largura > 0 && altura > 0) return [largura, altura];
+      }
+      const conhecida = PROPORCOES_POPUPS_ORIGINAIS[chave];
+      if (conhecida && conhecida[0] > 0 && conhecida[1] > 0) return conhecida;
+
+      // Último recurso: tenta recuperar as dimensões do registro de pop-up.
+      const registro = todosPopupsEditaveis().find(p =>
+        p && (String(p.id) === String(popup) || normalizarId(p.id) === alvo)
+      );
+      if (registro) {
+        const largura = Number(registro.largura), altura = Number(registro.altura);
+        if (largura > 0 && altura > 0) return [largura, altura];
+      }
+      return [1, 1];
     }
     return CATS[andar === 'primeiro' ? 'primSq' : 'terreoSq'].ratio;
   };
@@ -2085,7 +2115,16 @@
     mm.style.height = alturaRenderizada + 'px';
     mm.style.aspectRatio = rw + ' / ' + rh;
     mm.style.flex = '0 0 auto';
-    if (cfg.popup) mm.dataset.popupId = cfg.popup;
+    if (cfg.popup) {
+      mm.dataset.popupId = cfg.popup;
+      // As regras responsivas do cartão não podem converter a prévia em
+      // um quadrado: largura, altura e proporção vêm do pop-up selecionado.
+      mm.style.setProperty('width', larguraRenderizada + 'px', 'important');
+      mm.style.setProperty('height', alturaRenderizada + 'px', 'important');
+      mm.style.setProperty('aspect-ratio', rw + ' / ' + rh, 'important');
+      mm.style.setProperty('max-width', '100%', 'important');
+      mm.style.setProperty('box-sizing', 'border-box', 'important');
+    }
     mm.setAttribute('role', 'img');
     mm.setAttribute('aria-label', 'Miniatura — ' + titulo + (cfg.semLegenda ? '' : '. Em verde, o que está sendo editado') + (cfg.descricao ? ': ' + cfg.descricao : '') + '.');
 
