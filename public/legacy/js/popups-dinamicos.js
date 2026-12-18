@@ -20,8 +20,8 @@
     .ifm-dynamic-popup-close{pointer-events:auto;width:38px;height:38px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(20,20,20,.35);color:#fff;font-size:18px;font-weight:300;line-height:1;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:.85}
     .ifm-dynamic-popup-body{position:relative;display:block;flex:1 1 auto;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;padding:0;line-height:normal}
     .ifm-dynamic-popup-canvas{position:relative;display:block;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background:transparent;container-type:inline-size}
-    .ifm-dynamic-popup-content{position:absolute;inset:0;transform-origin:center center}
-    .ifm-dynamic-popup-layer{position:absolute;inset:0}
+    .ifm-dynamic-popup-content{position:absolute;inset:0;overflow:hidden}
+    .ifm-dynamic-popup-layer{position:absolute;inset:0;transform-origin:center center}
     .ifm-dynamic-popup-corridors{z-index:1;pointer-events:none}
     .ifm-dynamic-popup-walls{z-index:3;pointer-events:none}
     .ifm-dynamic-popup-rooms{z-index:5}
@@ -105,14 +105,18 @@
 
     const content = document.createElement('div');
     content.className = 'ifm-dynamic-popup-content';
-    content.style.transform = 'scale(' + sx + ',' + sy + ')';
-    content.style.transformOrigin = anchor;
+    // A escala pertence às camadas dos elementos, nunca à janela ou ao canvas.
+    // Assim, o ponto de ancoragem mantém fixo o lado escolhido do conteúdo interno.
     canvas.appendChild(content);
 
     const corridors = makeLayer(content, 'ifm-dynamic-popup-corridors');
     const walls = makeLayer(content, 'ifm-dynamic-popup-walls');
     const roomsLayer = makeLayer(content, 'ifm-dynamic-popup-rooms');
     const buttonsLayer = makeLayer(content, 'ifm-dynamic-popup-buttons');
+    [corridors, walls, roomsLayer, buttonsLayer].forEach(layer => {
+      layer.style.transform = 'scale(' + sx + ',' + sy + ')';
+      layer.style.transformOrigin = anchor;
+    });
 
     const state = read(KEY);
     (Array.isArray(state.corredor) ? state.corredor : [])
