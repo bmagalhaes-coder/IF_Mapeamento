@@ -228,6 +228,7 @@ function montarSalas(source) {
         h: item.h,
         fs: item.fs,
         ...(item.semBorda ? { semBorda: [].concat(item.semBorda) } : {}),
+        ...(item.cor ? { cor: item.cor } : {}),
       });
     });
   }
@@ -609,6 +610,7 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPe
       y: objeto.y,
       w: objeto.w,
       h: objeto.h,
+      cor: objeto.cor,
       centro: config.botao,
       direcao: objeto.direcao,
       principal: objeto === item || (
@@ -767,8 +769,10 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPe
               `alvo-principal-${i}`,
             );
           }
+          const alvoEscada = categoria === 'terreoSq' && normalizar(nomeSala) === 'escada';
           return desenhar(
-            categoria === 'elementCorridor' ? 'ifm-mm-alvo-corredor' : 'ifm-mm-alvo',
+            alvoEscada ? 'ifm-mm-escada' :
+              categoria === 'elementCorridor' ? 'ifm-mm-alvo-corredor' : 'ifm-mm-alvo',
             objeto,
             objeto.centro,
             `alvo-principal-${i}`,
@@ -1187,6 +1191,9 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
       setSalaSelecionada(atualizado);
       setCriandoNova(false);
       setModeloOriginal(structuredClone(modelo));
+      if (foiCriacao) {
+        try { sessionStorage.removeItem(`ifm-room-editor-${mode}`); } catch { /* ignora */ }
+      }
       setMensagemAcao(foiCriacao
         ? 'Nova sala cadastrada e salva no Supabase. Adicione os quadradinhos e botões na posição do mapa e salve novamente para posicioná-la.'
         : 'Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
