@@ -1,10 +1,10 @@
-// Geometria-base das salas e corredores dos pop-ups originais do térreo.
+// Quadradinhos (salas/corredores) dentro das fotos que abrem nos pop-ups dos recortes do térreo (biblioteca, quadra, etc).
 // x - move para direita/esquerda, y - cima/baixo, w - largura, h - altura dos quadradinhos
 // cor: "clara" = sala | "escura" = corredor.
 
 const quadradinhosDosPopups = {
 
-    "biblioteca": [
+    "imagens/biblioteca.png": [
       { nome: "corredor", x: 30.5, y: 32, w: 70, h: 68, cor: "escura" },
        { nome: "biblioteca", x: 30.5, y: 32, w: 70, h: 68, cor: "clara" },
         { nome: "Livros Fora do Sistema", x: 30.5, y: 32, w: 19, h: 9, cor: "clara"},
@@ -13,7 +13,7 @@ const quadradinhosDosPopups = {
         { nome: "Sala de Repouso dos Terceirizados", x: 0, y: 1, w: 57, h: 9.8, cor: "clara"},
     ],
 
-    "quadra": [
+    "imagens/quadra.png": [
       { nome: "borda da piscina", x: 0, y: 13.5, w: 49.2, h: 72.5, cor: "escura" },
       { nome: "piscina", x: 6.75, y: 25.255, w: 35, h: 50.2, cor: "clara" },
       { nome: "corredor do meio", x: 48.4, y: 22, w: 17, h: 57.5, cor: "escura" },
@@ -24,7 +24,7 @@ const quadradinhosDosPopups = {
       { nome: "Quadra Poliesportiva", x: 71.1, y: 2, w: 28.9, h: 83.5, cor: "clara" },
     ],
 
-    "cineteatro": [
+    "imagens/cineteatro.png": [
      { nome: "corredor", x: 0.5, y: 0, w: 78.8, h: 86.27, cor: "escura" },
      { nome: "corredor", x: 8, y: 88, w: 83.3, h: 12, cor: "escura" },
      { nome: "corredor", x: 8, y: 86.4, w: 91, h: 6.4, cor: "escura" },
@@ -35,7 +35,7 @@ const quadradinhosDosPopups = {
      { nome: "Cabine de Controle", x: 20, y: 10, w: 39, h: 9, cor: "clara" },
     ],
 
-    "hall": [
+    "imagens/hall.png": [
         { nome: "corredor", x: 0, y: 0, w: 100, h: 100, cor: "escura" },
         { nome: "Escada", x: 35, y: 45.6, w: 17.82, h: 12.2, cor: "escada" },
         { nome: "Espaço Infantil", x: 35.32, y: 58, w: 17.35, h: 7.35, cor: "clara" },
@@ -52,7 +52,7 @@ const quadradinhosDosPopups = {
         { nome: "Gabinete da Diretoria", x: 51.25, y: 84.8, w: 22.5, h: 15.4, cor: "clara" },
     ],
 
-    "cantina": [
+    "imagens/cantina.png": [
         {nome: "corredor", x: 0, y: 0, w: 100, h: 100, cor: "escura" },
         { nome: "Banheiro Feminino com Chuveiro e Acessível", x: 8.9, y: 4.2, w: 21, h: 18, cor: "clara" },
         { nome: "Banheiro Masculino com Chuveiro e Acessível", x: 69.4, y: 4.2, w: 21, h: 18, cor: "clara" },
@@ -64,7 +64,7 @@ const quadradinhosDosPopups = {
         { nome: "Sala de Robótica", x: 49.95, y: 85, w: 50.18, h: 11, cor: "clara" },
     ],
 
-    "refeitorio": [
+    "imagens/refeitorio.png": [
       { nome: "Refeitório", x: 18, y: 0, w: 81, h: 100, cor: "clara" },
       { nome: "corredor", x: 2, y: 0, w: 97, h: 99.95, cor: "escura" },
       { nome: "Cozinha", x: 60.36, y: 40.83, w: 38.64, h: 43.1, cor: "clara" },
@@ -79,7 +79,7 @@ const quadradinhosDosPopups = {
     //{ nome: "Banheiro Feminino", x: 30.8, y: 91.2, w: 4, h: 2.03, cor: "clara" },
     ],
 
-    "blocoAeB": [
+    "imagens/blocoAeB.png": [
       { nome: "corredor A", x: 0, y: 1.3, w: 35.9, h: 98.104, cor: "escura" },
       { nome: "Laboratório de Máquinas Elétricas", x: 9.7, y: 1.3, w: 26.65, h: 9.22, cor: "clara" },
       { nome: "Laboratório de Medidas Elétricas", x: 9.7, y: 10.4, w: 26.65, h: 9.43, cor: "clara" },
@@ -106,7 +106,7 @@ const quadradinhosDosPopups = {
       
     ],
 
-    "blocoCeD": [
+    "imagens/blocoCeD.png": [
       { nome: "corredor C", x: 0, y: 0, w: 37.5, h: 92.4, cor: "escura" },
       { nome: "Laboratório de Produção Mecânica", x: 9.855, y: 0, w: 28.08, h: 12.07, cor: "clara" },
       { nome: "SAA", x: 9.855, y: 11.89, w: 28.08, h: 12.11, cor: "clara" },
@@ -133,26 +133,26 @@ const quadradinhosDosPopups = {
     ],
 };
 
-// Desenha os quadradinhos no canvas independente do pop-up.
-function desenharQuadradinhosDoPopup(popupId) {
+// Desenha os quadradinhos da foto aberta no pop-up
+function desenharQuadradinhosDoPopup(imagemSrc) {
 
-    // Canvas do pop-up (sem o padding externo), para as coordenadas percentuais
-    // ficarem alinhadas em qualquer tamanho de tela.
-    const popupCanvasWrapper = document.querySelector(".popup-canvas-wrapper");
-    if (!popupCanvasWrapper) return;
+    // Wrapper só da <img> (sem o padding do .popup-conteudo), para os
+    // quadradinhos em % ficarem alinhados com a foto em qualquer tela.
+    const popupImagemWrapper = document.querySelector(".popup-imagem-wrapper");
+    if (!popupImagemWrapper) return;
 
-    // Remove os quadradinhos do pop-up anterior.
-    const antiga = popupCanvasWrapper.querySelector(".camada-salas-popup");
+    // remove os quadradinhos da foto anterior
+    const antiga = popupImagemWrapper.querySelector(".camada-salas-popup");
     if (antiga) antiga.remove();
 
-    const lista = quadradinhosDosPopups[popupId];
+    const lista = quadradinhosDosPopups[imagemSrc];
     if (!lista || lista.length === 0) return;
 
     const camada = document.createElement("div");
     camada.className = "camada-salas-popup";
     camada.style.position = "absolute";
     camada.style.inset = "0";
-    camada.style.zIndex = "5"; // fica acima das áreas de sala, abaixo dos botões do pop-up (z-index 10000)
+    camada.style.zIndex = "5"; // fica acima da foto, abaixo dos botões-popup (z-index 10000)
     camada.style.pointerEvents = "none";
 
     // Corredores criados/editados na área administrativa (chave 'ifm-admin-map-elements').
@@ -170,18 +170,18 @@ function desenharQuadradinhosDoPopup(popupId) {
     // Corredores novos vêm primeiro, para ficarem por baixo das salas (como os originais, que
     // ficam antes das salas no arquivo).
     const novos = salvos
-        .filter(it => it && (it.origem !== "original" || it._movedLocal) && !it._deleted && it.popup === popupId)
+        .filter(it => it && (it.origem !== "original" || it._movedLocal) && !it._deleted && it.popup === imagemSrc)
         .map(it => ({ nome: it.nome || "corredor", cor: "escura", ...retanguloDoCorredorSalvo(it) }));
 
     const itens = novos.concat(lista.filter(sala => {
         // Corredor original deletado no editor: deixa de ser desenhado.
         if (!sala || sala.cor !== "escura" || sala._ifmIdx === undefined) return true;
-        const edit = salvos.find(it => it && it.id === "corredor-original-popup-" + popupId + "-" + sala._ifmIdx);
+        const edit = salvos.find(it => it && it.id === "corredor-original-popup-" + imagemSrc + "-" + sala._ifmIdx);
         return !(edit && (edit._deleted || edit._movedLocal));
     }).map(sala => {
         // Corredor original editado: troca nome e medidas pelas salvas.
         if (!sala || sala.cor !== "escura" || sala._ifmIdx === undefined) return sala;
-        const edit = salvos.find(it => it && it.id === "corredor-original-popup-" + popupId + "-" + sala._ifmIdx);
+        const edit = salvos.find(it => it && it.id === "corredor-original-popup-" + imagemSrc + "-" + sala._ifmIdx);
         if (edit && edit._editedLocal) return { ...sala, nome: edit.nome || sala.nome, ...retanguloDoCorredorSalvo(edit) };
         return sala;
     }));
@@ -246,7 +246,7 @@ function desenharQuadradinhosDoPopup(popupId) {
 
     });
 
-    popupCanvasWrapper.appendChild(camada);
+    popupImagemWrapper.appendChild(camada);
 
     // Reaplica destaques (salas roxas) já ativos, pois os quadradinhos
     // acabaram de ser recriados do zero
@@ -276,11 +276,11 @@ function ligarQuadradinhosPopupsTerreo() {
         // uma vez seguida.
         if (btn.dataset.quadradinhosLigado === "1") return;
 
-        const info = botoesparaverpopup.find(item => item && item.id === btn.dataset.popupId);
+        const info = botoesparaverpopup.find(item => item && item.imagem === btn.dataset.popupImage);
         if (!info) return;
 
         btn.addEventListener("click", () => {
-            desenharQuadradinhosDoPopup(info.id);
+            desenharQuadradinhosDoPopup(info.imagem);
         });
 
         btn.dataset.quadradinhosLigado = "1";
