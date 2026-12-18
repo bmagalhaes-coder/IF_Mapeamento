@@ -835,7 +835,7 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   useEffect(() => {
     try {
       const chave = `ifm-room-editor-${mode}`;
-      if (!modelo) {
+      if (!modelo || (mode === 'create' && !criandoNova)) {
         sessionStorage.removeItem(chave);
         return;
       }
