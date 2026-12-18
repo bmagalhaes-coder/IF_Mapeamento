@@ -715,11 +715,17 @@
   };
   function razaoDe(cat, popup) {
     if (CATS[cat].ratio) return CATS[cat].ratio;
-    const txt = (D.proporcaoRecortes || {})[popup];
-    const m = txt && /([\d.]+)\s*\/\s*([\d.]+)/.exec(txt);
+    const proporcoes = D.proporcaoRecortes || {};
+    // O índice de salas pode guardar o identificador curto ("cantina") ou o
+    // caminho legado completo ("imagens/cantina.png"). Ambos identificam
+    // a mesma janela e precisam recuperar a proporção real do recorte.
+    const chave = Object.prototype.hasOwnProperty.call(proporcoes, popup)
+      ? popup
+      : Object.keys(proporcoes).find(k => popupId(k) === popupId(popup));
+    const txt = chave ? proporcoes[chave] : '';
+    const m = txt && /([\\d.]+)\\s*\\/\\s*([\\d.]+)/.exec(txt);
     return m ? [parseFloat(m[1]), parseFloat(m[2])] : [1, 1];
   }
-
   /* ---------- Modelo do formulário ---------- */
   let modo = '';          // 'edit' | 'create'
   let sala = null;        // entrada de `salas` em edição
@@ -2086,6 +2092,9 @@
     const c = CATS[cat], chave = sala ? sala.chave : '', popup = c.popup ? it.popup : '';
     return {
       andar: c.aba, popup,
+      // Usa explicitamente a proporção da janela selecionada, igual às prévias
+      // de paredes/corredores e ao editor de dimensões do próprio pop-up.
+      proporcao: popup ? razaoMapa(c.aba, popup) : undefined,
       excluirSalas: c.botao ? '' : chave, excluirBotoes: c.botao ? chave : '',
       alvos: lista.filter(o => (c.popup ? o.popup === it.popup : true)).map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h, centro: c.botao, principal: o === it, semBorda: c.botao ? undefined : o.semBorda })),
       descricao: (c.botao ? 'centro em ' : 'canto superior esquerdo em ') + 'X ' + numeroOuZero(it.x) + '%, Y ' + numeroOuZero(it.y) + '%; largura ' + numeroOuZero(it.w) + '%, altura ' + numeroOuZero(it.h) + '%'
