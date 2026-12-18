@@ -55,7 +55,7 @@
 }
 
 /* Pop-up que abre ao clicar num botão verde do térreo
-   (mostra a conteúdo do bloco/área com os botões das salas) */
+   (mostra a estrutura do bloco/área com os botões das salas) */
 .popup-mapa {
     position: fixed;
     inset: 0;
@@ -103,7 +103,7 @@
     opacity: 1;
 }
 
-/* Caixa do tamanho exato da conteúdo do pop-up. container-type faz 1cqw
+/* Caixa do tamanho exato da área interna do pop-up. container-type faz 1cqw
    = 1% da sua largura real, usado no tamanho da fonte dos botões das
    salas (.botao-popup) — veja REFERENCIA_LARGURA_POPUP_PX no .js.
    max-width/height (68px = padding do .popup-mapa + .popup-conteudo)
@@ -175,7 +175,7 @@
     }
 }
 
-/* botões das salas dentro do pop-up (em cima da conteúdo) */
+/* botões das salas dentro do pop-up (sobre a área interna) */
 .botao-popup {
     position: absolute;
     background: rgb(61, 221, 21);
