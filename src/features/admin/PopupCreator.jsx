@@ -126,13 +126,14 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   const dimensoesPreview = useMemo(() => {
     const w = Math.max(1, Number(largura) || 320);
     const h = Math.max(1, Number(altura) || 320);
-    const escala = Math.min(220 / w, 120 / h);
+    const ampliacaoPrimeiroAndar = andar === 'primeiro' ? 1.1 : 1;
+    const escala = Math.min(220 / w, 120 / h) * ampliacaoPrimeiroAndar;
 
     return {
       width: `${w * escala}px`,
       height: `${h * escala}px`,
     };
-  }, [largura, altura]);
+  }, [largura, altura, andar]);
 
   function alterarFormato(novoFormato) {
     setFormato(novoFormato);
@@ -511,8 +512,8 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
                       Math.max(1, (Number(largura) || 320) - 28),
                       Math.max(1, (Number(altura) || 320) - 28),
                     ]}
-                    maxLarguraPersonalizada={432}
-                    alturaMaximaPersonalizada={360}
+                    maxLarguraPersonalizada={andar === 'primeiro' ? 475 : 432}
+                    alturaMaximaPersonalizada={andar === 'primeiro' ? 396 : 360}
                     escalaConteudoX={Number(scaleX) || 1}
                     escalaConteudoY={Number(scaleY) || 1}
                     origemConteudo={anchor}
