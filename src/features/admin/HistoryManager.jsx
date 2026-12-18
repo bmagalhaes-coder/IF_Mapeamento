@@ -43,9 +43,14 @@ const NOMES_POPUPS_LEGADOS = {
 function limparCaminhoExibido(value) {
   const texto = String(value ?? '').trim();
   if (!texto) return '';
-  if (/^(?:imagens?|images?)\//i.test(texto) || /\.(?:png|jpe?g|webp|svg)$/i.test(texto)) {
-    return nomeLegivel(texto);
+  // Referências antigas a arquivos de imagem não são identificadores de pop-ups.
+  // Só exibimos nomes reconhecidos; referências de arquivos desconhecidos são omitidas.
+  const arquivo = texto.match(/(?:^|\/)\s*([^/]+)\.(?:png|jpe?g|webp|svg)$/i);
+  if (arquivo) {
+    const chave = arquivo[1].replace(/[-_]/g, '').toLowerCase();
+    return NOMES_POPUPS_LEGADOS[chave] || '';
   }
+  if (/^(?:imagens?\/)/i.test(texto)) return '';
   return texto;
 }
 
@@ -95,25 +100,8 @@ function resumirDetalhes(value) {
 
 function nomeLegivel(value) {
   const texto = String(value || '').trim();
-  if (!texto) return 'Pop-up sem nome';
-  const arquivo = texto.replace(/\\/g, '/').split('/').pop();
-  const base = arquivo.replace(/\.(?:png|jpe?g|webp|svg)$/i, '');
-  const chave = base.replace(/[^a-z0-9]/gi, '').toLowerCase();
-  if (NOMES_POPUPS_LEGADOS[chave]) return NOMES_POPUPS_LEGADOS[chave];
-  return base.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
-    .replace(/\b\p{L}/gu, (letra) => letra.toLocaleUpperCase('pt-BR'));
-}
-
-function formatarDescricaoHistorico(value, item = {}) {
-  let descricao = String(value || '');
-  Object.entries(item.recoverable_popups || {}).forEach(([id, registro]) => {
-    const nome = registro?.popup?.nome || nomeLegivel(id);
-    if (id) descricao = descricao.split(id).join(nome);
-  });
-  descricao = descricao.replace(/(?:imagens?|images?)\/[^\s,;)]*\.(?:png|jpe?g|webp|svg)/gi, (arquivo) => nomeLegivel(arquivo));
-  descricao = descricao.replace(/^\s*Exclusão de parede\s*:\s*/i, 'Exclusão da parede ');
-  descricao = descricao.replace(/^\s*Exclusão de corredor\s*:\s*/i, 'Exclusão do corredor ');
-  return descricao.trim();
+  const chave = texto.replace(/[-_]/g, '').toLowerCase();
+  return NOMES_POPUPS_LEGADOS[chave] || texto.replace(/[_-]+/g, ' ');
 }
 
 const ROTULOS_CAMPOS = {
@@ -190,24 +178,13 @@ function coletarDiferencas(before, after) {
         }
         return;
       }
-      const categoriaElemento = String(path[path.length - 1] || '').toLowerCase();
-      const rotuloElemento = categoriaElemento === 'parede' ? 'parede'
-        : categoriaElemento === 'corredor' ? 'corredor' : '';
-      const descreverExclusao = (entry) => {
-        const nome = entry?.nome || entry?.name || entry?.titulo || entry?.label || entry?.id || 'sem nome';
-        return rotuloElemento
-          ? 'Exclusão ' + (rotuloElemento === 'parede' ? 'da parede ' : 'do corredor ') + nome + '.'
-          : 'Removido: ' + rotuloCaminho([...path, nome]) + '.';
-      };
       newMap.forEach((value, key) => {
         const nextPath = [...path, key];
-        const anterior = oldMap.get(key);
-        if (value?._deleted && !anterior?._deleted) changes.push(descreverExclusao(value));
-        else if (!oldMap.has(key)) changes.push('Adicionado: ' + rotuloCaminho(nextPath) + '.');
-        else walk(anterior, value, nextPath);
+        if (!oldMap.has(key)) changes.push('Adicionado: ' + rotuloCaminho(nextPath) + '.');
+        else walk(oldMap.get(key), value, nextPath);
       });
       oldMap.forEach((value, key) => {
-        if (!newMap.has(key)) changes.push(descreverExclusao(value));
+        if (!newMap.has(key)) changes.push('Removido: ' + rotuloCaminho([...path, key]) + '.');
       });
       return;
     }
@@ -476,7 +453,7 @@ function HistoryManager() {
             const termo = termoPesquisa.trim().toLocaleLowerCase('pt-BR');
             if (!termo) return true;
             const texto = [
-              formatarDescricaoHistorico(item.description, item), item.actor_email, item.created_at, formatarData(item.created_at),
+              item.description, item.actor_email, item.created_at, formatarData(item.created_at),
               item.revision, item.action, item.event_type,
               ...Object.keys(item.recoverable_popups || {}).map((id) => item.recoverable_popups?.[id]?.popup?.nome || id),
               ...Object.keys(item.recoverable_rooms || {}),
@@ -485,7 +462,7 @@ function HistoryManager() {
           }).map((item) => {
             const popups = Object.keys(item.recoverable_popups || {});
             const salas = popups.length ? [] : Object.keys(item.recoverable_rooms || {});
-            const descricao = formatarDescricaoHistorico(item.description, item);
+            const descricao = String(item.description || '');
             const isFactoryReset = item.action === 'factory_reset' || /restauração das configurações de fábrica|restauração de fábrica/i.test(descricao);
             const isPopupDeletion = popups.length > 0 || /pop-up.*excluíd|exclusão.*pop-up/i.test(descricao);
             const isRoomDeletion = salas.length > 0 || /sala.*excluíd|exclusão.*sala/i.test(descricao);
@@ -557,7 +534,7 @@ function HistoryManager() {
 
       {!loading && items.length > 0 && termoPesquisa.trim() && !items.some((item) => {
         const termo = termoPesquisa.trim().toLocaleLowerCase('pt-BR');
-        const texto = [formatarDescricaoHistorico(item.description, item), item.actor_email, item.created_at, formatarData(item.created_at), item.revision, item.action, item.event_type,
+        const texto = [item.description, item.actor_email, item.created_at, formatarData(item.created_at), item.revision, item.action, item.event_type,
           ...Object.keys(item.recoverable_popups || {}).map((id) => item.recoverable_popups?.[id]?.popup?.nome || id),
           ...Object.keys(item.recoverable_rooms || {})].join(' ').toLocaleLowerCase('pt-BR');
         return texto.includes(termo);
