@@ -311,7 +311,7 @@ const botoesDosPopups = {
 };
 
 // Proporção geométrica de cada pop-up original (largura / altura).
-// São apenas medidas para dimensionar o canvas; nenhum arquivo de imagem é carregado.
+// São apenas medidas geométricas para dimensionar o canvas independente; nenhum arquivo de imagem é carregado.
 const proporcaoPopups = {
     "biblioteca": "75 / 150",
     "quadra": "1254 / 552",
