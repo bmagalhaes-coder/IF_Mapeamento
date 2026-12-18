@@ -1,4 +1,4 @@
-// Quadradinhos (salas/corredores) dentro das conteúdo que abrem nos pop-ups dos recortes do térreo (biblioteca, quadra, etc).
+// Geometria-base das salas e corredores dos pop-ups originais do térreo.
 // x - move para direita/esquerda, y - cima/baixo, w - largura, h - altura dos quadradinhos
 // cor: "clara" = sala | "escura" = corredor.
 
@@ -133,15 +133,15 @@ const quadradinhosDosPopups = {
     ],
 };
 
-// Desenha os quadradinhos da conteúdo aberta no pop-up
+// Desenha os quadradinhos no canvas independente do pop-up.
 function desenharQuadradinhosDoPopup(popupId) {
 
-    // Wrapper só da <img> (sem o padding do .popup-conteudo), para os
-    // quadradinhos em % ficarem alinhados com a conteúdo em qualquer tela.
+    // Canvas do pop-up (sem o padding externo), para as coordenadas percentuais
+    // ficarem alinhadas em qualquer tamanho de tela.
     const popupCanvasWrapper = document.querySelector(".popup-canvas-wrapper");
     if (!popupCanvasWrapper) return;
 
-    // remove os quadradinhos da conteúdo anterior
+    // Remove os quadradinhos do pop-up anterior.
     const antiga = popupCanvasWrapper.querySelector(".camada-salas-popup");
     if (antiga) antiga.remove();
 
@@ -152,7 +152,7 @@ function desenharQuadradinhosDoPopup(popupId) {
     camada.className = "camada-salas-popup";
     camada.style.position = "absolute";
     camada.style.inset = "0";
-    camada.style.zIndex = "5"; // fica acima da conteúdo, abaixo dos botões-popup (z-index 10000)
+    camada.style.zIndex = "5"; // fica acima das áreas de sala, abaixo dos botões do pop-up (z-index 10000)
     camada.style.pointerEvents = "none";
 
     // Corredores criados/editados na área administrativa (chave 'ifm-admin-map-elements').
