@@ -633,12 +633,6 @@
   const ORDEM_CATS = ['terreoSq', 'popupSq', 'popupBtn', 'primSq', 'primBtn', 'popupPrimeiroSq', 'popupPrimeiroBtn'];
   const POPUP_NOMES = { cineteatro: 'Cine Teatro', biblioteca: 'Biblioteca', blocoAeB: 'Bloco A e B', blocoCeD: 'Bloco C e D', refeitorio: 'Refeitório', quadra: 'Quadra e piscina', hall: 'Hall', cantina: 'Cantina' };
   const popupId = k => String(k).replace(/^.*\//, '').replace(/\.png$/i, '');
-  // O mesmo pop-up pode aparecer como "cantina" ou "imagens/cantina.png".
-  // Compare sempre pelo identificador normalizado, mas preserve a chave original
-  // ao acessar os objetos que guardam os elementos dos mapas.
-  const popupCorresponde = (a, b) => !!a && !!b && popupId(a) === popupId(b);
-  const chavePopupCorrespondente = (colecao, popup) =>
-    Object.keys(colecao || {}).find(k => popupCorresponde(k, popup));
   const popupRotulo = k => { const id = popupId(k); if (POPUP_NOMES[id]) return POPUP_NOMES[id]; try { const p = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}').popup || []; const found = p.find(x => x && x.id === k); if (found) return found.nome; } catch (_) {} return id; };
 
   let D = {};          // dados lidos do site
@@ -1971,7 +1965,7 @@
 
   const razaoMapa = (andar, popup) => {
     if (popup) {
-      const p = (lerElementosSalvos().popup || []).find(x => x && popupCorresponde(x.id, popup));
+      const p = (lerElementosSalvos().popup || []).find(x => x && x.id === popup);
       // Pop-ups novos usam a mesma moldura das janelas antigas: 14px de
       // preenchimento em cada lado. As coordenadas dos elementos usam só
       // a área branca interna, não a moldura.
@@ -1993,14 +1987,10 @@
     const ctx = { corredores: [], salas: [], paredes: [], botoes: [] };
 
     if (cfg.popup) {
-      // Use a chave realmente existente na fonte: a sala pode guardar o nome curto,
-      // enquanto os arquivos antigos indexam os elementos por caminho completo.
-      const chaveSalasPopup = chavePopupCorrespondente(D.quadradinhosDosPopups, cfg.popup);
-      const chaveBotoesPopup = chavePopupCorrespondente(D.botoesDosPopups, cfg.popup);
-      ((D.quadradinhosDosPopups || {})[chaveSalasPopup] || []).forEach(o => {
+      ((D.quadradinhosDosPopups || {})[cfg.popup] || []).forEach(o => {
         if (o && o.cor !== 'escura' && !fora(o, cfg.excluirSalas)) ctx.salas.push(o);
       });
-      ctx.botoes = ((D.botoesDosPopups || {})[chaveBotoesPopup] || []).filter(o => o && !fora(o, cfg.excluirBotoes));
+      ctx.botoes = ((D.botoesDosPopups || {})[cfg.popup] || []).filter(o => o && !fora(o, cfg.excluirBotoes));
       // Também inclui elementos adicionados pelo painel (inclusive em pop-ups
       // recém-criados), para a miniatura refletir o conteúdo real da janela.
       const categoriasPopup = ['popupSq','popupBtn','popupPrimeiroSq','popupPrimeiroBtn'];
@@ -2009,7 +1999,7 @@
       Object.values(overrides).forEach(room => {
         const pos = room && room.posicoes || {};
         categoriasPopup.forEach(cat => (pos[cat] || []).forEach(g => {
-          if (!g || !popupCorresponde(g.popup, cfg.popup)) return;
+          if (!g || g.popup !== cfg.popup) return;
           const obj = {x:g.x,y:g.y,w:g.w,h:g.h,nome:room.nomeBotao || room.nome || '',cor:'clara'};
           if (cat.toLowerCase().includes('btn')) ctx.botoes.push(obj);
           else if (!fora(obj, cfg.excluirSalas)) ctx.salas.push(obj);
@@ -2022,8 +2012,8 @@
       if (cfg.andar === 'primeiro') ctx.botoes = (D.botoesPrimeiroAndar || []).filter(o => o && !fora(o, cfg.excluirBotoes));
     }
     // Corredores (do mapa geral ou do recorte) vêm do editor, já com as edições locais.
-    ctx.corredores = els.corredor.filter(c => c.id !== cfg.excluirId && (cfg.popup ? popupCorresponde(c.popup, cfg.popup) : (c.andar === cfg.andar && !c.popup))).map(retanguloDoCorredor);
-    ctx.paredes = els.parede.filter(p => p.id !== cfg.excluirId && (cfg.popup ? popupCorresponde(p.popup, cfg.popup) : (p.andar === cfg.andar && !p.popup))).map(linhaDaParede);
+    ctx.corredores = els.corredor.filter(c => c.id !== cfg.excluirId && (cfg.popup ? c.popup === cfg.popup : (c.andar === cfg.andar && !c.popup))).map(retanguloDoCorredor);
+    ctx.paredes = els.parede.filter(p => p.id !== cfg.excluirId && (cfg.popup ? p.popup === cfg.popup : (p.andar === cfg.andar && !p.popup))).map(linhaDaParede);
     return ctx;
   }
   // No mapa, corredor/parede são x, y + comprimento (+ espessura) + direção; a miniatura precisa de caixas.
@@ -2106,7 +2096,7 @@
       // de paredes/corredores e ao editor de dimensões do próprio pop-up.
       proporcao: popup ? razaoMapa(c.aba, popup) : undefined,
       excluirSalas: c.botao ? '' : chave, excluirBotoes: c.botao ? chave : '',
-      alvos: lista.filter(o => (c.popup ? popupCorresponde(o.popup, it.popup) : true)).map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h, centro: c.botao, principal: o === it, semBorda: c.botao ? undefined : o.semBorda })),
+      alvos: lista.filter(o => (c.popup ? o.popup === it.popup : true)).map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h, centro: c.botao, principal: o === it, semBorda: c.botao ? undefined : o.semBorda })),
       descricao: (c.botao ? 'centro em ' : 'canto superior esquerdo em ') + 'X ' + numeroOuZero(it.x) + '%, Y ' + numeroOuZero(it.y) + '%; largura ' + numeroOuZero(it.w) + '%, altura ' + numeroOuZero(it.h) + '%'
     };
   }
