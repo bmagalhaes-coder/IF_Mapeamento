@@ -276,11 +276,11 @@ function ligarQuadradinhosPopupsTerreo() {
         // uma vez seguida.
         if (btn.dataset.quadradinhosLigado === "1") return;
 
-        const info = botoesparaverpopup.find(item => item && item.imagem === btn.dataset.popupId);
+        const info = botoesparaverpopup.find(item => item && item.id === btn.dataset.popupId);
         if (!info) return;
 
         btn.addEventListener("click", () => {
-            desenharQuadradinhosDoPopup(info.imagem);
+            desenharQuadradinhosDoPopup(info.id);
         });
 
         btn.dataset.quadradinhosLigado = "1";
