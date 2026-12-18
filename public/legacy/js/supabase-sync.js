@@ -325,8 +325,7 @@
   };
 
   window.IFM_restoreDeletedPopup = async function (historyId, popupId) {
-    const popupIdOriginal = String(popupId || '');
-    popupId = idPopupCanonico(popupIdOriginal);
+    popupId = idPopupCanonico(popupId);
     if (!['admin', 'editor'].includes(window.IFM_AUTH_ROLE)) {
       throw new Error('Apenas contas autorizadas podem recuperar pop-ups.');
     }
