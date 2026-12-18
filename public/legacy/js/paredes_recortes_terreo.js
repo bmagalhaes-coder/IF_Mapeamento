@@ -127,11 +127,11 @@ function ligarParedesPopupsTerreo() {
         // vez seguida.
         if (btn.dataset.paredesLigado === "1") return;
 
-        const info = botoesparaverpopup.find(item => item && item.imagem === btn.dataset.popupId);
+        const info = botoesparaverpopup.find(item => item && item.id === btn.dataset.popupId);
         if (!info) return;
 
         btn.addEventListener("click", () => {
-            desenharParedesDoPopup(info.imagem);
+            desenharParedesDoPopup(info.id);
         });
 
         btn.dataset.paredesLigado = "1";
