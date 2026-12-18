@@ -1107,7 +1107,9 @@
       const base = triggers.find(p => p && p.id === id) || {};
       const override = lerGatilhosPopups()[id] || {};
       const scale = lerEscalasPopups()[id] || {};
-      const ratio = String((D.proporcaoPopups || {})[id] || '1 / 1').split('/').map(v => Number(v.trim()));
+      const proporcaoOriginal = PROPORCOES_POPUPS_ORIGINAIS[id] || [1, 1];
+      const ratioSalva = (D.proporcaoPopups || {})[id];
+      const ratio = (ratioSalva ? String(ratioSalva).split('/') : proporcaoOriginal).map(v => Number(String(v).trim()));
       const larguraPadrao = Number(scale.widthPx) || Math.round(420 * (Number(base.scale) || 1));
       const alturaPadrao = Number(scale.heightPx) || Math.round(larguraPadrao * ((ratio[1] || 1) / (ratio[0] || 1)));
       return { id, original: true, nome: override.nome || popupRotulo(id), andar: override.andar === 'primeiro' ? 'primeiro' : 'terreo',
