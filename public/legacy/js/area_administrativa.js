@@ -722,9 +722,9 @@
     const proporcoes = D.proporcaoPopups || {};
     if (Object.prototype.hasOwnProperty.call(proporcoes, bruto)) return bruto;
 
-    const base = bruto.split(/[\\\\/]/).pop().replace(/\\.[^.]+$/, '');
+    const base = bruto.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
     const normalizar = valor => String(valor || '').normalize('NFD')
-      .replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const alvo = normalizar(base);
     if (!alvo) return bruto;
 
@@ -741,7 +741,7 @@
     if (CATS[cat].ratio) return CATS[cat].ratio;
     const chave = chaveGeometricaPopup(popup);
     const txt = (D.proporcaoPopups || {})[chave];
-    const m = txt && /([\\d.]+)\\s*\\/\\s*([\\d.]+)/.exec(txt);
+    const m = txt && /([\d.]+)\s*\/\s*([\d.]+)/.exec(txt);
     if (m) {
       const largura = parseFloat(m[1]), altura = parseFloat(m[2]);
       if (largura > 0 && altura > 0) return [largura, altura];
