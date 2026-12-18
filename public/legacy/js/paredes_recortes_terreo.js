@@ -1,4 +1,4 @@
-// Paredes (traços pretos finos) dentro das conteúdo que abrem nos pop-ups
+// Paredes (traços pretos finos) dos pop-ups
 // dos recortes do térreo (biblioteca, quadra, cantina, hall, etc).
 const paredesDosPopups = {
 
@@ -21,7 +21,7 @@ const paredesDosPopups = {
 
     "cantina": [
       { x: 0, y: 0, comprimento: 100, direcao: "h" },
-      // Parede 2 — cantina: posicionada dentro da imagem para não ser cortada pelo limite inferior.
+      // Parede 2 — cantina: posicionada dentro da área para não ser cortada pelo limite inferior.
       { x: 0, y: 98.8, comprimento: 100, direcao: "h" },
       { x: 0, y: 55.7, comprimento: 4.5, direcao: "v" },
       { x: 99.89, y: 55.7, comprimento: 4.5, direcao: "v" },
@@ -54,15 +54,15 @@ function criarDivParedePopup(parede) {
     return div;
 }
 
-// Desenha as paredes da conteúdo aberta no pop-up
+// Desenha as paredes no canvas independente do pop-up.
 function desenharParedesDoPopup(popupId) {
 
-    // Mesmo wrapper que quadradinhos_recortes_terreo.js usa, pra
-    // ficar alinhado com a conteúdo em qualquer tamanho de tela.
+    // Mesmo canvas que quadradinhos_recortes_terreo.js usa, para manter
+    // paredes e salas alinhadas em qualquer tamanho de tela.
     const popupCanvasWrapper = document.querySelector(".popup-canvas-wrapper");
     if (!popupCanvasWrapper) return;
 
-    // remove as paredes da conteúdo anterior
+    // Remove as paredes do pop-up anterior.
     const antiga = popupCanvasWrapper.querySelector(".camada-paredes-popup");
     if (antiga) antiga.remove();
 
