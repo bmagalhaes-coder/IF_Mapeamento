@@ -36,6 +36,54 @@
     window.dispatchEvent(new CustomEvent('ifm:notice', { detail: msg }));
   }
 
+  // Os identificadores dos pop-ups são IDs sem relação com arquivos.
+  // Converte caminhos antigos usados como IDs nos primeiros dados do mapa.
+  const POPUP_IDS_LEGADOS = {
+    'imagens/biblioteca.png': 'biblioteca',
+    'imagens/quadra.png': 'quadra',
+    'imagens/cineteatro.png': 'cineteatro',
+    'imagens/hall.png': 'hall',
+    'imagens/cantina.png': 'cantina',
+    'imagens/refeitorio.png': 'refeitorio',
+    'imagens/blocoAeB.png': 'blocoAeB',
+    'imagens/blocoCeD.png': 'blocoCeD'
+  };
+  const idPopupCanonico = (id) => POPUP_IDS_LEGADOS[String(id || '')] || String(id || '');
+  function normalizarIdsPopups(estado) {
+    const state = JSON.parse(JSON.stringify(estado || {}));
+    const elementsKey = 'ifm-admin-map-elements';
+    const elements = state[elementsKey] || {};
+    ['corredor', 'parede'].forEach((tipo) => {
+      (Array.isArray(elements[tipo]) ? elements[tipo] : []).forEach((item) => {
+        if (item && item.popup) item.popup = idPopupCanonico(item.popup);
+      });
+    });
+    (Array.isArray(elements.popup) ? elements.popup : []).forEach((item) => {
+      if (item && item.id) item.id = idPopupCanonico(item.id);
+    });
+    state[elementsKey] = elements;
+
+    const rooms = state['ifm-admin-room-overrides'] || {};
+    Object.values(rooms).forEach((room) => {
+      Object.values(room && room.posicoes || {}).forEach((positions) => {
+        (Array.isArray(positions) ? positions : []).forEach((position) => {
+          if (position && position.popup) position.popup = idPopupCanonico(position.popup);
+        });
+      });
+    });
+    state['ifm-admin-room-overrides'] = rooms;
+
+    ['ifm-admin-popup-scales', 'ifm-admin-popup-triggers', 'ifm-admin-popup-deleted'].forEach((key) => {
+      const source = state[key] || {};
+      const normalized = {};
+      Object.entries(source).forEach(([id, value]) => {
+        normalized[idPopupCanonico(id)] = value;
+      });
+      state[key] = normalized;
+    });
+    return state;
+  }
+
   function lerEstadoLocal() {
     const state = {};
     KEYS.forEach((key) => {
@@ -45,10 +93,11 @@
         state[key] = PADRAO[key];
       }
     });
-    return state;
+    return normalizarIdsPopups(state);
   }
 
   function aplicarEstado(state) {
+    state = normalizarIdsPopups(state);
     carregandoEstado = true;
     try {
       KEYS.forEach((key) => {
@@ -140,6 +189,7 @@
   }
 
   async function gravarEstado(state, description, action) {
+    state = normalizarIdsPopups(state);
     const client = window.IFM_SUPABASE_CLIENT;
     if (!client || !window.IFM_AUTH_USER || !['admin', 'editor'].includes(window.IFM_AUTH_ROLE)) {
       throw new Error('Entre com uma conta autorizada antes de sincronizar.');
@@ -275,17 +325,20 @@
   };
 
   window.IFM_restoreDeletedPopup = async function (historyId, popupId) {
+    const popupIdOriginal = String(popupId || '');
+    popupId = idPopupCanonico(popupIdOriginal);
     if (!['admin', 'editor'].includes(window.IFM_AUTH_ROLE)) {
       throw new Error('Apenas contas autorizadas podem recuperar pop-ups.');
     }
     const history = await obterHistorico(historyId);
-    if (!Object.prototype.hasOwnProperty.call(history.recoverable_popups || {}, popupId)) {
+    const popupIdHistorico = Object.keys(history.recoverable_popups || {}).find((id) => idPopupCanonico(id) === popupId);
+    if (!popupIdHistorico) {
       throw new Error('Este pop-up não está mais recuperável neste registro.');
     }
     const data = await obterEstadoRemoto();
-    const state = Object.assign({}, PADRAO, data?.state || {});
-    const before = Object.assign({}, PADRAO, history.before_state || {});
-    const after = Object.assign({}, PADRAO, history.after_state || {});
+    const state = normalizarIdsPopups(Object.assign({}, PADRAO, data?.state || {}));
+    const before = normalizarIdsPopups(Object.assign({}, PADRAO, history.before_state || {}));
+    const after = normalizarIdsPopups(Object.assign({}, PADRAO, history.after_state || {}));
     const elements = JSON.parse(JSON.stringify(state['ifm-admin-map-elements'] || PADRAO['ifm-admin-map-elements']));
     const beforeElements = before['ifm-admin-map-elements'];
     const afterElements = after['ifm-admin-map-elements'];
