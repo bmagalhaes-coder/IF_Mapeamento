@@ -263,6 +263,7 @@ function AdminDashboard({ role, onClose }) {
       setPendingFeature('');
       // Um sinal antigo de retorno não pode fechar a próxima criação.
       setRoomBackSignal(0);
+      try { sessionStorage.removeItem('ifm-room-editor-create'); } catch { /* ignora */ }
       setRoomDetailOpen(true);
       setRoomDirty(false);
       setScreen('room-create');
