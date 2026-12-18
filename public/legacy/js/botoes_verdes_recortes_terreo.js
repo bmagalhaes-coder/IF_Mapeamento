@@ -332,7 +332,7 @@ const TAMANHO_FECHAR_REFERENCIA_PX = 38;
 const TAMANHO_FECHAR_MINIMO_PX = 23;
 
 // Calcula e aplica o tamanho (px) da caixa do popup, respeitando a
-// proporção da conteúdo dentro do limite de 420px de largura / 85vh de
+// proporção da área interna dentro do limite de 420px de largura / 85vh de
 // altura. "escala" é o zoom aplicado depois via transform:scale() no
 // .popup-conteudo (alguns pop-ups ampliam até 1.4x) — precisa ser
 // descontado aqui, senão a caixa cabe sem zoom mas vaza da tela depois.
@@ -540,7 +540,7 @@ function inicializarBotoesRecortesTerreo() {
         btn.style.height = `${info.h}%`;
 
         if(info.fs){
-            // cqw = % da largura real da conteúdo do pop-up, mesma
+            // cqw = % da largura real do canvas do pop-up, mesma
             // referência de x/y/w/h — texto acompanha o botão em
             // qualquer tamanho de tela.
             btn.style.fontSize = `${(info.fs / REFERENCIA_LARGURA_POPUP_PX) * 100}cqw`;
