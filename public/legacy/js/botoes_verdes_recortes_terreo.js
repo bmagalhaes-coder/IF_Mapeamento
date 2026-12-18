@@ -1,7 +1,7 @@
 // Cria os botões (invisíveis) em cima dos blocos do mapa do térreo e os botões das salinhas
 
 // Largura de referência (px) usada para converter os "fs" de
-// botoesDosPopups em cqw (tamanho relativo à conteúdo do pop-up). Se o
+// botoesDosPopups em cqw (tamanho relativo à largura do canvas do pop-up). Se o
 // texto ficar grande/pequeno demais em todos os pop-ups, ajuste só
 // este número (maior = texto menor).
 const REFERENCIA_LARGURA_POPUP_PX = 300;
@@ -310,10 +310,8 @@ const botoesDosPopups = {
 
 };
 
-// Proporção real (largura/altura em px) de cada conteúdo de recorte, usada
-// pra calcular o tamanho da caixa do popup em px (ver função
-// "aplicarTamanhoPopup" abaixo) — a caixa não depende de nenhum PNG.
-// Trocou a imagem original? Atualize a proporção aqui.
+// Proporção geométrica de cada pop-up original (largura / altura).
+// São apenas medidas para dimensionar o canvas; nenhum arquivo de imagem é carregado.
 const proporcaoPopups = {
     "biblioteca": "75 / 150",
     "quadra": "1254 / 552",
@@ -393,14 +391,14 @@ function aplicarTamanhoPopup(elemento, wrapperElemento, proporcao, escalaX, esca
     }
 }
 
-// Cria os botões invisíveis + a infraestrutura do pop-up (conteúdo ampliada
+// Cria os botões invisíveis + a infraestrutura do pop-up (canvas independente
 // com os botões das salas). Isolado numa função nomeada (em vez de só um
 // callback anônimo do DOMContentLoaded) para poder ser chamado de novo
 // pelo bloco de segurança no fim do index.html, caso este arquivo falhe
 // ao baixar na primeira tentativa.
 function inicializarBotoesRecortesTerreo() {
 
-    const img = document.querySelector('.mapa');
+    const mapaImagem = document.querySelector('.mapa');
 
     // Reaproveita o ".mapa-wrapper" se ele já existir — pode ter sido
     // criado por quadradinhos_terreo.js (salvaguarda dele, ver
@@ -412,8 +410,8 @@ function inicializarBotoesRecortesTerreo() {
     if (!wrapper) {
         wrapper = document.createElement('div');
         wrapper.className = 'mapa-wrapper';
-        img.parentNode.insertBefore(wrapper, img);
-        wrapper.appendChild(img);
+        mapaImagem.parentNode.insertBefore(wrapper, mapaImagem);
+        wrapper.appendChild(mapaImagem);
     }
 
     // Remove os botões invisíveis e o pop-up de uma execução anterior desta
@@ -451,10 +449,9 @@ function inicializarBotoesRecortesTerreo() {
     document.body.appendChild(popup);
 
     const canvasPopup = popup.querySelector('.popup-canvas');
-    const popupConteudo = popup.querySelector('.popup-conteudo');
-    const popupCanvasWrapper = popup.querySelector('.popup-canvas-wrapper');
+        const popupCanvasWrapper = popup.querySelector('.popup-canvas-wrapper');
 
-    // Guarda qual conteúdo/escala está aberta, para recalcular o tamanho
+    // Guarda qual pop-up/escala está aberto, para recalcular o tamanho
     // se a janela for redimensionada (ou o celular girado) com o
     // pop-up já aberto.
     let popupAberto = null;
@@ -590,7 +587,7 @@ function inicializarBotoesRecortesTerreo() {
             const dimensoesBase = { width: Number(ajustePopup.widthPx) || 0, height: Number(ajustePopup.heightPx) || 0 };
             aplicarTamanhoPopup(canvasPopup, popupCanvasWrapper, proporcaoPopups[info.id] || "1 / 1", 1, 1, btnFechar, dimensoesBase);
             popupAberto = { id: info.id, escalaFinalX, escalaFinalY, origemPopup, dimensoes: dimensoesBase };
-            // A fundo da janela permanece no lugar; somente as salas, botões,
+            // O fundo transparente da janela permanece no lugar; somente as salas, botões,
             // corredores e paredes internos recebem a transformação escolhida.
             setTimeout(() => {
                 let camada = popupCanvasWrapper.querySelector('.ifm-popup-elements-transform');
