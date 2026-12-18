@@ -714,7 +714,7 @@
   function razaoDe(cat, popup) {
     if (CATS[cat].ratio) return CATS[cat].ratio;
     const txt = (D.proporcaoPopups || {})[popup];
-    const m = txt && /([\\d.]+)\\s*\\/\\s*([\\d.]+)/.exec(txt);
+    const m = txt && /([\d.]+)\s*\/\s*([\d.]+)/.exec(txt);
     if (m) {
       const largura = parseFloat(m[1]), altura = parseFloat(m[2]);
       if (largura > 0 && altura > 0) return [largura, altura];
