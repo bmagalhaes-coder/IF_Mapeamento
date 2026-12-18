@@ -97,6 +97,14 @@ function normalizar(valor) {
     .trim();
 }
 
+function chaveSalaNome(valor) {
+  const chave = normalizar(valor)
+    .replace(/\s*\/\s*/g, '/')
+    .replace(/\s+/g, ' ');
+  if (chave === 'napne' || chave === 'aee napne') return 'aee/napne';
+  return chave;
+}
+
 function lerArmazenamento(chave, padrao) {
   try {
     return JSON.parse(localStorage.getItem(chave) || 'null') ?? padrao;
@@ -137,17 +145,8 @@ function montarSalas(source) {
 
   const usarListaOficial = listaOficial.length > 0;
 
-  // Unifica diferenças de acentuação, maiúsculas e espaços,
-  // inclusive quebras de linha presentes nos quadradinhos.
-  function chaveSala(valor) {
-    const chave = normalizar(valor)
-      .replace(/\s*\/\s*/g, '/')
-      .replace(/\s+/g, ' ');
-    // O quadradinho original é identificado como AEE/NAPNE, mas
-    // usuários e cadastros podem se referir ao mesmo setor apenas como NAPNE.
-    if (chave === 'napne' || chave === 'aee napne') return 'aee/napne';
-    return chave;
-  }
+  // Usa uma chave canônica para não distinguir maiúsculas, acentos ou espaços.
+  const chaveSala = chaveSalaNome;
 
   function obter(nome) {
     const texto = String(nome || '').trim();
@@ -260,14 +259,26 @@ function montarSalas(source) {
     }
   });
 
-  // Aplica alterações locais somente às salas oficiais.
+  // Um cadastro ativo sempre prevalece sobre marcadores antigos de exclusão
+  // que tenham a mesma chave normalizada (ex.: "Escada" e "escada").
   const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
+  const chavesComCadastroAtivo = new Set(
+    Object.entries(overrides || {})
+      .filter(([, dados]) => dados && !dados._deleted)
+      .map(([nome, dados]) => chaveSala(dados.nome || nome)),
+  );
 
   Object.entries(overrides || {}).forEach(([nome, dados]) => {
     const sala = obter(nome);
     if (!sala || !dados) return;
-    if (dados._deleted) { sala._deleted = true; return; }
 
+    const chave = chaveSala(dados.nome || nome);
+    if (dados._deleted) {
+      if (!chavesComCadastroAtivo.has(chave)) sala._deleted = true;
+      return;
+    }
+
+    delete sala._deleted;
     sala.dados = { ...sala.dados, ...dados };
 
     if (dados.posicoes) {
@@ -1094,23 +1105,59 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
     const nomeNovo = String(modelo.nome || '').replace(/\s+/g, ' ').trim();
     if (!nomeNovo) { window.alert('Informe o nome da sala antes de salvar.'); return; }
     if (!window.confirm('Salvar aplicará os dados, horários e posições desta sala ao mapa e à pesquisa pública para todos os visitantes. A alteração será registrada no Supabase e no histórico. Deseja continuar?')) return;
+
     const chaveOriginal = salaSelecionada.nome;
     const chaveNova = nomeNovo;
-    if ((criandoNova || chaveNova !== chaveOriginal) && salas.some(s => normalizar(s.nome) === normalizar(chaveNova))) {
-      window.alert('Já existe uma sala com esse nome.'); return;
+    const normalizadoNovo = chaveSalaNome(chaveNova);
+    const normalizadoOriginal = chaveSalaNome(chaveOriginal);
+
+    const conflito = salas.some((sala) =>
+      chaveSalaNome(sala.nome) === normalizadoNovo &&
+      (criandoNova || chaveSalaNome(sala.nome) !== normalizadoOriginal),
+    );
+    if (conflito) {
+      window.alert('Já existe uma sala com esse nome.');
+      return;
     }
+
     const horarios = modelo.horarios.tipo === 'geral'
-      ? Object.fromEntries(modelo.horarios.linhas.filter(l => String(l.k || '').trim()).map(l => [String(l.k).trim(), l.v ?? '']))
+      ? Object.fromEntries(modelo.horarios.linhas.filter((l) => String(l.k || '').trim()).map((l) => [String(l.k).trim(), l.v ?? '']))
       : {};
     const cursos = modelo.horarios.tipo === 'cursos'
-      ? modelo.horarios.cursos.map(curso => ({ nome: curso.nome, horarios: Object.fromEntries(curso.linhas.filter(l => String(l.k || '').trim()).map(l => [String(l.k).trim(), l.v ?? ''])) }))
+      ? modelo.horarios.cursos.map((curso) => ({
+          nome: curso.nome,
+          horarios: Object.fromEntries(curso.linhas.filter((l) => String(l.k || '').trim()).map((l) => [String(l.k).trim(), l.v ?? ''])),
+        }))
       : [];
+
     try {
       const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
-      if (!criandoNova && chaveNova !== chaveOriginal) delete overrides[chaveOriginal];
-      overrides[chaveNova] = {
-        ...(overrides[chaveNova] || {}),
-        ...(criandoNova ? { _created: true } : {}),
+      const entradas = Object.entries(overrides);
+      const registroExistente = entradas
+        .filter(([chave, registro]) =>
+          chaveSalaNome(registro?.nome || chave) === normalizadoNovo && !registro?._deleted,
+        )
+        .map(([, registro]) => registro)
+        .at(-1) || {};
+
+      if (!criandoNova && normalizadoOriginal !== normalizadoNovo) {
+        Object.keys(overrides).forEach((chave) => {
+          if (chaveSalaNome(overrides[chave]?.nome || chave) === normalizadoOriginal) {
+            delete overrides[chave];
+          }
+        });
+      }
+
+      // Remove tombstones e grafias duplicadas do nome que está sendo salvo.
+      Object.keys(overrides).forEach((chave) => {
+        if (chaveSalaNome(overrides[chave]?.nome || chave) === normalizadoNovo) {
+          delete overrides[chave];
+        }
+      });
+
+      const registroSalvo = {
+        ...registroExistente,
+        ...(criandoNova || registroExistente._created ? { _created: true } : {}),
         nome: chaveNova,
         nomeBotao: modelo.nome,
         ...(chaveNova !== chaveOriginal ? { _renamedFrom: chaveOriginal } : {}),
@@ -1122,31 +1169,53 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
         cursos,
         posicoes: structuredClone(modelo.geo),
       };
+      delete registroSalvo._deleted;
+      overrides[chaveNova] = registroSalvo;
+
       localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(overrides));
-      await saveCurrentMapState(criandoNova ? `Criação da sala ${chaveNova}` : `Edição da sala ${chaveNova}`);
+      await saveCurrentMapState(criandoNova ? 'Criação da sala ' + chaveNova : 'Edição da sala ' + chaveNova);
+
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) {
         const win = iframe.contentWindow;
         win.dispatchEvent(new win.StorageEvent('storage', { key: 'ifm-admin-room-overrides' }));
         win.dispatchEvent(new win.Event('ifm:dynamic-popups-updated'));
       }
-      const atualizado = { ...salaSelecionada, _new: false, nome: chaveNova, dados: overrides[chaveNova] };
+
+      const foiCriacao = criandoNova;
+      const atualizado = { ...salaSelecionada, _new: false, nome: chaveNova, dados: registroSalvo };
       setSalaSelecionada(atualizado);
       setCriandoNova(false);
       setModeloOriginal(structuredClone(modelo));
-      setMensagemAcao(criandoNova ? 'Nova sala cadastrada e salva no Supabase. Adicione os quadradinhos e botões na posição do mapa e salve novamente para posicioná-la.' : 'Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
+      setMensagemAcao(foiCriacao
+        ? 'Nova sala cadastrada e salva no Supabase. Adicione os quadradinhos e botões na posição do mapa e salve novamente para posicioná-la.'
+        : 'Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
+
       setSalas((atuais) => {
-        const atualizadas = atuais.map((s) => s.nome === chaveOriginal ? { ...s, nome: chaveNova, dados: overrides[chaveNova] } : s);
-        if (criandoNova && !atualizadas.some((s) => normalizar(s.nome) === normalizar(chaveNova))) {
-          atualizadas.push({ nome: chaveNova, dados: overrides[chaveNova], geo: structuredClone(modelo.geo), andares: [...new Set(ORDEM.filter((cat) => modelo.geo[cat]?.length).map((cat) => CATEGORIAS[cat].aba))] });
+        let atualizadas = atuais.filter((sala) =>
+          chaveSalaNome(sala.nome) !== normalizadoNovo,
+        );
+        if (!foiCriacao && normalizadoOriginal !== normalizadoNovo) {
+          atualizadas = atualizadas.filter((sala) =>
+            chaveSalaNome(sala.nome) !== normalizadoOriginal,
+          );
         }
-        return atualizadas.sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
+        atualizadas.push({
+          nome: chaveNova,
+          dados: registroSalvo,
+          geo: structuredClone(modelo.geo),
+          andares: [...new Set(ORDEM.filter((cat) => modelo.geo[cat]?.length).map((cat) => CATEGORIAS[cat].aba))],
+        });
+        return atualizadas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
       });
+
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       onDirtyChange?.(false);
-      window.alert(criandoNova ? 'Sala cadastrada e salva no Supabase. Para fazê-la aparecer no mapa, adicione seus quadradinhos ou botões na seção Posição no mapa e salve novamente.' : 'Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
+      window.alert(foiCriacao
+        ? 'Sala cadastrada e salva no Supabase. Para fazê-la aparecer no mapa, adicione seus quadradinhos ou botões na seção Posição no mapa e salve novamente para posicioná-la.'
+        : 'Alterações salvas no Supabase e aplicadas ao mapa para todos os visitantes.');
     } catch (error) {
-      window.alert(`Não foi possível salvar as alterações no Supabase: ${error.message || String(error)}`);
+      window.alert('Não foi possível salvar as alterações no Supabase: ' + (error.message || String(error)));
     }
   }
 
@@ -1162,34 +1231,50 @@ function RoomManager({ backSignal, onDetailChange, onDirtyChange, mode = 'edit' 
   async function deletarSala() {
     if (!salaSelecionada) return;
     const nome = salaSelecionada.nome;
-    if (!window.confirm(`Deletar a sala “${nome}” removerá seu cadastro, todos os quadradinhos e botões associados em todos os mapas e pop-ups. A exclusão será registrada no histórico e poderá ser restaurada enquanto estiver entre os 100 registros mais recentes. Deseja continuar?`)) return;
+    const chaveNormalizada = chaveSalaNome(nome);
+    if (!window.confirm('Deletar a sala "' + nome + '" removerá seu cadastro, todos os quadradinhos e botões associados em todos os mapas e pop-ups. A exclusão será registrada no histórico e poderá ser restaurada enquanto estiver entre os 100 registros mais recentes. Deseja continuar?')) return;
+
     try {
       const overrides = lerArmazenamento('ifm-admin-room-overrides', {});
-      const registroAnterior = overrides[nome] || {};
+      const registrosAnteriores = Object.entries(overrides)
+        .filter(([chave, registro]) =>
+          chaveSalaNome(registro?.nome || chave) === chaveNormalizada && !registro?._deleted,
+        )
+        .map(([, registro]) => registro);
+      const registroAnterior = registrosAnteriores.at(-1) || {};
+
+      Object.keys(overrides).forEach((chave) => {
+        if (chaveSalaNome(overrides[chave]?.nome || chave) === chaveNormalizada) {
+          delete overrides[chave];
+        }
+      });
       overrides[nome] = {
         nome,
         _deleted: true,
         ...(registroAnterior._renamedFrom ? { _renamedFrom: registroAnterior._renamedFrom } : {}),
-        posicoes: Object.fromEntries(ORDEM.map(cat => [cat, []])),
+        posicoes: Object.fromEntries(ORDEM.map((categoria) => [categoria, []])),
       };
+
       localStorage.setItem('ifm-admin-room-overrides', JSON.stringify(overrides));
-      await saveCurrentMapState(`Exclusão da sala ${nome}`);
+      await saveCurrentMapState('Exclusão da sala ' + nome);
+
       const iframe = document.getElementById('legacy-site-frame');
       if (iframe?.contentWindow) {
         const win = iframe.contentWindow;
         win.dispatchEvent(new win.StorageEvent('storage', { key: 'ifm-admin-room-overrides' }));
         win.dispatchEvent(new win.Event('ifm:dynamic-popups-updated'));
       }
-      setSalas((atuais) => atuais.filter((s) => normalizar(s.nome) !== normalizar(nome)));
+
+      setSalas((atuais) => atuais.filter((sala) => chaveSalaNome(sala.nome) !== chaveNormalizada));
       if (iframe?.contentWindow) iframe.contentWindow.location.reload();
       setSalaSelecionada(null);
       setModelo(null);
       setModeloOriginal(null);
       onDirtyChange?.(false);
       onDetailChange?.(false);
-      window.alert(`A sala “${nome}” foi removida de todos os mapas e pop-ups e a exclusão foi salva no Supabase. Ela poderá ser restaurada pelo histórico enquanto estiver entre os 100 registros mais recentes.`);
+      window.alert('A sala "' + nome + '" foi removida de todos os mapas e pop-ups e a exclusão foi salva no Supabase. Ela poderá ser restaurada pelo histórico enquanto estiver entre os 100 registros mais recentes.');
     } catch (error) {
-      window.alert(`Não foi possível deletar a sala: ${error.message || String(error)}`);
+      window.alert('Não foi possível deletar a sala: ' + (error.message || String(error)));
     }
   }
 
