@@ -450,9 +450,9 @@ function inicializarBotoesRecortesTerreo() {
 
     document.body.appendChild(popup);
 
-    const canvasPopup = popup.querySelector('.id-popup');
+    const canvasPopup = popup.querySelector('.popup-canvas');
     const popupConteudo = popup.querySelector('.popup-conteudo');
-    const popupIdmWrapper = popup.querySelector('.popup-canvas-wrapper');
+    const popupCanvasWrapper = popup.querySelector('.popup-canvas-wrapper');
 
     // Guarda qual conteúdo/escala está aberta, para recalcular o tamanho
     // se a janela for redimensionada (ou o celular girado) com o
@@ -475,13 +475,13 @@ function inicializarBotoesRecortesTerreo() {
 
         aplicarTamanhoPopup(
             canvasPopup,
-            popupIdmWrapper,
+            popupCanvasWrapper,
             proporcaoPopups[popupAberto.id] || "1 / 1",
             1, 1,
             btnFechar,
             popupAberto.dimensoes
         );
-        const camadaEscalada = popupIdmWrapper.querySelector('.ifm-popup-elements-transform');
+        const camadaEscalada = popupCanvasWrapper.querySelector('.ifm-popup-elements-transform');
         if (camadaEscalada) {
             camadaEscalada.style.transform = `scale(${popupAberto.escalaFinalX}, ${popupAberto.escalaFinalY})`;
             camadaEscalada.style.transformOrigin = popupAberto.origemPopup || 'center center';
@@ -588,23 +588,23 @@ function inicializarBotoesRecortesTerreo() {
 
             // Tamanho (px) da caixa do pop-up, respeitando largura e altura.
             const dimensoesBase = { width: Number(ajustePopup.widthPx) || 0, height: Number(ajustePopup.heightPx) || 0 };
-            aplicarTamanhoPopup(canvasPopup, popupIdmWrapper, proporcaoPopups[info.id] || "1 / 1", 1, 1, btnFechar, dimensoesBase);
+            aplicarTamanhoPopup(canvasPopup, popupCanvasWrapper, proporcaoPopups[info.id] || "1 / 1", 1, 1, btnFechar, dimensoesBase);
             popupAberto = { id: info.id, escalaFinalX, escalaFinalY, origemPopup, dimensoes: dimensoesBase };
             // A fundo da janela permanece no lugar; somente as salas, botões,
             // corredores e paredes internos recebem a transformação escolhida.
             setTimeout(() => {
-                let camada = popupIdmWrapper.querySelector('.ifm-popup-elements-transform');
+                let camada = popupCanvasWrapper.querySelector('.ifm-popup-elements-transform');
                 if (!camada) {
                     camada = document.createElement('div');
                     camada.className = 'ifm-popup-elements-transform';
                     camada.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;transform-origin:center center;pointer-events:none;z-index:8';
-                    popupIdmWrapper.appendChild(camada);
+                    popupCanvasWrapper.appendChild(camada);
                 }
-                const salasLayer = popupIdmWrapper.querySelector('.camada-salas-popup');
-                const paredesLayer = popupIdmWrapper.querySelector('.camada-paredes-popup');
+                const salasLayer = popupCanvasWrapper.querySelector('.camada-salas-popup');
+                const paredesLayer = popupCanvasWrapper.querySelector('.camada-paredes-popup');
                 if (salasLayer) camada.appendChild(salasLayer);
                 if (paredesLayer) camada.appendChild(paredesLayer);
-                popupIdmWrapper.querySelectorAll('.botao-popup').forEach(el => { el.style.pointerEvents = 'auto'; camada.appendChild(el); });
+                popupCanvasWrapper.querySelectorAll('.botao-popup').forEach(el => { el.style.pointerEvents = 'auto'; camada.appendChild(el); });
                 camada.style.transform = `scale(${escalaFinalX}, ${escalaFinalY})`;
                 camada.style.transformOrigin = origemPopup;
             }, 0);
@@ -633,7 +633,7 @@ function inicializarBotoesRecortesTerreo() {
 
                     });
 
-                    popupIdmWrapper.appendChild(novoBotao);
+                    popupCanvasWrapper.appendChild(novoBotao);
 
                 });
 
