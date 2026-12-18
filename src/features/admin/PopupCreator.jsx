@@ -41,6 +41,61 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [fonteMapa, setFonteMapa] = useState({});
+
+  // Reúne as fontes dos dois andares, seguindo o mesmo procedimento usado
+  // pelo editor de salas. A página principal não contém os dados do 1º andar.
+  useEffect(() => {
+    const principalIframe = document.getElementById('legacy-site-frame');
+    if (!principalIframe) return undefined;
+
+    let encerrado = false;
+    let tentativas = 0;
+    let temporizador = null;
+    const auxiliar = document.createElement('iframe');
+    auxiliar.title = 'Fonte auxiliar dos dados do primeiro andar';
+    auxiliar.setAttribute('aria-hidden', 'true');
+    auxiliar.tabIndex = -1;
+    auxiliar.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0;visibility:hidden;pointer-events:none';
+
+    function carregarFonte() {
+      if (encerrado) return;
+      const principal = principalIframe.contentWindow?.IFMAdminSource;
+      const primeiro = auxiliar.contentWindow?.IFMAdminSource;
+      if (principal) setFonteMapa(principal);
+
+      if (principal && primeiro?.salasPrimeiroAndar) {
+        setFonteMapa({
+          ...principal,
+          salasPrimeiroAndar: primeiro.salasPrimeiroAndar,
+          botoesPrimeiroAndar: primeiro.botoesPrimeiroAndar || [],
+          paredesPrimeiroAndar: primeiro.paredesPrimeiroAndar || principal.paredesPrimeiroAndar || [],
+        });
+        if (temporizador) window.clearInterval(temporizador);
+        temporizador = null;
+        return;
+      }
+
+      tentativas += 1;
+      if (tentativas >= 50 && temporizador) {
+        window.clearInterval(temporizador);
+        temporizador = null;
+      }
+    }
+
+    document.body.appendChild(auxiliar);
+    auxiliar.src = new URL('primeiro_andar.html', principalIframe.src).href;
+    auxiliar.addEventListener('load', carregarFonte);
+    temporizador = window.setInterval(carregarFonte, 100);
+    carregarFonte();
+
+    return () => {
+      encerrado = true;
+      if (temporizador) window.clearInterval(temporizador);
+      auxiliar.removeEventListener('load', carregarFonte);
+      auxiliar.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (!onDraftChange) return;
@@ -297,8 +352,7 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
 
           <div className="ifm-popup-create-map">
             {(() => {
-              const source = document.getElementById('legacy-site-frame')
-                ?.contentWindow?.IFMAdminSource || {};
+              const source = fonteMapa;
               const alvo = {
                 x: Number(x) || 0,
                 y: Number(y) || 0,
@@ -437,41 +491,34 @@ function PopupCreator({ role, onCancel, initialData = null, onSave = null, onDra
             <legend>Elementos que estão dentro do pop-up</legend>
             <p className="ifm-dica">Ajuste a escala para reduzir ou ampliar conjuntamente salas, botões, corredores e paredes. A prévia mostra o conteúdo interno. A ancoragem define o ponto que permanece fixo durante a transformação.</p>
             <div className="ifm-popup-content-preview">
-              <div
-                className="ifm-popup-content-map-scaled"
-                style={{
-                  transform: `scale(${Number(scaleX) || 1}, ${Number(scaleY) || 1})`,
-                  transformOrigin: anchor,
-                }}
-              >
-                {(() => {
-                  const source = document.getElementById('legacy-site-frame')
-                    ?.contentWindow?.IFMAdminSource || {};
-                  const popupItem = {
-                    popup: initialData?.id || '',
-                    x: 0,
-                    y: 0,
-                    w: 0,
-                    h: 0,
-                  };
-                  return (
-                    <MiniMap
-                      source={source}
-                      categoria={andar === 'primeiro' ? 'popupPrimeiroSq' : 'popupSq'}
-                      item={popupItem}
-                      lista={[]}
-                      indice={-1}
-                      nomeSala=""
-                      proporcaoPersonalizada={[
-                        Math.max(1, (Number(largura) || 320) - 28),
-                        Math.max(1, (Number(altura) || 320) - 28),
-                      ]}
-                      maxLarguraPersonalizada={432}
-                      alturaMaximaPersonalizada={360}
-                    />
-                  );
-                })()}
-              </div>
+              {(() => {
+                const popupItem = {
+                  popup: initialData?.id || '',
+                  x: 0,
+                  y: 0,
+                  w: 0,
+                  h: 0,
+                };
+                return (
+                  <MiniMap
+                    source={fonteMapa}
+                    categoria={andar === 'primeiro' ? 'popupPrimeiroSq' : 'popupSq'}
+                    item={popupItem}
+                    lista={[]}
+                    indice={-1}
+                    nomeSala=""
+                    proporcaoPersonalizada={[
+                      Math.max(1, (Number(largura) || 320) - 28),
+                      Math.max(1, (Number(altura) || 320) - 28),
+                    ]}
+                    maxLarguraPersonalizada={432}
+                    alturaMaximaPersonalizada={360}
+                    escalaConteudoX={Number(scaleX) || 1}
+                    escalaConteudoY={Number(scaleY) || 1}
+                    origemConteudo={anchor}
+                  />
+                );
+              })()}
             </div>
             <div className="ifm-popup-dimensoes" style={{ marginTop: 14 }}>
               <label className="ifm-campo"><span>Largura dos elementos: <strong>{Math.round(Number(scaleX) * 100)}%</strong></span><input type="range" min="0.2" max="3" step="0.05" value={scaleX} onChange={(event) => setScaleX(event.target.value)} /></label>
