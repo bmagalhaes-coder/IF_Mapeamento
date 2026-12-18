@@ -1,14 +1,14 @@
-// Paredes (traços pretos finos) dentro das fotos que abrem nos pop-ups
+// Paredes (traços pretos finos) dentro das conteúdo que abrem nos pop-ups
 // dos recortes do térreo (biblioteca, quadra, cantina, hall, etc).
 const paredesDosPopups = {
 
-    "imagens/cineteatro.png": [
+    "cineteatro": [
       { x: 0.4, y: 41, comprimento: 45.4, direcao: "v" },
       { x: 0.5, y: 86.2, comprimento: 7.5, direcao: "h" },
       { x: 79.1, y: 41, comprimento: 45.4, direcao: "v" },
     ],
 
-    "imagens/hall.png": [
+    "hall": [
       { x: 26.5, y: 0, comprimento: 8.5, direcao: "h" },
       { x: 17, y: 0, comprimento: 2, direcao: "h" },
       { x: 0, y: 0, comprimento: 8.5, direcao: "h" },
@@ -19,7 +19,7 @@ const paredesDosPopups = {
       { x: 0, y: 100, comprimento: 8.5, direcao: "h" },
     ],
 
-    "imagens/cantina.png": [
+    "cantina": [
       { x: 0, y: 0, comprimento: 100, direcao: "h" },
       // Parede 2 — cantina: posicionada dentro da imagem para não ser cortada pelo limite inferior.
       { x: 0, y: 98.8, comprimento: 100, direcao: "h" },
@@ -54,26 +54,26 @@ function criarDivParedePopup(parede) {
     return div;
 }
 
-// Desenha as paredes da foto aberta no pop-up
-function desenharParedesDoPopup(imagemSrc) {
+// Desenha as paredes da conteúdo aberta no pop-up
+function desenharParedesDoPopup(popupId) {
 
     // Mesmo wrapper que quadradinhos_recortes_terreo.js usa, pra
-    // ficar alinhado com a foto em qualquer tamanho de tela.
-    const popupImagemWrapper = document.querySelector(".popup-imagem-wrapper");
-    if (!popupImagemWrapper) return;
+    // ficar alinhado com a conteúdo em qualquer tamanho de tela.
+    const popupCanvasWrapper = document.querySelector(".popup-canvas-wrapper");
+    if (!popupCanvasWrapper) return;
 
-    // remove as paredes da foto anterior
-    const antiga = popupImagemWrapper.querySelector(".camada-paredes-popup");
+    // remove as paredes da conteúdo anterior
+    const antiga = popupCanvasWrapper.querySelector(".camada-paredes-popup");
     if (antiga) antiga.remove();
 
-    const lista = paredesDosPopups[imagemSrc] || [];
+    const lista = paredesDosPopups[popupId] || [];
 
     // Paredes criadas na área administrativa para este recorte (antes só apareciam,
     // por engano, no mapa geral do térreo).
     let locais = [];
     try {
         const saved = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}');
-        locais = (saved.parede || []).filter(it => it && (it.origem !== 'original' || it._movedLocal) && !it._deleted && it.popup === imagemSrc);
+        locais = (saved.parede || []).filter(it => it && (it.origem !== 'original' || it._movedLocal) && !it._deleted && it.popup === popupId);
     } catch (_) { /* dados locais inválidos não devem interromper o mapa */ }
 
     if (lista.length === 0 && locais.length === 0) return;
@@ -90,11 +90,11 @@ function desenharParedesDoPopup(imagemSrc) {
     lista.forEach((parede, indiceOriginal) => {
         try {
           const saved = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}');
-          const id = 'parede-original-popup-' + imagemSrc + '-' + indiceOriginal;
+          const id = 'parede-original-popup-' + popupId + '-' + indiceOriginal;
           const edit = (saved.parede || []).find(it => it.id === id);
           if (edit && (edit._deleted || edit._movedLocal)) return;
           if (edit && edit._editedLocal) parede = { ...parede, x:edit.x, y:edit.y, comprimento:edit.comprimento, direcao:edit.direcao };
-          if (imagemSrc === 'imagens/cantina.png' && indiceOriginal === 1 && Number(parede.y) >= 98.8) parede = { ...parede, y: 98.8 };
+          if (popupId === 'cantina' && indiceOriginal === 1 && Number(parede.y) >= 98.8) parede = { ...parede, y: 98.8 };
         } catch (_) { /* dados locais inválidos não devem interromper o mapa */ }
 
         camada.appendChild(criarDivParedePopup(parede));
@@ -103,7 +103,7 @@ function desenharParedesDoPopup(imagemSrc) {
 
     locais.forEach(parede => camada.appendChild(criarDivParedePopup(parede)));
 
-    popupImagemWrapper.appendChild(camada);
+    popupCanvasWrapper.appendChild(camada);
 
 }
 
@@ -127,7 +127,7 @@ function ligarParedesPopupsTerreo() {
         // vez seguida.
         if (btn.dataset.paredesLigado === "1") return;
 
-        const info = botoesparaverpopup.find(item => item && item.imagem === btn.dataset.popupImage);
+        const info = botoesparaverpopup.find(item => item && item.imagem === btn.dataset.popupId);
         if (!info) return;
 
         btn.addEventListener("click", () => {
