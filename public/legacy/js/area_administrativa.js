@@ -811,8 +811,13 @@
       return;
     }
     if (!confirmarDescarte()) return;
-    if (telaAtual === 'ifm-admin-form' && modo === 'edit') { mostrar('ifm-admin-search'); $('ifm-room-search').focus(); }
-    else mostrar('ifm-admin-menu');
+    if (telaAtual === 'ifm-admin-form' && modo === 'edit') {
+      // Recria a listagem com o índice atualizado, incluindo salas recém-criadas.
+      atualizarFiltros();
+      renderResultados();
+      mostrar('ifm-admin-search');
+      $('ifm-room-search').focus();
+    } else mostrar('ifm-admin-menu');
   }
 
   editBtn.addEventListener('click', abrir);
