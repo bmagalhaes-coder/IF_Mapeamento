@@ -712,8 +712,8 @@ try {
         // nomeBotao = o mesmo nome, com as quebras de linha escolhidas (só para os botões verdes do mapa).
         if (renomeada || reg.nomeBotao) ifmRenomeios[renomeada ? chaveAntiga : ifmChave(nome)] = { nome, botao: reg.nomeBotao || nome };
         dadosSalas[nome] = reg;
-        // Sala nova (ou renomeada) precisa aparecer na lista de pesquisa.
-        if (!salas.some(n => ifmChave(n) === ifmChave(nome))) salas.push(nome);
+        // Salas novas entram na pesquisa pública, exceto Escada, que é exclusiva da pesquisa privada.
+        if (ifmChave(nome) !== 'escada' && !salas.some(n => ifmChave(n) === ifmChave(nome))) salas.push(nome);
     });
 } catch (_) {}
 
