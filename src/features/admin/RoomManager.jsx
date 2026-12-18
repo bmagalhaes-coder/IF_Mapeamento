@@ -675,13 +675,14 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPe
   const limiteQuadradinhoTerreo = categoria === 'terreoSq';
   const limiteAmpliado = categoria === 'popupSq' || categoria === 'elementCorridor' || categoria === 'elementWall';
   const limitePrimeiroAndar = andar === 'primeiro';
+  const miniMapaPrincipalPrimeiroAndar = categoria === 'primSq' || categoria === 'primBtn';
   const maxLargura = Math.min(
-    Number(maxLarguraPersonalizada) > 0 ? Number(maxLarguraPersonalizada) : limiteQuadradinhoTerreo ? 630 : limiteAmpliado ? 700 : limitePrimeiroAndar ? 350 : 280,
+    Number(maxLarguraPersonalizada) > 0 ? Number(maxLarguraPersonalizada) : limiteQuadradinhoTerreo ? 630 : limiteAmpliado ? 700 : miniMapaPrincipalPrimeiroAndar ? 385 : limitePrimeiroAndar ? 350 : 280,
     Math.max(160, (typeof window !== 'undefined' ? window.innerWidth : 360) - 80),
   );
   const alturaMaxima = Number(alturaMaximaPersonalizada) > 0
     ? Number(alturaMaximaPersonalizada)
-    : limiteQuadradinhoTerreo ? 738 : limiteAmpliado ? 820 : limitePrimeiroAndar ? 620 : 330;
+    : limiteQuadradinhoTerreo ? 738 : limiteAmpliado ? 820 : miniMapaPrincipalPrimeiroAndar ? 682 : limitePrimeiroAndar ? 620 : 330;
   const fator = Math.min(maxLargura / larguraOriginal, alturaMaxima / alturaOriginal);
   const largura = Math.round(larguraOriginal * fator);
   const altura = Math.round(alturaOriginal * fator);
