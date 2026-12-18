@@ -271,7 +271,7 @@
         <div id="ifm-admin-menu" class="ifm-escolhas">
           <button type="button" id="ifm-edit-existing" class="ifm-escolha"><b>Editar sala existente</b><span>Altere textos, horários e a posição de uma sala já cadastrada.</span></button>
           <button type="button" id="ifm-create-new" class="ifm-escolha"><b>Criar uma nova sala</b><span>Cadastre uma sala que ainda não existe no mapa.</span></button>
-          <button type="button" id="ifm-create-popup" class="ifm-escolha"><b>Criar pop-up</b><span>Crie uma janela independente de imagens no térreo ou no 1º andar.</span></button>
+          <button type="button" id="ifm-create-popup" class="ifm-escolha"><b>Criar pop-up</b><span>Crie uma janela independente no térreo ou no 1º andar.</span></button>
           <button type="button" id="ifm-edit-popups" class="ifm-escolha"><b>Editar pop-up</b><span>Escolha um pop-up para alterar o botão, a janela e a escala dos elementos internos.</span></button>
           <button type="button" id="ifm-edit-corridor" class="ifm-escolha"><b>Editar corredores</b><span>Altere corredores já cadastrados no mapa.</span></button>
           <button type="button" id="ifm-create-corridor" class="ifm-escolha"><b>Criar corredor</b><span>Adicione um corredor ao mapa.</span></button>
@@ -538,7 +538,7 @@
     { chave: 'quadradinhosDosPopups', arq: 'js/quadradinhos_recortes_terreo.js', nome: 'quadradinhosDosPopups' },
     { chave: 'botoesDosPopups', arq: 'js/botoes_verdes_recortes_terreo.js', nome: 'botoesDosPopups' },
     { chave: 'botoesPopup', arq: 'js/botoes_verdes_recortes_terreo.js', nome: 'botoesparaverpopup' },
-    { chave: 'proporcaoRecortes', arq: 'js/botoes_verdes_recortes_terreo.js', nome: 'proporcaoRecortes' },
+    { chave: 'proporcaoPopups', arq: 'js/botoes_verdes_recortes_terreo.js', nome: 'proporcaoPopups' },
     { chave: 'salasPrimeiroAndar', arq: 'js/quadradinhos_primeiro_andar.js', nome: 'salasPrimeiroAndar' },
     { chave: 'botoesPrimeiroAndar', arq: 'js/botoes_verdes_primeiro_andar.js', nome: 'botoes1andar' },
     { chave: 'paredesTerreo', arq: 'js/paredes_terreo.js', nome: 'paredesTerreo' },
@@ -630,7 +630,7 @@
   };
   const ORDEM_CATS = ['terreoSq', 'popupSq', 'popupBtn', 'primSq', 'primBtn', 'popupPrimeiroSq', 'popupPrimeiroBtn'];
   const POPUP_NOMES = { cineteatro: 'Cine Teatro', biblioteca: 'Biblioteca', blocoAeB: 'Bloco A e B', blocoCeD: 'Bloco C e D', refeitorio: 'Refeitório', quadra: 'Quadra e piscina', hall: 'Hall', cantina: 'Cantina' };
-  const popupId = k => String(k).replace(/^.*\//, '').replace(/\.png$/i, '');
+  const popupId = k => String(k || '');
   const popupRotulo = k => { const id = popupId(k); if (POPUP_NOMES[id]) return POPUP_NOMES[id]; try { const p = JSON.parse(localStorage.getItem('ifm-admin-map-elements') || '{}').popup || []; const found = p.find(x => x && x.id === k); if (found) return found.nome; } catch (_) {} return id; };
 
   let D = {};          // dados lidos do site
@@ -707,13 +707,13 @@
   const popupsDisponiveis = () => {
     // Releia o estado salvo a cada abertura do formulário: o editor pode ter
     // sido carregado antes da criação/sincronização de um pop-up personalizado.
-    const ks = new Set([...Object.keys(D.quadradinhosDosPopups || {}), ...Object.keys(D.botoesDosPopups || {}), ...Object.keys(D.proporcaoRecortes || {})]);
+    const ks = new Set([...Object.keys(D.quadradinhosDosPopups || {}), ...Object.keys(D.botoesDosPopups || {}), ...Object.keys(D.proporcaoPopups || {})]);
     (lerElementosSalvos().popup || []).forEach(p => { if (p && p.id && !p._deleted) ks.add(p.id); });
     return [...ks].filter(k => !registroPopup(k) || !registroPopup(k)._deleted);
   };
   function razaoDe(cat, popup) {
     if (CATS[cat].ratio) return CATS[cat].ratio;
-    const txt = (D.proporcaoRecortes || {})[popup];
+    const txt = (D.proporcaoPopups || {})[popup];
     const m = txt && /([\d.]+)\s*\/\s*([\d.]+)/.exec(txt);
     return m ? [parseFloat(m[1]), parseFloat(m[2])] : [1, 1];
   }
@@ -1058,8 +1058,8 @@
     const caixa = $('ifm-popup-content-map-preview');
     // Nos pop-ups personalizados, largura/altura representam a caixa externa,
     // então descontamos os 14 px de padding de cada lado para pré-visualizar o canvas.
-    // Nos pop-ups originais, esses valores representam diretamente a imagem interna
-    // (.popup-imagem-wrapper), que recebe a escala real; não descontar o padding.
+    // Nos pop-ups originais, esses valores representam diretamente a área interna
+    // (.popup-canvas-wrapper), que recebe a escala real; não descontar o padding.
     const margemInterna = popupEmEdicao.original ? 0 : 28;
     const largura = Math.max(1, (Number($('ifm-edit-popup-width').value) || popupEmEdicao.largura || 320) - margemInterna);
     const altura = Math.max(1, (Number($('ifm-edit-popup-height').value) || popupEmEdicao.altura || 320) - margemInterna);
@@ -1095,10 +1095,10 @@
     const keys = Object.keys(D.quadradinhosDosPopups || {}).filter(id => !excluidos[id]);
     const triggers = Array.isArray(D.botoesPopup) ? D.botoesPopup : [];
     return keys.map(id => {
-      const base = triggers.find(p => p && p.imagem === id) || {};
+      const base = triggers.find(p => p && p.id === id) || {};
       const override = lerGatilhosPopups()[id] || {};
       const scale = lerEscalasPopups()[id] || {};
-      const ratio = String((D.proporcaoRecortes || {})[id] || '1 / 1').split('/').map(v => Number(v.trim()));
+      const ratio = String((D.proporcaoPopups || {})[id] || '1 / 1').split('/').map(v => Number(v.trim()));
       const larguraPadrao = Number(scale.widthPx) || Math.round(420 * (Number(base.scale) || 1));
       const alturaPadrao = Number(scale.heightPx) || Math.round(larguraPadrao * ((ratio[1] || 1) / (ratio[0] || 1)));
       return { id, original: true, nome: override.nome || popupRotulo(id), andar: override.andar === 'primeiro' ? 'primeiro' : 'terreo',
@@ -1866,7 +1866,7 @@
     abaAtual = (r && r.andares[0]) || 'terreo';
     renderHoras();
     renderGeo();
-    // A "foto" para detectar mudanças é tirada só agora: renderHoras() acrescenta uma
+    // A "cópia" para detectar mudanças é tirada só agora: renderHoras() acrescenta uma
     // linha de horário em branco ao modelo, e antes disso o formulário já nascia "alterado"
     // (aparecia o aviso de alterações não salvas sem o usuário ter mexido em nada).
     original = JSON.stringify(modelo);
@@ -1949,7 +1949,7 @@
   /* ---------- Miniatura do mapa (prévia da posição) ---------- */
   // Desenha uma versão reduzida do mapa de verdade (o térreo, o 1º andar ou um recorte do
   // térreo) com as mesmas cores do site, e o elemento que está sendo editado em verde.
-  // Os mapas não são fotos: o site os monta com retângulos e linhas lidos dos arquivos .js,
+  // Os mapas não são fotografias: o site os monta com retângulos e linhas lidos dos arquivos .js,
   // e a miniatura usa esses mesmos dados — por isso mostra também os corredores, paredes e
   // botões já editados/criados aqui.
   const MM_MAX_LARGURA = 280, MM_MAX_ALTURA = 330;
