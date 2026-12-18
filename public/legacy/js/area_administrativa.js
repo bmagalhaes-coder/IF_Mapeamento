@@ -199,9 +199,11 @@
   #ifm-admin-panel .ifm-geo-topo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
   #ifm-admin-panel .ifm-geo-titulo{font-size:14px;font-weight:700;color:var(--texto);margin:0}
   #ifm-admin-panel .ifm-geo-corpo{display:flex;gap:14px;align-items:flex-start}
-  #ifm-admin-panel .ifm-prev-caixa{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+  #ifm-admin-panel .ifm-prev-caixa{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;max-width:100%}
   /* Miniatura do mapa: mesmas cores do mapa de verdade (não muda no modo escuro). */
   #ifm-admin-panel .ifm-mm{position:relative;flex:none;overflow:hidden;background:#fff;border:1.5px solid var(--linha);border-radius:4px}
+  /* Miniaturas de pop-ups mantêm a proporção da janela, sem encolher ou virar quadrados. */
+  #ifm-admin-panel .ifm-mm[data-popup-id]{flex:0 0 auto;box-shadow:0 3px 10px rgba(0,0,0,.12);border-color:#aebbb0;border-radius:5px}
   #ifm-admin-panel .ifm-mm i{position:absolute;display:block;box-sizing:border-box}
   #ifm-admin-panel .ifm-mm-corredor{background:#e7e693}
   #ifm-admin-panel .ifm-mm-sala{background:#faf8c0;border:1px solid #111}
@@ -2031,8 +2033,13 @@
 
     const mm = document.createElement('div');
     mm.className = 'ifm-mm';
-    mm.style.width = Math.round(rw * fator) + 'px';
-    mm.style.height = Math.round(rh * fator) + 'px';
+    const larguraRenderizada = Math.max(1, Math.round(rw * fator));
+    const alturaRenderizada = Math.max(1, Math.round(rh * fator));
+    mm.style.width = larguraRenderizada + 'px';
+    mm.style.height = alturaRenderizada + 'px';
+    mm.style.aspectRatio = rw + ' / ' + rh;
+    mm.style.flex = '0 0 auto';
+    if (cfg.popup) mm.dataset.popupId = cfg.popup;
     mm.setAttribute('role', 'img');
     mm.setAttribute('aria-label', 'Miniatura — ' + titulo + (cfg.semLegenda ? '' : '. Em verde, o que está sendo editado') + (cfg.descricao ? ': ' + cfg.descricao : '') + '.');
 
