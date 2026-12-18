@@ -406,7 +406,7 @@ const PROPORCOES_POPUPS_ORIGINAIS = {
   'imagens/blocoCeD.png': '435 / 915',
 };
 
-function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPersonalizada = null, maxLarguraPersonalizada = null, alturaMaximaPersonalizada = null }) {
+function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPersonalizada = null, maxLarguraPersonalizada = null, alturaMaximaPersonalizada = null, escalaConteudoX = 1, escalaConteudoY = 1, origemConteudo = 'center center' }) {
   const config = CATEGORIAS[categoria] || {
     aba: item.andar || 'terreo',
     popup: Boolean(item.popup),
@@ -735,6 +735,13 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPe
         role="img"
         aria-label={`Miniatura — ${titulo}. Em verde, o que está sendo editado: ${descricao}.`}
       >
+        <div
+          className="ifm-mm-conteudo"
+          style={{
+            transform: `scale(${Number(escalaConteudoX) || 1}, ${Number(escalaConteudoY) || 1})`,
+            transformOrigin: origemConteudo,
+          }}
+        >
         {contexto.corredores.map((objeto, i) =>
           desenhar('ifm-mm-corredor', objeto, false, `corredor-${i}`)
         )}
@@ -778,6 +785,7 @@ function MiniMap({ source, categoria, item, lista, indice, nomeSala, proporcaoPe
             `alvo-principal-${i}`,
           );
         })}
+        </div>
       </div>
 
     </div>
