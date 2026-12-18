@@ -22,18 +22,18 @@
 
         // Rótulo dos botões GRANDES e invisíveis que ficam por cima
         // dos blocos do mapa do térreo (clicar neles abre o "zoom"
-        // daquele bloco). A chave é o mesmo ID semântico usado
+        // daquele bloco). A chave é o mesmo caminho de imagem usado
         // no array "botoesparaverpopup", em
         // js/botoes_verdes_recortes_terreo.js.
         blocosDoMapaTerreo: {
-            "biblioteca": "Ampliar bloco da Biblioteca",
-            "quadra": "Ampliar bloco da Quadra Poliesportiva",
-            "cineteatro": "Ampliar bloco do Cine Teatro",
-            "hall": "Ampliar bloco do Hall de entrada",
-            "cantina": "Ampliar bloco da Cantina",
-            "refeitorio": "Ampliar bloco do Refeitório",
-            "blocoAeB": "Ampliar bloco A e Bloco B",
-            "blocoCeD": "Ampliar bloco C e Bloco D",
+            "imagens/biblioteca.png": "Ampliar bloco da Biblioteca",
+            "imagens/quadra.png": "Ampliar bloco da Quadra Poliesportiva",
+            "imagens/cineteatro.png": "Ampliar bloco do Cine Teatro",
+            "imagens/hall.png": "Ampliar bloco do Hall de entrada",
+            "imagens/cantina.png": "Ampliar bloco da Cantina",
+            "imagens/refeitorio.png": "Ampliar bloco do Refeitório",
+            "imagens/blocoAeB.png": "Ampliar bloco A e Bloco B",
+            "imagens/blocoCeD.png": "Ampliar bloco C e Bloco D",
         },
 
         // Complemento lido junto com o rótulo acima, em todo botão de
@@ -156,7 +156,7 @@
         document.querySelectorAll('.ponto-mapa-terreo').forEach(function (btn, indice) {
             const info = botoesparaverpopup[indice];
             if (!info) return;
-            const rotulo = TEXTOS.blocosDoMapaTerreo[info.id] || 'Ampliar bloco do mapa';
+            const rotulo = TEXTOS.blocosDoMapaTerreo[info.imagem] || 'Ampliar bloco do mapa';
             rotular(btn, rotulo + '. ' + TEXTOS.dicaBlocosDoMapaTerreo);
         });
     }
@@ -180,8 +180,8 @@
         }
 
         if (typeof botoesDosPopups !== 'undefined') {
-            Object.keys(botoesDosPopups).forEach(function (popupId) {
-                registrar(botoesDosPopups[popupId]);
+            Object.keys(botoesDosPopups).forEach(function (imagem) {
+                registrar(botoesDosPopups[imagem]);
             });
         }
 
