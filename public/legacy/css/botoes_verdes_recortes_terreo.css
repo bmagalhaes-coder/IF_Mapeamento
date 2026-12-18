@@ -1,5 +1,5 @@
 /* Wrapper do mapa (âncora para os botões absolutos). Sem "width: 100%"
-   de propósito: precisa ficar do tamanho real do mapa renderizado,
+   de propósito: precisa ficar do tamanho real da imagem renderizada,
    para os quadradinhos (em % do wrapper) ficarem alinhados. */
 .mapa-wrapper {
     position: relative;
@@ -55,7 +55,7 @@
 }
 
 /* Pop-up que abre ao clicar num botão verde do térreo
-   (mostra a estrutura do bloco/área com os botões das salas) */
+   (mostra a foto do bloco/área com os botões das salas) */
 .popup-mapa {
     position: fixed;
     inset: 0;
@@ -103,13 +103,13 @@
     opacity: 1;
 }
 
-/* Caixa do tamanho exato da área interna do pop-up. container-type faz 1cqw
+/* Caixa do tamanho exato da foto do pop-up. container-type faz 1cqw
    = 1% da sua largura real, usado no tamanho da fonte dos botões das
    salas (.botao-popup) — veja REFERENCIA_LARGURA_POPUP_PX no .js.
    max-width/height (68px = padding do .popup-mapa + .popup-conteudo)
    são uma trava de segurança contra o cálculo do JS ficar
    desatualizado (ex.: tela redimensionada com popup aberto). */
-.popup-canvas-wrapper {
+.popup-imagem-wrapper {
     position: relative;
     display: inline-block;
     line-height: 0;
@@ -118,13 +118,13 @@
     max-height: calc(95vh - 68px);
 }
 
-.popup-canvas {
+.imagem-popup {
     display: block;
     max-width: calc(95vw - 68px);
     max-height: calc(95vh - 68px);
     /* Largura/altura finais (em px) são calculadas via JS a cada
        abertura de popup, pois a proporção varia por bloco/área
-       clicado (ver "proporcaoPopups" e aplicarTamanhoPopup). */
+       clicado (ver "proporcaoRecortes" e aplicarTamanhoPopup). */
 }
 
 /* botão de fechar (versão "moderna", com efeito vidro) */
@@ -175,7 +175,7 @@
     }
 }
 
-/* botões das salas dentro do pop-up (sobre a área interna) */
+/* botões das salas dentro do pop-up (em cima da foto) */
 .botao-popup {
     position: absolute;
     background: rgb(61, 221, 21);
